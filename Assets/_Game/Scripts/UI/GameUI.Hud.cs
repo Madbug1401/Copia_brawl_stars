@@ -164,6 +164,7 @@ namespace FPSLAN
             var top = new Rect(cx - 210 * s, 24 * s, 420 * s, match.IsCoop ? 104 * s : 88 * s);
             HudPlate(top, new Color(0.13f, 0.27f, 0.4f, 0.68f), HudCyan, 4 * s);
             string mode = match.IsCoop ? "IT TAKES TWO" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
+                match.Mode.Value == GameMode.LostGem ? "LOST GEM" :
                 match.Mode.Value == GameMode.Wipeout ? "WIPEOUT" : match.Mode.Value == GameMode.Knockout ?
                 "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ? "SHOWDOWN" : "DEATHMATCH";
             float remaining = Mathf.Max(0, match.TimeRemaining);
@@ -182,7 +183,7 @@ namespace FPSLAN
                 return;
             }
 
-            if (match.Mode.Value == GameMode.GemGrab) return;
+            if (match.Mode.Value == GameMode.GemGrab || match.Mode.Value == GameMode.LostGem) return;   // o HUD do modo ocupa este espaço
             PlayerNetwork leader = null;
             foreach (var p in PlayerNetwork.All)
                 if (p != null && p.IsSpawned && (leader == null || p.Kills.Value > leader.Kills.Value)) leader = p;

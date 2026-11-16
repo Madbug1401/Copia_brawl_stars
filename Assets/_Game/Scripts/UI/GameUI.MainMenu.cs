@@ -57,6 +57,7 @@ namespace FPSLAN
             new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
             new MenuMode("GEM RUSH", "Collect and hold the gems", "GEM RUSH is coming soon.", "GemGrab", "GemRush", "PiqueGema"),
             new MenuMode("SHOWDOWN", "Last one standing · ash storm on Fogo", null, "Showdown"),
+            new MenuMode("LOST GEM", "Find the hidden gem first · NOS Zona", null, "LostGem"),
         };
 
         struct MenuMap
@@ -80,7 +81,19 @@ namespace FPSLAN
             new MenuMap("sal", true, new Vector2(0.775f, 0.772f), 2.7f, "16°45'N  22°57'W"),
             new MenuMap("boavista", false, new Vector2(0.8125f, 0.502f), 2.5f, "16°06'N  22°49'W"),
             new MenuMap("fogo", true, new Vector2(0.3125f, 0.264f), 2.8f, "14°55'N  24°23'W"),
+            // NOS Zona (Smart City, planta base NZS): fica em Santiago, junto a Vale da Custa. Sempre no fim da lista:
+            // há código que escolhe Santiago pelo índice 1.
+            new MenuMap("noszona", true, new Vector2(0.618f, 0.296f), 2.9f, "14°59'N  23°28'W"),
         };
+
+        /// <summary>Mapa do modo LOST GEM (o único disponível quando esse modo está escolhido).</summary>
+        const string LostGemMapKey = "noszona";
+
+        static int MapIndex(string key)
+        {
+            for (int i = 0; i < s_Maps.Length; i++) if (s_Maps[i].key == key) return i;
+            return 0;
+        }
 
         const string KeyMenuMap = "fpslan.map";
 
@@ -104,6 +117,9 @@ namespace FPSLAN
         int m_MFocus = 0;               // foco do teclado no menu principal (começa em PLAY ONLINE)
         int m_MModeSel = -1;
         bool MenuCoopSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo;
+        bool MenuLostGemSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.LostGem;
+        /// <summary>O modo escolhido só se joga num mapa: os outros cartões ficam bloqueados.</summary>
+        bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey);
         int m_MMapSel;
         float m_MMapScroll, m_MMapScrollTarget;
         int m_MCharPrev = -1; float m_MCharT = 1f;
@@ -204,6 +220,7 @@ namespace FPSLAN
             for (int i = 0; i < s_Maps.Length; i++) if (s_Maps[i].key == SelectedMapKey && s_Maps[i].playable) m_MMapSel = i;
             if (MenuCharIndexForHero(m_Hero) < 0) SelectMenuCharacter(0, false);
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) SelectMode(m_MModeSel, false);
+            if (MatchManager.MenuSelectedMode == GameMode.LostGem) SelectMap(MapIndex(LostGemMapKey));
         }
 
         // ================================================================== ecrã principal
@@ -464,7 +481,7 @@ namespace FPSLAN
             m_MScreenT = 0f;
             m_MAudioOpen = false;
             GUI.FocusControl(null);
-            if (!IsJoinCtx(ctx)) FocusMapIsland(m_MMapSel);
+            if (!IsJoinCtx(ctx)) { FocusMapIsland(m_MMapSel); RevealMapCard(m_MMapSel); }   // o cartão do mapa escolhido fica à vista
             else FocusOverview();
         }
 
@@ -493,7 +510,8 @@ namespace FPSLAN
             {
                 MText(title, (step++) + "  GAME MODE", m_MT40, MWhite, TextAnchor.MiddleLeft);
                 DrawTechLine(VL(58, 124, 360, 2), false);
-                float modeStep = s_Modes.Length > 3 ? 54f : 70f, modeH = s_Modes.Length > 3 ? 46f : 58f;
+                float modeStep = s_Modes.Length > 4 ? 46f : s_Modes.Length > 3 ? 54f : 70f;
+                float modeH = s_Modes.Length > 4 ? 40f : s_Modes.Length > 3 ? 46f : 58f;
                 for (int i = 0; i < s_Modes.Length; i++)
                 {
                     var r = VL(83, 150 + i * modeStep, 324, modeH);
@@ -517,7 +535,8 @@ namespace FPSLAN
                     "The host selects the mode and map. Choose your character here.", m_MT12, MMuted, TextAnchor.UpperLeft, true);
             }
 
-            if (!join)
+            if (!join && MenuLostGemSetup) DrawLostGemOptions();
+            else if (!join)
             {
                 bool competitive = MatchManager.MenuSelectedCompetitive && !MenuCoopSetup;
                 var ranked = VL(83, 406, 324, 40);
@@ -580,6 +599,14 @@ namespace FPSLAN
                 {
                     SelectMap(1);
                     if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero))) SelectMenuCharacter(0, false);
+                }
+                else if (gm == GameMode.LostGem)
+                {
+                    // LOST GEM joga-se em NOS Zona: escolhe o mapa e traz o cartão dele para a vista
+                    int lostGemMap = MapIndex(LostGemMapKey);
+                    SelectMap(lostGemMap);
+                    RevealMapCard(lostGemMap);
+                    if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(lostGemMap);
                 }
             }
             else
@@ -725,16 +752,17 @@ namespace FPSLAN
                 MTex(dot, Art.CircleTexture, Fade(MCyan, 1f), ScaleMode.StretchToFill);
             }
             MDraw9(m_MLine, frame, Fade(sel ? MCyan : MCyanDim, sel ? 1f : 0.35f + 0.5f * h));
-            if (MenuCoopSetup && m.key != "santiago")
+            if (MapLockedByMode(m))
             {
                 MDraw9(m_MFill, frame, Fade(new Color(0f, 0f, 0f, 0.65f), 1f));
-                MText(frame, "COMING SOON", m_MT14, MMuted);
+                MText(frame, MenuCoopSetup ? "COMING SOON" : "NOT IN LOST GEM", m_MT14, MMuted);
             }
 
             if (GUI.enabled && !blocked && PadNav.Hit(r))
             {
                 FocusMapIsland(i);   // a aproximação acontece sempre: mostra de que ilha se trata
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("LOST GEM is played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
             }
@@ -753,6 +781,23 @@ namespace FPSLAN
             m_BgReturnAt = 0f;
             m_MMapSel = i;
             Prefs.SetString(KeyMenuMap, s_Maps[i].key);
+        }
+
+        /// <summary>Desliza o carrossel até o cartão do mapa ficar à vista (o limite é aplicado ao desenhar).</summary>
+        void RevealMapCard(int i) => m_MMapScrollTarget = Mathf.Max(0f, i * 270f * K - 270f * K);
+
+        /// <summary>Opções do LOST GEM (no lugar do CASUAL/COMPETITIVE): pistas, duração e combate.</summary>
+        void DrawLostGemOptions()
+        {
+            var difficulty = MatchManager.MenuLostGemDifficulty;
+            string hints = difficulty == LostGemDifficulty.Easy ? "EASY" : difficulty == LostGemDifficulty.Hard ? "HARD" : "NORMAL";
+            if (MenuButton(VL(83, 406, 324, 36), "HINTS · " + hints, 2097, MBtn.Normal, false, m_MT14) == MClick.Clicked)
+                MatchManager.MenuLostGemDifficulty = (LostGemDifficulty)(((int)difficulty + 1) % 3);
+            if (MenuButton(VL(83, 448, 158, 36), "TIME · " + MatchManager.MenuLostGemMinutes + " MIN", 2096, MBtn.Normal, false, m_MT14) == MClick.Clicked)
+                MatchManager.CycleMenuLostGemMinutes();
+            bool combat = MatchManager.MenuLostGemCombat;
+            if (MenuButton(VL(249, 448, 158, 36), combat ? "COMBAT ON" : "COMBAT OFF", 2095, MBtn.Normal, combat, m_MT14) == MClick.Clicked)
+                MatchManager.MenuLostGemCombat = !combat;
         }
 
         void DrawSetupActions(Rect r, SetupContext ctx)
@@ -843,6 +888,11 @@ namespace FPSLAN
                 bots = 0;
                 if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero)))
                 { m_Hero = MatchManager.CoopHeroIndex("sniper"); GameSession.LocalHeroId = m_Hero; }
+            }
+            if (MatchManager.MenuSelectedMode == GameMode.LostGem)
+            {
+                SelectMap(MapIndex(LostGemMapKey));
+                MatchManager.MenuSelectedCompetitive = false;
             }
             if (ConnectionManager.Instance.HostMap(SelectedMapKey, ConnectionManager.DefaultPort, online)) m_PendingBots = bots;
             else MenuNotice(ConnectionManager.Instance.Status);
@@ -1015,6 +1065,7 @@ namespace FPSLAN
                 int n = s_Maps.Length, next = (m_MMapSel + (e.keyCode == KeyCode.E ? 1 : n - 1)) % n;
                 FocusMapIsland(next);
                 if (MenuCoopSetup) { SelectMap(1); FocusMapIsland(1); }
+                else if (MenuLostGemSetup) { int lostGemMap = MapIndex(LostGemMapKey); SelectMap(lostGemMap); FocusMapIsland(lostGemMap); }
                 else if (s_Maps[next].playable) SelectMap(next); else PeekUnavailableMap();
                 e.Use();
             }

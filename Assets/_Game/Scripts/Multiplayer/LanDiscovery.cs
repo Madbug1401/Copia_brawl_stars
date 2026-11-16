@@ -298,6 +298,7 @@ namespace FPSLAN
                 case "CidadeVelha": return "Santiago";
                 case "Buracona": return "Sal";
                 case "Arena": return "Pradaria";
+                case "NosZona": return "NOS Zona";
                 default: return scene;
             }
         }
@@ -308,6 +309,7 @@ namespace FPSLAN
             {
                 case GameMode.GemGrab: return "Gem Rush";
                 case GameMode.ItTakesTwo: return "It Takes Two";
+                case GameMode.LostGem: return "Lost Gem";
                 default: return mode.ToString();
             }
         }
