@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Canteiro
+    second: {fileID: 2100000, guid: 56279a017c7be6c4eb95adcf2403b400, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Ciclovia
     second: {fileID: 2100000, guid: 859556663da62fc4c8da943da00d6928, type: 2}
   - first:
@@ -32,6 +37,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Flamboyant
+    second: {fileID: 2100000, guid: 59d0d1dce70d4bd4190a31fb4902dbc4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Flamboyant_Claro
+    second: {fileID: 2100000, guid: 86b8c2fcf69af7949aac5e5223680477, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Flores_Amarelas
+    second: {fileID: 2100000, guid: dd79b1fd74bb25c48ae3ed98593d06ca, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Flores_Rosa
+    second: {fileID: 2100000, guid: 13716cd7482aa8441a6a78c7525ef7e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Gerador
     second: {fileID: 2100000, guid: ccd18b0ba85aa5944a23ba67f4cb371b, type: 2}
   - first:
@@ -42,8 +67,113 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Madeira
+    second: {fileID: 2100000, guid: 31ff2dc88daf37a498802d3e6ed7dfbd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Marcacao
     second: {fileID: 2100000, guid: 4b959f5cb99a700469bb89f76f1cfac6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Metal
+    second: {fileID: 2100000, guid: 9e18229706878a74a908335756ba9fde, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_01
+    second: {fileID: 2100000, guid: a2906ac7fe6107543a880443d6070712, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_02
+    second: {fileID: 2100000, guid: aadca47c42d97ef489b5f6fc66a491e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_03
+    second: {fileID: 2100000, guid: cb8629b867755044cbf402cfa65247e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_04
+    second: {fileID: 2100000, guid: 5b3436fc676a0014f9a0c0b4b83977d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_05
+    second: {fileID: 2100000, guid: e02063e97da627b498800c7e4e679fa7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_06
+    second: {fileID: 2100000, guid: a2a8ae77b05593b41859cba75de2778b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_07
+    second: {fileID: 2100000, guid: b33a5a76a9ef13941a553d09fdce28c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_08
+    second: {fileID: 2100000, guid: ff9efa9c62e5cc94db5e8ddd41be682a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_09
+    second: {fileID: 2100000, guid: 5324b8e3c80a49e4d8478fbb938a8af0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_10
+    second: {fileID: 2100000, guid: 8fd6a9644386ccf4a8730bc4164da3c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_11
+    second: {fileID: 2100000, guid: 9225dc3151654e44f805377045448110, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_12
+    second: {fileID: 2100000, guid: 228f5182cd1a0de4789a4cd75e84085c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_13
+    second: {fileID: 2100000, guid: 08633d49ba2536d409fc1278948b4e92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_14
+    second: {fileID: 2100000, guid: 59a67a5904e9b3e4fbabc2aa3a92c992, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_15
+    second: {fileID: 2100000, guid: 907d8595871500e4a9517dc8c23d78e8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_16
+    second: {fileID: 2100000, guid: 722cc6a8d2fbb704b95c04c8d1db8af8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_17
+    second: {fileID: 2100000, guid: a6b5480f2b89c994fa93ae5977c55718, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_Moldura
+    second: {fileID: 2100000, guid: 6eca2d4a012a3a44cb59526b6f5fe9c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_ODS_Portal
+    second: {fileID: 2100000, guid: c9d8a305c548fa540b8719354de30090, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -79,6 +209,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Passeio
     second: {fileID: 2100000, guid: 36993345a27f5b249999077aa3f5a09f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Pedonal
+    second: {fileID: 2100000, guid: 235c33d5eeaea1c4896a895000ff03c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Pedonal_Linha
+    second: {fileID: 2100000, guid: 37e2c71b185e93848a82116225d37a79, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

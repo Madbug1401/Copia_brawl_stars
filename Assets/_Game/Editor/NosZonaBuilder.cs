@@ -42,6 +42,31 @@ namespace FPSLAN.EditorTools
             new GemMapMat("MAT_Colisor", null, new Color(1f, 0.2f, 0.6f), false),
         };
 
+        /// <summary>
+        /// Pedonal ODS (rua pedonal): pavimento, canteiros, flamboyants e as 17 placas dos ODS + portal.
+        /// As placas usam uma textura cada (Textures/T_ODS_01..17.png e T_ODS_Portal.png, geradas por ods_textures.py).
+        /// </summary>
+        static GemMapMat[] AllMaterials()
+        {
+            var list = new System.Collections.Generic.List<GemMapMat>(Materials)
+            {
+                new GemMapMat("MAT_Pedonal", null, new Color(0.93f, 0.80f, 0.66f), false, default, 0f),
+                new GemMapMat("MAT_Pedonal_Linha", null, new Color(0.96f, 0.74f, 0.28f), false, default, 0f),
+                new GemMapMat("MAT_Canteiro", null, new Color(0.80f, 0.76f, 0.70f)),
+                new GemMapMat("MAT_Flores_Rosa", null, new Color(0.93f, 0.33f, 0.56f), false, default, 0.25f),
+                new GemMapMat("MAT_Flores_Amarelas", null, new Color(0.98f, 0.80f, 0.22f), false, default, 0.25f),
+                new GemMapMat("MAT_ODS_Moldura", null, new Color(0.16f, 0.18f, 0.22f), false),
+                new GemMapMat("MAT_Madeira", null, new Color(0.60f, 0.42f, 0.26f)),
+                new GemMapMat("MAT_Metal", null, new Color(0.30f, 0.32f, 0.36f), false),
+                new GemMapMat("MAT_Flamboyant", null, new Color(0.90f, 0.16f, 0.10f), false, default, 0.25f),
+                new GemMapMat("MAT_Flamboyant_Claro", null, new Color(0.98f, 0.42f, 0.14f), false, default, 0.25f),
+                new GemMapMat("MAT_ODS_Portal", "T_ODS_Portal", Color.white, false, default, 0f),
+            };
+            for (int i = 1; i <= 17; i++)
+                list.Add(new GemMapMat("MAT_ODS_" + i.ToString("00"), "T_ODS_" + i.ToString("00"), Color.white, false, default, 0f));
+            return list.ToArray();
+        }
+
         public static GemMapConfig Config => new GemMapConfig
         {
             displayName = "NOS Zona",
@@ -52,7 +77,7 @@ namespace FPSLAN.EditorTools
             mapPrefabPath = ProjectSetup.Root + "/Prefabs/Environment/PF_NosZona.prefab",
             sceneRootName = "Map_NosZona",
             mapName = "NosZona",
-            materials = Materials,
+            materials = AllMaterials(),
             gemFbx = null,                                       // reutiliza PF_Gema (construído pela Cidade Velha)
             gemSpawnName = "GEM_Spawn",
             emitterBaseName = "GEN_Emissor_Base",

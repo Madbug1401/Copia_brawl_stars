@@ -27,7 +27,14 @@ COLORS = {
     "MAT_Telhado": (0.75, 0.40, 0.30), "MAT_Telhado_Cinza": (0.60, 0.60, 0.62), "MAT_Vidro": (0.20, 0.35, 0.50),
     "MAT_Tronco": (0.45, 0.32, 0.22), "MAT_Copa": (0.25, 0.55, 0.25), "MAT_Copa_Clara": (0.38, 0.66, 0.28),
     "MAT_Gerador": (0.60, 0.40, 0.90), "MAT_Colisor": (1.0, 0.2, 0.6),
+    # Pedonal ODS
+    "MAT_Pedonal": (0.93, 0.80, 0.66), "MAT_Pedonal_Linha": (0.96, 0.74, 0.28), "MAT_Canteiro": (0.80, 0.76, 0.70),
+    "MAT_Flores_Rosa": (0.93, 0.33, 0.56), "MAT_Flores_Amarelas": (0.98, 0.80, 0.22), "MAT_ODS_Moldura": (0.16, 0.18, 0.22),
+    "MAT_Madeira": (0.60, 0.42, 0.26), "MAT_Metal": (0.30, 0.32, 0.36),
+    "MAT_Flamboyant": (0.90, 0.16, 0.10), "MAT_Flamboyant_Claro": (0.98, 0.42, 0.14),
 }
+TEXTURED = {f"MAT_ODS_{i:02d}": f"T_ODS_{i:02d}" for i in range(1, 18)}
+TEXTURED["MAT_ODS_Portal"] = "T_ODS_Portal"
 WALLS = {
     "casa": ["MAT_Parede_Amarela", "MAT_Parede_Rosa", "MAT_Parede_Azul", "MAT_Parede_Branca"],
     "multi": ["MAT_Parede_Azul", "MAT_Parede_Branca", "MAT_Parede_Verde", "MAT_Parede_Amarela"],
@@ -50,6 +57,17 @@ for n, c in COLORS.items():
         bsdf.inputs["Base Color"].default_value = (*c, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.55
     MAT[n] = m
+for n, tex in TEXTURED.items():                           # materiais com textura (no Unity: Textures/<tex>.png)
+    m = bpy.data.materials.new(n)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    path = os.path.join(OUT, "Textures", tex + ".png")
+    if bsdf and os.path.exists(path):
+        node = m.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(path)
+        m.node_tree.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.9
+    MAT[n] = m
 
 
 def coll(name):
@@ -58,20 +76,21 @@ def coll(name):
     return c
 
 
-C = {n: coll(n) for n in ("Ground", "Buildings", "Trees", "Collision", "Markers", "GemGenerator")}
+C = {n: coll(n) for n in ("Ground", "Buildings", "Trees", "Pedonal", "Collision", "Markers", "GemGenerator")}
 
 
 class MB:
     """Acumulador de malha (faces soltas, sombreado plano)."""
     def __init__(self, name, mats):
         self.name, self.mats = name, mats
-        self.v, self.f, self.mi = [], [], []
+        self.v, self.f, self.mi, self.uv = [], [], [], []
 
-    def face(self, pts, mat=0):
+    def face(self, pts, mat=0, uv=None):
         i = len(self.v)
         self.v.extend(pts)
         self.f.append(tuple(range(i, i + len(pts))))
         self.mi.append(mat)
+        self.uv.append(uv)
 
     def build(self, collection):
         if not self.f: return None
@@ -79,6 +98,11 @@ class MB:
         me.from_pydata(self.v, [], self.f)
         for m in self.mats: me.materials.append(MAT[m])
         me.polygons.foreach_set("material_index", self.mi)
+        if any(u is not None for u in self.uv):
+            layer = me.uv_layers.new(name="UVMap")
+            for poly, uv in zip(me.polygons, self.uv):
+                for k, li in enumerate(poly.loop_indices):
+                    layer.data[li].uv = uv[k] if uv is not None else (0.0, 0.0)
         me.update()
         ob = bpy.data.objects.new(self.name, me)
         collection.objects.link(ob)
@@ -142,6 +166,7 @@ surface("Chao_Lotes", D["lot_ground"], 0.05, "MAT_Lote")
 surface("Chao_Passeio", D["sidewalk"], 0.06, "MAT_Passeio")
 surface("Chao_Relva", D["green"], 0.09, "MAT_Relva")
 surface("Chao_Parque", D["sport"], 0.09, "MAT_Relva_Escura")
+surface("Chao_Pedonal", D["pedonal"], 0.07, "MAT_Pedonal")
 
 mb = MB("Chao_Marcacoes", ["MAT_Marcacao"])
 W = 0.07
@@ -229,6 +254,98 @@ for x, y, r in D["trees"]:
 for mb in chunks.values(): mb.build(C["Trees"])
 col_t.build(C["Collision"])
 
+# ------------------------------------------------------------------ Pedonal ODS
+ODS = D.get("ods") or {}
+if ODS.get("axis"):
+    ux, uy, nx, ny, half, Lp = ODS["axis"]
+    ox, oy = ODS["origin"]
+    col_p = MB("COL_Tri_Pedonal", ["MAT_Colisor"])
+
+    def obox(mb, cx, cy, lu, ln, z0, z1, mat=0, top=True):
+        """Caixa alinhada com a rua: lu ao longo da rua, ln na perpendicular (para o lado do passeio)."""
+        c = [(cx + ux * a * lu / 2 + nx * b * ln / 2, cy + uy * a * lu / 2 + ny * b * ln / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[2][0] - c[0][0]) * (c[1][1] - c[0][1]) < 0: c.reverse()
+        for k in range(4):
+            (ax, ay), (bx, by) = c[k], c[(k + 1) % 4]
+            mb.face([(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], mat)
+        if top: mb.face([(x, y, z1) for x, y in c], mat)
+
+    def board(mb, cx, cy, width, z0, z1, mat, thick=0.08, frame=2):
+        """Painel de duas faces paralelo à rua: a frente dá para a rua pedonal, o verso para o passeio."""
+        obox(mb, cx, cy, width + 0.06, thick, z0 - 0.03, z1 + 0.03, frame)
+        for sgn in (-1, 1):                                  # -1 = face virada para a rua
+            px, py = cx + nx * sgn * (thick / 2 + 0.012), cy + ny * sgn * (thick / 2 + 0.012)
+            lx, ly = -sgn * -ux * width / 2, -sgn * -uy * width / 2     # do lado esquerdo de quem olha
+            a, b = (px - sgn * -ux * width / 2 * -1, py - sgn * -uy * width / 2 * -1), None
+            left = (px + sgn * ux * width / 2, py + sgn * uy * width / 2)
+            right = (px - sgn * ux * width / 2, py - sgn * uy * width / 2)
+            mb.face([(left[0], left[1], z0), (right[0], right[1], z0), (right[0], right[1], z1), (left[0], left[1], z1)], mat,
+                    uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+
+    # linha guia ao centro e faixa da cor de cada ODS no chão
+    mb = MB("Chao_Pedonal_Linha", ["MAT_Pedonal_Linha"])
+    cxm, cym = ox + ux * Lp / 2, oy + uy * Lp / 2
+    c = [(cxm + ux * a * (Lp - 2) / 2 + nx * b * 0.12, cym + uy * a * (Lp - 2) / 2 + ny * b * 0.12) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[2][0] - c[0][0]) * (c[1][1] - c[0][1]) < 0: c.reverse()
+    mb.face([(x, y, 0.078) for x, y in c])
+    mb.build(C["Pedonal"])
+
+    for i, x, y in ODS["signs"]:
+        mats = ["MAT_Canteiro", "MAT_Flores_Rosa" if i % 2 else "MAT_Flores_Amarelas", "MAT_ODS_Moldura", f"MAT_ODS_{i:02d}", "MAT_Copa"]
+        mb = MB(f"ODS_Placa_{i:02d}", mats)
+        obox(mb, x, y, 1.9, 1.1, 0.0, 0.42, 0)                              # canteiro
+        obox(mb, x, y, 1.7, 0.9, 0.42, 0.50, 4)                              # folhagem
+        for k, (du, dn) in enumerate(((-0.6, -0.25), (-0.2, 0.25), (0.25, -0.28), (0.62, 0.22), (-0.62, 0.28), (0.0, -0.05))):
+            obox(mb, x + ux * du + nx * dn, y + uy * du + ny * dn, 0.26, 0.26, 0.50, 0.62 + 0.05 * (k % 2), 1)   # flores
+        obox(mb, x, y, 0.10, 0.10, 0.42, 0.75, 2)                            # pé da placa
+        board(mb, x, y, 1.0, 0.75, 2.0, 3)
+        # faixa da cor do ODS a atravessar a rua pedonal (um ponto liso da textura)
+        t = (x - ox) * ux + (y - oy) * uy
+        bx, by = ox + ux * t, oy + uy * t
+        q = [(bx + ux * a * 0.35 + nx * b * (half - 0.15), by + uy * a * 0.35 + ny * b * (half - 0.15)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]) < 0: q.reverse()
+        mb.face([(px, py, 0.08) for px, py in q], 3, uv=[(0.95, 0.30)] * 4)
+        mb.build(C["Pedonal"])
+        obox(col_p, x, y, 1.9, 1.1, 0.0, 2.0)
+
+    for k, (x, y) in enumerate(ODS["portals"]):
+        mb = MB(f"ODS_Portal_{k}", ["MAT_Metal", "MAT_ODS_Portal", "MAT_ODS_Moldura"])
+        for a in (-1, 1):
+            obox(mb, x + ux * a * 1.75, y + uy * a * 1.75, 0.16, 0.16, 0.0, 3.5, 0)
+            obox(col_p, x + ux * a * 1.75, y + uy * a * 1.75, 0.3, 0.3, 0.0, 3.5)
+        board(mb, x, y, 3.3, 1.75, 3.4, 1, thick=0.10)
+        mb.build(C["Pedonal"])
+
+    for k, (x, y) in enumerate(ODS["benches"]):
+        mb = MB(f"ODS_Banco_{k:02d}", ["MAT_Madeira", "MAT_Metal"])
+        obox(mb, x, y, 1.7, 0.5, 0.40, 0.48, 0)                                  # assento
+        obox(mb, x + nx * 0.25, y + ny * 0.25, 1.7, 0.07, 0.48, 0.92, 0)          # encosto (do lado do passeio)
+        for a in (-0.7, 0.7):
+            obox(mb, x + ux * a, y + uy * a, 0.08, 0.46, 0.0, 0.40, 1)
+        mb.build(C["Pedonal"])
+        obox(col_p, x, y, 1.7, 0.6, 0.0, 0.92)
+
+    # flamboyants: copa larga e baixa, vermelha, com um toque laranja e folhagem verde por baixo
+    rf = random.Random(17)
+    mb = MB("ODS_Flamboyants", ["MAT_Tronco", "MAT_Flamboyant", "MAT_Flamboyant_Claro", "MAT_Copa"])
+    v2, f2 = ICO[2]
+    def blob(cx, cy, cz, rx, rz, mat, a0):
+        ca, sa = math.cos(a0), math.sin(a0)
+        for fc in f2:
+            mb.face([(cx + (v2[j][0] * ca - v2[j][1] * sa) * rx, cy + (v2[j][0] * sa + v2[j][1] * ca) * rx, cz + v2[j][2] * rz) for j in fc], mat)
+    for x, y in ODS["trees"]:
+        h = rf.uniform(3.0, 3.6); a0 = rf.uniform(0, math.tau); r = rf.uniform(3.4, 4.2)
+        ring = [(x + 0.22 * math.cos(a0 + k * math.tau / 6), y + 0.22 * math.sin(a0 + k * math.tau / 6)) for k in range(6)]
+        for k in range(6):
+            (ax, ay), (bx, by) = ring[k], ring[(k + 1) % 6]
+            mb.face([(ax, ay, 0.0), (bx, by, 0.0), (bx, by, h + 0.6), (ax, ay, h + 0.6)], 0)
+        blob(x, y, h + 0.5, r * 0.8, 0.9, 3, a0)
+        blob(x, y, h + 1.2, r, 1.25, 1, a0 + 0.5)
+        blob(x + rf.uniform(-1, 1), y + rf.uniform(-1, 1), h + 1.9, r * 0.55, 0.9, 2, a0 + 1.1)
+        obox(col_p, x, y, 0.5, 0.5, 0.0, h)
+    mb.build(C["Pedonal"])
+    col_p.build(C["Collision"])
+
 # ------------------------------------------------------------------ colisores de chão e limites
 def cbox(name, x0, y0, x1, y1, z0, z1):
     mb = MB(name, ["MAT_Colisor"])
@@ -291,11 +408,11 @@ def export_fbx(path, objs):
 
 fbx = os.path.join(OUT, "FBX")
 os.makedirs(fbx, exist_ok=True)
-static = [o for n in ("Ground", "Buildings", "Trees", "Markers", "Collision") for o in C[n].all_objects]
+static = [o for n in ("Ground", "Buildings", "Trees", "Pedonal", "Markers", "Collision") for o in C[n].all_objects]
 export_fbx(os.path.join(fbx, "NosZona_Static.fbx"), static)
 export_fbx(os.path.join(fbx, "NosZona_GemGenerator.fbx"), list(C["GemGenerator"].all_objects))
 
-tri_count = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for n in ("Ground", "Buildings", "Trees") for o in C[n].all_objects)
+tri_count = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for n in ("Ground", "Buildings", "Trees", "Pedonal") for o in C[n].all_objects)
 print(f"[NZ] objetos={len(static)} triangulos_visiveis={tri_count} janelas={nwin} edificios={len(D['buildings'])} arvores={len(D['trees'])}")
 
 # ------------------------------------------------------------------ .blend e pré-visualizações
@@ -332,6 +449,12 @@ if RENDER:
     shot("preview_aerea.png", (-150, -330, 230), (0, -10, 0), 30)
     shot("preview_rua.png", (6, 4, 1.7), (40, -55, 4), 20)
     shot("preview_rotunda.png", (-60, 60, 14), (-100, 150, 2), 22)
+    if ODS.get("axis"):
+        s3 = ODS["signs"][2]; s9 = ODS["signs"][9]
+        bx, by = s3[1] - nx * 2.6 - ux * 9, s3[2] - ny * 2.6 - uy * 9
+        shot("preview_pedonal.png", (bx, by, 1.7), (s3[1] + ux * 30 - nx * 1.0, s3[2] + uy * 30 - ny * 1.0, 1.6), 24)
+        shot("preview_pedonal_placa.png", (s9[1] - nx * 4.2 - ux * 1.5, s9[2] - ny * 4.2 - uy * 1.5, 1.6), (s9[1], s9[2], 1.3), 30)
+        shot("preview_pedonal_aerea.png", (ox + ux * 40 - nx * 60, oy + uy * 40 - ny * 60, 55), (ox + ux * 110, oy + uy * 110, 0), 30)
 
 print("[NZ] a gravar .blend", flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "NosZona.blend"), check_existing=False, copy=False)

@@ -115,13 +115,17 @@ def main(dxf, out):
                                clean(unary_union(closed["Ilha"] + closed["VERDE URBANO"]).intersection(RECT))]))
     sidewalk = U(".Hatch passeio")
     cycle = U(".Hatch Ciclovia")
-    plaza = clean(unary_union([U("SUB_ZONA 03"), U("URB_VIA PEDONAL")]))
+    plaza = U("SUB_ZONA 03")
+    pedonal = U("URB_VIA PEDONAL")            # rua pedonal → "Pedonal ODS"
     lots_u = unary_union(lots)
     green = clean(green.difference(lots_u))
     sidewalk = clean(sidewalk.difference(unary_union([lots_u, green])))
     cycle = clean(cycle.difference(unary_union([lots_u, green, sidewalk])), 4.0)
-    plaza = clean(plaza.difference(unary_union([lots_u, green, sidewalk, cycle])), 4.0)
-    urban = unary_union([lots_u, green, sidewalk, cycle, plaza])
+    pedonal = clean(pedonal.difference(unary_union([lots_u, green])), 4.0)
+    sidewalk = clean(sidewalk.difference(pedonal))
+    cycle = clean(cycle.difference(pedonal), 4.0)
+    plaza = clean(plaza.difference(unary_union([lots_u, green, sidewalk, cycle, pedonal])), 4.0)
+    urban = unary_union([lots_u, green, sidewalk, cycle, plaza, pedonal])
     asphalt = clean(urban.buffer(16, join_style=2).buffer(-16, join_style=2).intersection(RECT))
     road = clean(asphalt.difference(urban.buffer(-0.01)))
 
@@ -156,9 +160,68 @@ def main(dxf, out):
     lot_ground_u = clean(unary_union(lot_ground).difference(bu.buffer(-0.05)))
     sport_u = clean(unary_union(sport)) if sport else Polygon()
 
+    # ---------------- Pedonal ODS: 17 placas, flamboyants, bancos e portais ao longo da rua pedonal
+    ods = dict(signs=[], trees=[], benches=[], portals=[], axis=None)
+    ped_axis = None
+    if not pedonal.is_empty:
+        main = max(polys(pedonal), key=lambda p: p.area)
+        cs = list(main.minimum_rotated_rectangle.exterior.coords)[:4]
+        e = [(cs[i], cs[(i + 1) % 4]) for i in range(4)]
+        e.sort(key=lambda ab: math.hypot(ab[1][0] - ab[0][0], ab[1][1] - ab[0][1]))
+        mid = lambda ab: ((ab[0][0] + ab[1][0]) / 2, (ab[0][1] + ab[1][1]) / 2)
+        A, B = mid(e[0]), mid(e[1])
+        if A[1] < B[1]: A, B = B, A                               # A = extremo norte (rotunda)
+        half = math.hypot(e[0][1][0] - e[0][0][0], e[0][1][1] - e[0][0][1]) / 2
+        Lp = math.hypot(B[0] - A[0], B[1] - A[1])
+        ux, uy = (B[0] - A[0]) / Lp, (B[1] - A[1]) / Lp
+        P = lambda t, off, s=1: Point(A[0] + ux * t + s * -uy * off, A[1] + uy * t + s * ux * off)
+        # lado das placas: o do passeio, o mais longe possível da ciclovia
+        side = max((1, -1), key=lambda sg: sum(cycle.distance(P(t, half + 0.8, sg)) for t in range(10, int(Lp) - 10, 10)))
+        nx, ny = side * -uy, side * ux
+        ped_axis = (A[0], A[1], ux, uy, nx, ny, half, Lp)
+        line_off = half + 0.8                                       # eixo das placas, já em cima do passeio
+        walk = unary_union([sidewalk, pedonal]).buffer(0.25)
+        def ok_sign(t):
+            p = P(t, line_off, side)
+            return (walk.contains(p) and cycle.distance(p) >= 2.0 and road.distance(p) >= 2.0 and bu.distance(p) >= 1.5
+                    and walk.contains(P(t, line_off + 0.6, side)))
+        V = [t for t in range(4, int(Lp) - 3) if ok_sign(t)]
+        if len(V) >= 40:
+            ods["portals"] = [(P(V[2], line_off, side).x, P(V[2], line_off, side).y), (P(V[-3], line_off, side).x, P(V[-3], line_off, side).y)]
+            body = V[9:-9]
+            idx = [round(k * (len(body) - 1) / 16) for k in range(17)]
+            ts = [body[i] for i in idx]
+            ods["signs"] = [(k + 1, P(t, line_off, side).x, P(t, line_off, side).y) for k, t in enumerate(ts)]
+            mids = [(a + b) / 2 for a, b in zip(ts[:-1], ts[1:]) if b - a < 25]
+            for k, t in enumerate(mids):
+                if ok_sign(int(t)) or ok_sign(int(t) + 1):
+                    p = P(t, line_off + 0.15, side)
+                    ods["trees"].append((p.x, p.y))
+            # bancos: entre a placa e a árvore, virados para a rua
+            for k, (a, b) in enumerate(zip(ts[:-1], ts[1:])):
+                t = a + (b - a) * 0.25
+                if k % 2 == 0 and b - a < 25 and ok_sign(int(t)):
+                    p = P(t, line_off + 0.25, side)
+                    ods["benches"].append((p.x, p.y))
+            # lado da ciclovia: só árvores, no passeio para lá dela
+            for t in ts:
+                for off in (3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0):
+                    p = P(t, half + off, -side)
+                    if sidewalk.contains(p) and cycle.distance(p) >= 1.2 and road.distance(p) >= 1.2 and bu.distance(p) >= 2.0:
+                        ods["trees"].append((p.x, p.y)); break
+        print(f"pedonal: comprimento={Lp:.0f} m largura={2*half:.1f} m lado_placas={'este' if nx > 0 else 'oeste'} validos={len(V)} "
+              f"placas={len(ods['signs'])} flamboyants={len(ods['trees'])} bancos={len(ods['benches'])} portais={len(ods['portals'])}")
+        if ods["signs"]:
+            dmin = min(cycle.distance(Point(x, y)) for _, x, y in ods["signs"])
+            inside = sum(sidewalk.buffer(0.3).contains(Point(x, y)) for _, x, y in ods["signs"])
+            print(f"pedonal: distancia minima placa-ciclovia={dmin:.1f} m; placas em cima do passeio={inside}/17")
+
     # ---------------- árvores (fora dos edifícios)
     blocked = bu.buffer(0.6)
     trees = [t for t in trees if not blocked.contains(Point(t[0], t[1]))]
+    if ped_axis:                                                  # a pedonal fica só com os flamboyants
+        axis_line = LineString([(ped_axis[0], ped_axis[1]), (ped_axis[0] + ped_axis[2] * ped_axis[7], ped_axis[1] + ped_axis[3] * ped_axis[7])])
+        trees = [t for t in trees if axis_line.distance(Point(t[0], t[1])) > ped_axis[6] + 9.0]
     tree_pts = unary_union([Point(x, y).buffer(0.45) for x, y, _ in trees]) if trees else Polygon()
 
     # ---------------- marcações (linhas finas)
@@ -172,9 +235,11 @@ def main(dxf, out):
     marks = clip_lines("ESTACIONAMENTO") + clip_lines("01.01-Centreline")
 
     # ---------------- marcadores de jogo
-    solid = unary_union([bu.buffer(1.4), tree_pts.buffer(0.8)])
+    furniture = [Point(x, y).buffer(1.6) for _, x, y in ods["signs"]] + [Point(x, y).buffer(1.3) for x, y in ods["trees"] + ods["benches"]] + \
+                [Point(x, y).buffer(2.2) for x, y in ods["portals"]]
+    solid = unary_union([bu.buffer(1.4), tree_pts.buffer(0.8)] + furniture)
     free = clean(RECT.buffer(-6).difference(solid))
-    walk_open = clean(unary_union([road, sidewalk, cycle, plaza]).intersection(free))
+    walk_open = clean(unary_union([road, sidewalk, cycle, plaza, pedonal]).intersection(free))
     hide_zone = clean(unary_union([lot_ground_u, green, sport_u]).intersection(free))
 
     def sample(area, n, seed, min_d, avoid=(), avoid_d=0.0, grid=4.0):
@@ -212,7 +277,10 @@ def main(dxf, out):
     data = dict(
         half=(HALF_X, HALF_Y), center=(CX, CY),
         road=loc(road), asphalt=loc(asphalt), sidewalk=loc(sidewalk), cycle=loc(cycle), plaza=loc(plaza), green=loc(green),
-        lot_ground=loc(lot_ground_u), sport=loc(sport_u),
+        lot_ground=loc(lot_ground_u), sport=loc(sport_u), pedonal=loc(pedonal),
+        ods=dict(signs=[(i, x - CX, y - CY) for i, x, y in ods["signs"]], trees=[(x - CX, y - CY) for x, y in ods["trees"]],
+                 benches=[(x - CX, y - CY) for x, y in ods["benches"]], portals=[(x - CX, y - CY) for x, y in ods["portals"]],
+                 axis=(ped_axis[2:8] if ped_axis else None), origin=((ped_axis[0] - CX, ped_axis[1] - CY) if ped_axis else None)),
         buildings=[dict(b, poly=loc(b["poly"])) for b in buildings],
         trees=[(x - CX, y - CY, r) for x, y, r in trees],
         marks=[loc(m) for m in marks],
@@ -236,7 +304,7 @@ def main(dxf, out):
                 fc=c, ec="none", zorder=z, **k))
     ax.set_facecolor("#c9b28f")
     fill(data["asphalt"], "#5b5f66", 1); fill(data["sidewalk"], "#d9d4c8", 2); fill(data["cycle"], "#c9624a", 2)
-    fill(data["plaza"], "#e6d8b8", 2); fill(data["green"], "#7fbf6a", 3); fill(data["lot_ground"], "#e9dfc6", 3)
+    fill(data["pedonal"], "#f2b6a0", 4); fill(data["plaza"], "#e6d8b8", 2); fill(data["green"], "#7fbf6a", 3); fill(data["lot_ground"], "#e9dfc6", 3)
     fill(data["sport"], "#4fa56b", 3)
     gc = dict(casa="#f2c14e", multi="#5aa9e6", equip="#f4f1ea", comercio="#ef8354")
     for b in data["buildings"]:
@@ -244,6 +312,8 @@ def main(dxf, out):
         c = b["poly"].representative_point(); ax.text(c.x, c.y, str(b["floors"]), fontsize=6, ha="center", va="center", zorder=9)
     for m in data["marks"]: ax.plot(*m.xy, color="white", lw=0.4, zorder=4)
     ax.scatter([t[0] for t in data["trees"]], [t[1] for t in data["trees"]], s=[8 * t[2] ** 2 for t in data["trees"]], c="#2e7d32", zorder=6)
+    ax.scatter([p[1] for p in data["ods"]["signs"]], [p[2] for p in data["ods"]["signs"]], s=30, c="#111", marker="s", zorder=11, label="placas ODS")
+    ax.scatter([p[0] for p in data["ods"]["trees"]], [p[1] for p in data["ods"]["trees"]], s=110, c="#e53935", zorder=7, label="flamboyants")
     ax.scatter([h[0] for h in data["hides"]], [h[1] for h in data["hides"]], s=160, c="#b14cff", marker="D", ec="k", zorder=10, label="esconderijos da gema")
     ax.scatter([w[0] for w in data["wps"]], [w[1] for w in data["wps"]], s=14, c="cyan", ec="k", lw=0.3, zorder=8, label="waypoints (bots)")
     for n, x, y in data["spawns"]:
