@@ -82,6 +82,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Coluna_Som
+    second: {fileID: 2100000, guid: 40f54e7ab9b3ce14996c61b18836900b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Cone
+    second: {fileID: 2100000, guid: 61db348c0d7a49e46aab24a3c02eaf83, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Copa
     second: {fileID: 2100000, guid: 3e94431f9a121a444b9e75947f17749e, type: 2}
   - first:
@@ -107,8 +117,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Ecra_Palco
+    second: {fileID: 2100000, guid: 102da96fccaba364e9bea5bf57bb1dac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Ecra_Paragem
     second: {fileID: 2100000, guid: 3e980dd86bbcafd4ead2282d9c9813a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Ecra_Telemovel
+    second: {fileID: 2100000, guid: 5e5101c5dedfe9246902f166421a8aec, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -134,6 +154,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Farolim
     second: {fileID: 2100000, guid: 8b127e63f7cd520469f39e88401f55dd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Fio
+    second: {fileID: 2100000, guid: f4dcd9c64280d904884266a8ea2a3e06, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -172,8 +197,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_LED_Amarelo
+    second: {fileID: 2100000, guid: bcc50a179dc30564496865c17d82cf3b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_LED_Ciano
     second: {fileID: 2100000, guid: 8bca64190016e2d499066f9810de2491, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_LED_Magenta
+    second: {fileID: 2100000, guid: 2b8ffa7106f3bf04580f13c2d7fc04ff, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -189,6 +224,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Lamina
     second: {fileID: 2100000, guid: badf0e78c3c78a34396aa4ecb0fd7a9c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Lampada
+    second: {fileID: 2100000, guid: f565bef99e3ef894db0e37d4ec3717ba, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -209,6 +249,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Lixo_Verde
     second: {fileID: 2100000, guid: 1fb93d8598afafb4c92a95caa37c8908, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Lona
+    second: {fileID: 2100000, guid: c75a4c87b97d27d4ebf3819ea23b2154, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Lona_Baixo
+    second: {fileID: 2100000, guid: b4792fb2486dc264695890edeffae353, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -332,6 +382,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Palco_Piso
+    second: {fileID: 2100000, guid: 8b65bfeda1a463240af01d68b42eb0da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Palco_Saia
+    second: {fileID: 2100000, guid: 96f44c50847e40847a8a4e949049d537, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Palma
     second: {fileID: 2100000, guid: 5d37d577d28a35e4dbf9698786c7f8fe, type: 2}
   - first:
@@ -397,6 +457,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Pedra_Escura
+    second: {fileID: 2100000, guid: 7296f813ed5bd6a46b1d14318b98b3aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Placa_Praca
+    second: {fileID: 2100000, guid: 36199d390a8322b40adc3b4b8d8cdd26, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Pneu
     second: {fileID: 2100000, guid: fa572cca714b6a349b3e63b13d1417c9, type: 2}
   - first:
@@ -427,6 +497,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Praca_Eventos
+    second: {fileID: 2100000, guid: 39bd241909f12724d8bab3dc44c72a86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Relva
     second: {fileID: 2100000, guid: 54847c050aa075f47a69c0dd4f2bb87c, type: 2}
   - first:
@@ -439,6 +514,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Solar
     second: {fileID: 2100000, guid: 21d3816c27f10094ca98cc4885b38112, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Telemovel
+    second: {fileID: 2100000, guid: 2e8db263ed23956419c8b1a0bf08666c, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -484,6 +564,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Tronco_Palmeira
     second: {fileID: 2100000, guid: 3df76ae523b0d6748bd33f72022c7c9f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Vaso
+    second: {fileID: 2100000, guid: fca3437140d4f8546b18af1a8219e2e6, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -104,6 +104,23 @@ namespace FPSLAN.EditorTools
             new GemMapMat("MAT_ODS_15", "T_ODS_15", new Color(1.000f, 1.000f, 1.000f), false, default, 0.00f),
             new GemMapMat("MAT_ODS_16", "T_ODS_16", new Color(1.000f, 1.000f, 1.000f), false, default, 0.00f),
             new GemMapMat("MAT_ODS_17", "T_ODS_17", new Color(1.000f, 1.000f, 1.000f), false, default, 0.00f),
+            new GemMapMat("MAT_Palco_Piso", null, new Color(0.300f, 0.220f, 0.170f), false, default, 0.15f),
+            new GemMapMat("MAT_Palco_Saia", null, new Color(0.100f, 0.110f, 0.140f), true, default, 0.00f),
+            new GemMapMat("MAT_Lona", null, new Color(0.970f, 0.970f, 0.950f), true, default, 0.35f),
+            new GemMapMat("MAT_Lona_Baixo", null, new Color(0.900f, 0.910f, 0.940f), false, new Color(0.100f, 0.100f, 0.110f), 0.00f),
+            new GemMapMat("MAT_Ecra_Palco", "T_NZ_Ecra_Palco", new Color(1.000f, 1.000f, 1.000f), false, new Color(0.120f, 0.120f, 0.140f), 0.00f),
+            new GemMapMat("MAT_Coluna_Som", null, new Color(0.080f, 0.080f, 0.090f), true, default, 0.00f),
+            new GemMapMat("MAT_Cone", null, new Color(0.220f, 0.220f, 0.240f), false, default, 0.00f),
+            new GemMapMat("MAT_LED_Magenta", null, new Color(1.000f, 0.350f, 0.850f), false, new Color(0.850f, 0.200f, 0.700f), 0.00f),
+            new GemMapMat("MAT_LED_Amarelo", null, new Color(1.000f, 0.850f, 0.350f), false, new Color(0.900f, 0.700f, 0.200f), 0.00f),
+            new GemMapMat("MAT_Lampada", null, new Color(1.000f, 0.880f, 0.600f), false, new Color(1.000f, 0.800f, 0.450f), 0.00f),
+            new GemMapMat("MAT_Fio", null, new Color(0.150f, 0.150f, 0.160f), false, default, 0.00f),
+            new GemMapMat("MAT_Telemovel", null, new Color(0.140f, 0.150f, 0.180f), true, default, 0.25f),
+            new GemMapMat("MAT_Ecra_Telemovel", "T_NZ_Ecra_Telemovel", new Color(1.000f, 1.000f, 1.000f), false, new Color(0.100f, 0.100f, 0.100f), 0.00f),
+            new GemMapMat("MAT_Placa_Praca", "T_NZ_Placa_Praca", new Color(1.000f, 1.000f, 1.000f), false, new Color(0.050f, 0.050f, 0.050f), 0.00f),
+            new GemMapMat("MAT_Praca_Eventos", "T_NZ_Praca_Eventos", new Color(0.540f, 0.520f, 0.500f), false, default, 0.00f),
+            new GemMapMat("MAT_Pedra_Escura", null, new Color(0.300f, 0.310f, 0.340f), false, default, 0.00f),
+            new GemMapMat("MAT_Vaso", null, new Color(0.880f, 0.870f, 0.840f), true, default, 0.20f),
         };
     }
 }

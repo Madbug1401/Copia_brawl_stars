@@ -231,3 +231,106 @@ def faixa(d, w, h):
 screen("T_NZ_Faixa", 2048, 128, faixa)
 
 print("texturas:", sorted(f for f in os.listdir(OUT) if f.startswith("T_NZ_")))
+
+
+# ================================================================ Praça Smart (centro de eventos)
+ODS_COLS = ["#E5243B", "#DDA63A", "#4C9F38", "#C5192D", "#FF3A21", "#26BDE2", "#FCC30B", "#A21942", "#FD6925",
+            "#DD1367", "#FD9D24", "#BF8B2E", "#3F7E44", "#0A97D9", "#56C02B", "#00689D", "#19486A"]
+
+
+def palco_ecra():
+    W, H = 1024, 448
+    yy, xx = np.mgrid[0:H, 0:W]
+    arr = np.zeros((H, W, 3))
+    arr[..., 0] = 30 + 90 * (xx / W); arr[..., 1] = 10 + 20 * (yy / H); arr[..., 2] = 90 + 110 * (1 - xx / W)
+    # feixes de luz
+    for k, cx in enumerate((0.15, 0.38, 0.62, 0.85)):
+        beam = np.clip(1 - np.abs((xx / W - cx) - (yy / H - 1) * 0.25 * (1 if k % 2 else -1)) * 9, 0, 1) * (yy / H)
+        arr += beam[..., None] * np.array([90, 60, 120])
+    im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    d.text((W / 2, 70), "NOS ZONA", font=font(118), fill="white", anchor="mm")
+    d.text((W / 2, 168), "SMART CITY FEST", font=font(64), fill=(120, 235, 255), anchor="mm")
+    d.text((W / 2, 230), "Inovação  ·  Sustentabilidade  ·  Comunidade", font=font(30), fill=(255, 220, 120), anchor="mm")
+    # equalizador
+    rr = random.Random(5)
+    n = 40
+    for i in range(n):
+        h = int(30 + 110 * abs(math.sin(i * 0.55)) * rr.uniform(0.5, 1.0))
+        x0 = 60 + i * (W - 120) / n
+        col = ODS_COLS[i % 17]
+        d.rectangle([x0, H - 40 - h, x0 + (W - 120) / n - 6, H - 40], fill=col)
+    d.rectangle([0, H - 26, W, H], fill=(10, 10, 30))
+    for i, col in enumerate(ODS_COLS):
+        d.rectangle([i * W / 17, H - 22, (i + 1) * W / 17 - 2, H - 4], fill=col)
+    im.save(os.path.join(OUT, "T_NZ_Ecra_Palco.png"))
+
+
+def telemovel():
+    W, H = 512, 1024
+    im = Image.new("RGB", (W, H), (12, 24, 44))
+    yy = np.mgrid[0:H, 0:W][0]
+    grad = np.zeros((H, W, 3)); grad[..., 0] = 10 + 30 * yy / H; grad[..., 1] = 40 + 80 * (1 - yy / H); grad[..., 2] = 90 + 90 * (1 - yy / H)
+    im = Image.fromarray(grad.astype(np.uint8)); d = ImageDraw.Draw(im)
+    d.text((40, 30), "09:41", font=font(30), fill="white")
+    d.text((W - 40, 30), "5G  Wi-Fi  100%", font=font(24), fill="white", anchor="ra")
+    d.text((W / 2, 110), "NOS ZONA", font=font(54), fill="white", anchor="mm")
+    d.text((W / 2, 160), "Telemóvel Comunitário", font=font(28), fill=(150, 235, 255), anchor="mm")
+    # cartão de notícias
+    d.rounded_rectangle([30, 200, W - 30, 380], 24, fill=(255, 255, 255))
+    d.text((56, 220), "NOTÍCIAS", font=font(22), fill=(0, 140, 200))
+    d.text((56, 252), "Hoje às 20h: concerto", font=font(28), fill=(20, 30, 50))
+    d.text((56, 290), "na Praça Smart", font=font(28), fill=(20, 30, 50))
+    d.text((56, 334), "Entrada livre  ·  Palco solar", font=font(22), fill=(90, 100, 120))
+    apps = [("Notícias", "#E5243B"), ("Eventos", "#FD6925"), ("Meteo", "#26BDE2"), ("Bus", "#4C9F38"),
+            ("Mapa", "#0A97D9"), ("Wi-Fi", "#19486A"), ("ODS", "#FCC30B"), ("SOS", "#C5192D"),
+            ("Cultura", "#A21942"), ("Câmara", "#3F7E44"), ("Energia", "#56C02B"), ("Ajuda", "#DD1367")]
+    for i, (name, col) in enumerate(apps):
+        cx = 92 + (i % 4) * 110; cy = 470 + (i // 4) * 150
+        d.rounded_rectangle([cx - 44, cy - 44, cx + 44, cy + 44], 22, fill=col)
+        d.text((cx, cy), name[:1], font=font(46), fill="white", anchor="mm")
+        d.text((cx, cy + 66), name, font=font(20), fill="white", anchor="mm")
+    d.rounded_rectangle([40, 900, W - 40, 960], 30, fill=(255, 255, 255))
+    d.text((W / 2, 930), "Toque para usar  ·  Grátis", font=font(26), fill=(20, 30, 50), anchor="mm")
+    d.rounded_rectangle([W / 2 - 70, 990, W / 2 + 70, 1000], 5, fill="white")
+    im.save(os.path.join(OUT, "T_NZ_Ecra_Telemovel.png"))
+
+
+def placa_praca():
+    W, H = 512, 1280
+    im = Image.new("RGB", (W, H), (250, 250, 246)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, W, 330], fill=(0, 120, 190))
+    d.text((W / 2, 80), "NOS ZONA", font=font(64), fill="white", anchor="mm")
+    d.text((W / 2, 160), "Praça Smart", font=font(70), fill="white", anchor="mm")
+    d.text((W / 2, 240), "Smart Square", font=font(46), fill=(160, 235, 255), anchor="mm")
+    rows = [("Wi-Fi grátis", "#0A97D9"), ("Carregamento solar", "#FCC30B"), ("Eventos ao vivo", "#E5243B"),
+            ("Info em tempo real", "#4C9F38"), ("Ar limpo  ·  0 emissões", "#56C02B"), ("Acessível a todos", "#A21942")]
+    for i, (t, col) in enumerate(rows):
+        y = 400 + i * 120
+        d.ellipse([40, y - 40, 120, y + 40], fill=col)
+        d.line([62, y + 2, 76, y + 16, 100, y - 14], fill="white", width=9)
+        d.text((140, y), t, font=font(30), fill=(20, 40, 70), anchor="lm")
+    d.rectangle([0, H - 140, W, H], fill=(20, 40, 70))
+    for i, col in enumerate(ODS_COLS):
+        d.rectangle([i * W / 17, H - 140, (i + 1) * W / 17, H - 120], fill=col)
+    d.text((W / 2, H - 65), "Espaço de grandes eventos", font=font(32), fill="white", anchor="mm")
+    im.save(os.path.join(OUT, "T_NZ_Placa_Praca.png"))
+
+
+def praca_piso():
+    N = 512                                                # 4 m: lajes de 1 m x 0,5 m em espinha
+    im = Image.new("RGB", (N, N), (150, 146, 140)); d = ImageDraw.Draw(im)
+    rr = random.Random(9)
+    q = N // 8
+    for r in range(8):
+        for k in range(4):
+            t = 214 + rr.randint(-10, 10)
+            x0 = k * 2 * q + (q if r % 2 else 0)
+            for dx in (-N, 0, N):
+                d.rectangle([x0 + dx + 2, r * q + 2, x0 + dx + 2 * q - 3, r * q + q - 3], fill=(t, t - 4, t - 12))
+    arr = np.asarray(im, dtype=float) * (0.94 + 0.12 * tile_noise(N, 10, 3, 21))[..., None]
+    save("T_NZ_Praca_Eventos", arr)
+
+
+palco_ecra(); telemovel(); placa_praca(); praca_piso()
+print("praça: ok")

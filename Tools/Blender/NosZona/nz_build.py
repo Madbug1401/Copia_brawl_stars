@@ -44,6 +44,48 @@ for i in range(1, 18):
     EXTRA[f"MAT_ODS_{i:02d}"] = ((1.0, 1.0, 1.0), f"T_ODS_{i:02d}", False, None, 0.0)
 ALL_MATS = dict(city.MATS)
 ALL_MATS.update(EXTRA)
+import nz_praca as praca
+ALL_MATS.update(praca.MATS)
+
+# ------------------------------------------------------------------ Praça Smart (centro da rotunda): zona, palco e limpeza do chão
+PC = Point(-98.4, 147.7)
+PR_BLOCK = unary_union([D["buildings_u"], D["lot_ground"]])
+_z = PC.buffer(42.3, 128).difference(D["buildings_u"].buffer(0.3)).difference(D["lot_ground"])
+PZ = max(polys(_z), key=lambda p: p.area if p.contains(PC) else 0).buffer(0)
+_ped = math.atan2(D["ods"]["origin"][1] - PC.y, D["ods"]["origin"][0] - PC.x) if D.get("ods") else math.radians(-54)
+PF, POFF = None, None
+for off in (11.5, 11.0, 12.0, 10.5, 12.5, 10.0, 9.0):
+    for dang in (0, 5, -5, 10, -10, 15, -15, 20, -20):
+        a = _ped + math.radians(dang)
+        f = (math.cos(a), math.sin(a))
+        fp = praca.footprint(PC, f, off)
+        if PZ.buffer(-0.6).contains(fp) and PR_BLOCK.distance(fp) >= 1.2:
+            PF, POFF = f, off
+            break
+    if PF: break
+if PF is None:
+    PF, POFF = (math.cos(_ped), math.sin(_ped)), 10.0
+PSTAGE = praca.footprint(PC, PF, POFF)
+# a praça substitui passeio, relva e o resto de estrada fechada que havia lá dentro
+for k in ("sidewalk", "green", "road", "plaza", "sport"):
+    D[k] = D[k].difference(PZ)
+def _lines(g):
+    if g.is_empty: return []
+    if g.geom_type == "LineString": return [g]
+    return [x for sub in getattr(g, "geoms", []) for x in _lines(sub)]
+
+
+D["marks"] = [g for m in D["marks"] for g in _lines(m.difference(PZ.buffer(0.3))) if g.length > 0.05]
+# waypoints dos bots que caíam em cima do palco passam para a frente dele
+_wps = []
+for x, y in D["wps"]:
+    p = Point(x, y)
+    if PSTAGE.buffer(1.2).contains(p):
+        q = nearest_points(PSTAGE.buffer(2.0).exterior, p)[0]
+        x, y = q.x, q.y
+    _wps.append((x, y))
+D["wps"] = _wps
+print(f"[NZ] praca: area={PZ.area:.0f} m2 palco off={POFF} f=({PF[0]:.2f},{PF[1]:.2f})")
 
 # ------------------------------------------------------------------ cena limpa e materiais
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -154,6 +196,7 @@ placed = []                                                     # props já colo
 
 
 def clear_of(p, r, tree_r=1.0):
+    if PZ.buffer(r + 0.5).contains(p): return False
     if bu.distance(p) < r + 0.4: return False
     if any(p.distance(h) < r + 2.6 for h in hides): return False
     if any(p.distance(s) < r + 3.2 for s in spawns): return False
@@ -188,6 +231,7 @@ surface("Chao_Passeio", D["sidewalk"], 0.12, "MAT_Passeio", 2.0, "MAT_Lancil")
 surface("Chao_Relva", D["green"], 0.14, "MAT_Relva", 3.0, "MAT_Lancil")
 surface("Chao_Parque", D["sport"], 0.14, "MAT_Relva_Escura", 3.0, "MAT_Lancil")
 surface("Chao_Pedonal", D["pedonal"], 0.13, "MAT_Pedonal", 3.5, "MAT_Lancil")
+surface("Chao_Praca_Smart", PZ, 0.11, "MAT_Praca_Eventos", 4.0, "MAT_Lancil", tol=0.02)
 
 # marcações: linhas da planta + passadeiras + atravessamentos de ciclovia
 mb = MB("Chao_Marcacoes", ["MAT_Marcacao", "MAT_Ciclovia"])
@@ -492,24 +536,12 @@ for cp in polys(cyc):
                 break
         s += 6.0
 
-# --- escultura central na rotunda: "NOS ZONA Smart Spire"
+# --- Praça Smart: palco coberto, telemóvel comunitário, luzes, palmeiras, bancos e totens
+mb_p, G_p = geo("Praca_Smart")
+avoid = [(h, 2.6) for h in hides] + [(Point(x, y), 1.0) for x, y in D["wps"]] + [(s_, 3.2) for s_ in spawns]
+pstage, pextras, phides, _ = praca.build(G_p, GX, PC, PF, PZ, PR_BLOCK, random.Random(5), ICO[1], off=POFF, avoid=avoid)
+mb_p.build(C["Props"])
 spire_c = None
-for p in polys(D["green"]):
-    if p.distance(Point(-98, 148)) < 6 and p.area < 400:
-        spire_c = p.centroid
-if spire_c is not None:
-    sx, sy = spire_c.x, spire_c.y
-    near_hide = min((spire_c.distance(h) for h in hides), default=99)
-    G = props_geo(sx, sy)
-    city.spire(G, sx, sy)
-    for k, (z, R, spd) in enumerate(((6.5, 2.3, 25), (10.0, 1.9, 40), (13.2, 1.5, 60))):
-        mb, Gs = geo(f"GEN_Spin_Y{spd}_Anel_{k}")
-        city.spire_ring(Gs, sx, sy, z, R)
-        mb.build(C["Animated"], origin=(sx, sy, z))
-    GX.cyl(sx, sy, 0.0, 0.6, 5.2, 5.2, 12, "MAT_Colisor")
-    GX.cyl(sx, sy, 0.0, 17.0, 1.3, 0.3, 6, "MAT_Colisor")
-    placed.append((spire_c, 6.0))
-
 # --- drones de entrega a voar em círculo
 for k, (cx, cy, z, R, spd) in enumerate(((0, 0, 27, 55, 9), (-98, 148, 21, 16, 14), (85, -85, 31, 35, 11))):
     mb, G = geo(f"GEN_Spin_Y{spd}_Drone_{k}")
@@ -562,6 +594,8 @@ mb.build(C["GemGenerator"])
 marker("GEM_Spawn", (0, 0, 1.3), C["GemGenerator"], 0.4, 'SPHERE')
 for i, (x, y) in enumerate(D["hides"]):
     marker(f"GEM_Land_{i:02d}", (x, y, 0.6), C["GemGenerator"], 0.3, 'SINGLE_ARROW')
+for j, (x, y, z) in enumerate(phides):
+    marker(f"GEM_Land_{len(D['hides']) + j:02d}", (x, y, z), C["GemGenerator"], 0.3, 'SINGLE_ARROW')
 
 # ------------------------------------------------------------------ exportação
 def export_fbx(path, objs):
@@ -597,6 +631,7 @@ print(f"[NZ] arvores={kinds} candeeiros={len(lamps)} ecopontos={bins} paragens={
       f"postos_EV={n_ev} estacoes_bike={len(stations)} passadeiras={n_zebra} cruzamentos_ciclovia={n_bikecross} "
       f"escultura={'sim' if spire_c else 'nao'} objetos={len(static)}")
 print("[NZ] paragens", [(round(s.x,1), round(s.y,1)) for s in stops], "bikes", [(round(s.x,1), round(s.y,1)) for s in stations])
+print("[NZ] praca smart:", pextras)
 if spire_c is not None: print(f"[NZ] escultura em ({spire_c.x:.1f},{spire_c.y:.1f}); esconderijo mais perto a {near_hide:.1f} m")
 
 # ------------------------------------------------------------------ materiais para o Unity (NosZonaMaterials.g.cs)
