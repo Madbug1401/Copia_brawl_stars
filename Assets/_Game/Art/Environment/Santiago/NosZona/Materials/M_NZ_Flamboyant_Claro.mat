@@ -35,7 +35,7 @@ Material:
     - _Flash: 0
     - _Noise: 0
     - _OutlineWidth: 0
-    - _TopLight: 0.25
+    - _TopLight: 0.3
     - _VertexColor: 0
     m_Colors:
     - _Color: {r: 0.98, g: 0.42, b: 0.14, a: 1}

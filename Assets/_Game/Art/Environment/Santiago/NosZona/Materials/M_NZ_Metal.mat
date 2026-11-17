@@ -38,7 +38,7 @@ Material:
     - _TopLight: 0.15
     - _VertexColor: 0
     m_Colors:
-    - _Color: {r: 0.3, g: 0.32, b: 0.36, a: 1}
+    - _Color: {r: 0.42, g: 0.45, b: 0.5, a: 1}
     - _Emission: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0.08, g: 0.06, b: 0.12, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.9, a: 0.18}

@@ -232,7 +232,9 @@ def main(dxf, out):
             for s in (g.geoms if hasattr(g, "geoms") else [g]):
                 if s.geom_type == "LineString" and s.length >= min_len: out.append(s)
         return out
-    marks = clip_lines("ESTACIONAMENTO") + clip_lines("01.01-Centreline")
+    parking = clip_lines("ESTACIONAMENTO")
+    centerlines = clip_lines("01.01-Centreline")
+    marks = parking + centerlines
 
     # ---------------- marcadores de jogo
     furniture = [Point(x, y).buffer(1.6) for _, x, y in ods["signs"]] + [Point(x, y).buffer(1.3) for x, y in ods["trees"] + ods["benches"]] + \
@@ -284,6 +286,7 @@ def main(dxf, out):
         buildings=[dict(b, poly=loc(b["poly"])) for b in buildings],
         trees=[(x - CX, y - CY, r) for x, y, r in trees],
         marks=[loc(m) for m in marks],
+        parking=[loc(m) for m in parking], centerlines=[loc(m) for m in centerlines], buildings_u=loc(bu),
         spawns=[(n, x - CX, y - CY) for n, x, y in spawns],
         hides=[(p.x - CX, p.y - CY) for p in hides],
         wps=[(p.x - CX, p.y - CY) for p in wps],

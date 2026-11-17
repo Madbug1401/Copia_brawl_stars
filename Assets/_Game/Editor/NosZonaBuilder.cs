@@ -67,6 +67,27 @@ namespace FPSLAN.EditorTools
             return list.ToArray();
         }
 
+        /// <summary>
+        /// Objetos GEN_Spin_Y&lt;graus por segundo&gt;_* (turbinas, anéis da escultura, drones) rodam à volta do próprio
+        /// pivô com o Spinner do jogo. Os drones têm o pivô no centro do círculo, por isso dão voltas ao mapa.
+        /// </summary>
+        static void Animate(GameObject root, System.Text.StringBuilder log)
+        {
+            int n = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("GEN_Spin_Y")) continue;
+                var rest = t.name.Substring("GEN_Spin_Y".Length);
+                int end = rest.IndexOf('_');
+                if (end <= 0 || !float.TryParse(rest.Substring(0, end), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var speed)) continue;
+                var sp = t.gameObject.AddComponent<Spinner>();
+                sp.speed = new Vector3(0f, speed, 0f);
+                n++;
+            }
+            log.AppendLine($"Animados (Spinner): {n} (turbinas, anéis da escultura, drones).");
+        }
+
         public static GemMapConfig Config => new GemMapConfig
         {
             displayName = "NOS Zona",
@@ -77,18 +98,19 @@ namespace FPSLAN.EditorTools
             mapPrefabPath = ProjectSetup.Root + "/Prefabs/Environment/PF_NosZona.prefab",
             sceneRootName = "Map_NosZona",
             mapName = "NosZona",
-            materials = AllMaterials(),
+            materials = NosZonaMaterials.All,                    // gerado pelo nz_build.py (NosZonaMaterials.g.cs)
+            decorateMap = Animate,
             gemFbx = null,                                       // reutiliza PF_Gema (construído pela Cidade Velha)
             gemSpawnName = "GEM_Spawn",
             emitterBaseName = "GEN_Emissor_Base",
             emitterStyle = GemEmitterStyle.Pelourinho,
             arcHeight = 2.2f,
             sunColor = new Color(1f, 0.95f, 0.85f),
-            sunIntensity = 1.3f,
+            sunIntensity = 1.15f,
             sunEuler = new Vector3(50f, -35f, 0f),
-            ambientSky = new Color(0.72f, 0.82f, 0.98f),
-            ambientEquator = new Color(0.66f, 0.63f, 0.58f),
-            ambientGround = new Color(0.40f, 0.35f, 0.30f),
+            ambientSky = new Color(0.62f, 0.71f, 0.86f),
+            ambientEquator = new Color(0.57f, 0.55f, 0.51f),
+            ambientGround = new Color(0.34f, 0.30f, 0.26f),
             fogColor = new Color(0.80f, 0.88f, 0.97f),
             fogStart = 120f,                                     // mapa grande: nevoeiro só ao longe
             fogEnd = 520f,
