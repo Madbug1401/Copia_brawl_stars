@@ -58,11 +58,9 @@ namespace FPSLAN
 
         struct FeedEntry { public string killer, victim; public Color killerColor, victimColor; public float time; }
         struct DamageNumber { public Vector3 pos; public string text; public Color color; public float time; public float scale; public Vector2 drift; }
-        struct ToastEntry { public string text; public Color color; public float time; }
 
         readonly List<FeedEntry> m_KillFeed = new List<FeedEntry>();
         readonly List<DamageNumber> m_DamageNumbers = new List<DamageNumber>();
-        readonly List<ToastEntry> m_Toasts = new List<ToastEntry>();
         readonly Dictionary<ulong, bool> m_Visible = new Dictionary<ulong, bool>();
         float m_NextVisCheck;
         float m_LastKillTime = -10f;
@@ -111,6 +109,7 @@ namespace FPSLAN
             if (s_Instance == this) s_Instance = null;
             m_Preview?.Dispose();
             ReleaseHudTextures();
+            ReleaseNotificationTextures();
         }
 
         // ================================================================== API estática
@@ -189,12 +188,8 @@ namespace FPSLAN
             if (list.Count > 24) list.RemoveAt(0);
         }
 
-        public static void Toast(string text, Color color)
-        {
-            if (s_Instance == null) return;
-            s_Instance.m_Toasts.Add(new ToastEntry { text = text, color = color, time = Time.time });
-            if (s_Instance.m_Toasts.Count > 1) s_Instance.m_Toasts.RemoveAt(0);
-        }
+        /// <summary>Compatibilidade: mensagem normal no sistema de notificações do HUD (ver GameUI.Notifications).</summary>
+        public static void Toast(string text, Color color) => Notify(text, color);
 
         public static void AnnounceKill()
         {
@@ -210,7 +205,8 @@ namespace FPSLAN
                 case 3: text = "TRIPLE!"; break;
                 default: text = "UNSTOPPABLE!"; break;
             }
-            Toast(text, ui.m_Streak > 1 ? new Color(1f, 0.45f, 0.25f) : Gold);
+            // Mesma chave: DOUBLE substitui ELIMINATION em vez de ficar na fila
+            Notify(text, ui.m_Streak > 1 ? new Color(1f, 0.45f, 0.25f) : Gold, HudNoticePriority.High, HudNoticeIcon.Elimination, "streak");
         }
 
         static Color ColorForName(string name)
@@ -306,7 +302,7 @@ namespace FPSLAN
             m_DamageFlash -= dt;
             m_KillFeed.RemoveAll(k => Time.time - k.time > 6f);
             m_DamageNumbers.RemoveAll(d => Time.time - d.time > 0.9f);
-            m_Toasts.RemoveAll(t => Time.time - t.time > 1.6f);
+            TickNotifications();
 
             // Pré-visualização 3D: só no menu ou na pausa (troca de personagem)
             // (o menu novo usa retratos 2D; a pré-visualização 3D fica só para a pausa)
@@ -338,10 +334,12 @@ namespace FPSLAN
                 if (match != null && match.IsSpawned)
                 {
                     var phase = match.Phase.Value;
+                    WatchMatchNotices(match, me);
                     if (phase == MatchPhase.Playing && (m_LastPhase == MatchPhase.Ended || !m_AnnouncedStart))
                     {
                         m_AnnouncedStart = true;
-                        Toast("FIGHT!", new Color(0.4f, 1f, 0.5f));
+                        ClearNotifications();   // nada da partida anterior fica pendurado
+                        Notify("FIGHT!", NoticeGood, HudNoticePriority.High, HudNoticeIcon.Round, "fight");
                     }
                     m_LastPhase = phase;
                 }
@@ -545,7 +543,7 @@ namespace FPSLAN
             if (IsGameplayOverlayVisible) DrawOverheadBars();
             if (IsGameplayOverlayVisible) DrawDamageNumbers();
             if (!m_Paused && !m_SettingsOpen && !ProgressionUI.IsOpen) DrawHud();
-            if (IsGameplayOverlayVisible) DrawToasts();
+            if (IsGameplayOverlayVisible) DrawNotifications();
 
             var match = MatchManager.Instance;
             if (match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Ended)
@@ -1014,22 +1012,6 @@ namespace FPSLAN
                 c.a = Mathf.Clamp01(1.4f - age * 1.6f);
                 var r = new Rect(sp.x - 100 + d.drift.x * age, Screen.height - sp.y - rise - 20, 200, 40 * s);
                 Outlined(r, d.text, m_DamageNumber, c, 2f);
-            }
-        }
-
-        void DrawToasts()
-        {
-            float s = Scale;
-            float y = Screen.height * 0.24f;
-            foreach (var t in m_Toasts)
-            {
-                float age = Time.time - t.time;
-                float pop = age < 0.12f ? Mathf.Lerp(1.8f, 1f, age / 0.12f) : 1f;
-                var c = t.color;
-                c.a = Mathf.Clamp01((1.6f - age) * 2.5f);
-                m_Toast.fontSize = Mathf.RoundToInt(20 * s);
-                Outlined(new Rect(0, y, Screen.width, 60 * s * pop), t.text, m_Toast, c, 3f);
-                y += 58 * s;
             }
         }
 

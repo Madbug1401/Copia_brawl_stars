@@ -17,6 +17,91 @@ namespace FPSLAN.Tests
             Assert.LessOrEqual(PlayerHealth.HeroSwapHealth(0.25f, 200), 50);
         }
 
+        // ------------------------------------------------------------------ notificações do HUD
+
+        static readonly UnityEngine.Color C = UnityEngine.Color.white;
+
+        [Test]
+        public void Notices_ShowOneAtATime_InArrivalOrder()
+        {
+            var q = new HudNoticeQueue();
+            q.Push(0f, "A", C);
+            q.Push(0f, "B", C);
+            q.Tick(0f);
+            Assert.AreEqual("A", q.Current.text);
+            Assert.AreEqual(1, q.QueuedCount, "B espera, não se sobrepõe");
+            q.Tick(1.5f);   // com fila à espera, A encurta (≈1,1 s) e começa a sair
+            Assert.AreEqual("A", q.Current.text);
+            q.Tick(1.8f);
+            Assert.AreEqual("B", q.Current.text);
+        }
+
+        [Test]
+        public void Notices_SameKeyMergesIntoCount()
+        {
+            var q = new HudNoticeQueue();
+            q.PushCount(0f, "gems", "+{0} GEMA", "+{0} GEMAS", 1, C);
+            q.Tick(0f);
+            q.PushCount(0.3f, "gems", "+{0} GEMA", "+{0} GEMAS", 1, C);
+            q.PushCount(0.5f, "gems", "+{0} GEMA", "+{0} GEMAS", 1, C);
+            Assert.AreEqual("+3 GEMAS", q.Current.text);
+            Assert.AreEqual(0, q.QueuedCount, "nada ficou em fila");
+        }
+
+        [Test]
+        public void Notices_IdenticalPlainMessagesDoNotRepeat()
+        {
+            var q = new HudNoticeQueue();
+            q.Push(0f, "SUPER PRONTO!", C);
+            q.Push(0f, "SUPER PRONTO!", C);
+            q.Tick(0f);
+            Assert.AreEqual(0, q.QueuedCount);
+        }
+
+        [Test]
+        public void Notices_HigherPriorityJumpsTheQueueAndCutsTheCurrent()
+        {
+            var q = new HudNoticeQueue();
+            q.Push(0f, "pequena", C, HudNoticePriority.Low);
+            q.Tick(0f);
+            q.Push(0.1f, "normal", C, HudNoticePriority.Normal);
+            q.Push(0.2f, "RONDA GANHA!", C, HudNoticePriority.Critical);
+            // A pequena cede o lugar logo depois do tempo mínimo + saída
+            q.Tick(HudNoticeQueue.MinShow + HudNoticeQueue.FadeOut + 0.01f);
+            Assert.AreEqual("RONDA GANHA!", q.Current.text);
+            q.Tick(3f);
+            Assert.AreEqual("normal", q.Current.text);
+        }
+
+        [Test]
+        public void Notices_FadeInAndOutAreShort()
+        {
+            var q = new HudNoticeQueue();
+            q.Push(0f, "X", C, HudNoticePriority.Normal);
+            q.Tick(0f);
+            Assert.IsTrue(q.TryGetVisible(0.1f, out _, out float a, out _));
+            Assert.AreEqual(0.5f, a, 0.01f, "meio da entrada de 0,2 s");
+            Assert.IsTrue(q.TryGetVisible(1f, out _, out a, out float slide));
+            Assert.AreEqual(1f, a, 0.001f);
+            Assert.AreEqual(0f, slide, 0.001f);
+            float end = HudNoticeQueue.FadeIn + HudNoticeQueue.DefaultHold(HudNoticePriority.Normal) + HudNoticeQueue.FadeOut;
+            Assert.LessOrEqual(end, 2.3f, "duração total curta");
+            Assert.IsFalse(q.TryGetVisible(end + 0.01f, out _, out _, out _));
+        }
+
+        [Test]
+        public void Notices_StaleSmallMessagesAreDroppedAndQueueIsBounded()
+        {
+            var q = new HudNoticeQueue();
+            for (int i = 0; i < 20; i++) q.Push(0f, "msg" + i, C, HudNoticePriority.Low);
+            Assert.LessOrEqual(q.QueuedCount, HudNoticeQueue.Capacity);
+            q.Tick(0f);
+            q.Tick(5f);
+            Assert.AreEqual(0, q.QueuedCount, "mensagens pequenas antigas já não aparecem");
+            q.Clear();
+            Assert.IsFalse(q.HasCurrent);
+        }
+
         // ------------------------------------------------------------------ upgrades (asset real)
 
         [Test]
