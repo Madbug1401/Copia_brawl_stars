@@ -48,7 +48,7 @@ MonoBehaviour:
     linearXp: 30
     quadraticXp: 0
   maxUpgradeLevel: 5
-  upgradeCosts: 64000000c80000005e010000f4010000bc020000i
+  upgradeCosts: 64000000c80000005e010000f4010000bc020000
   characterLevelsPerUpgradeLevel: 2
   upgrades:
   - stat: 0

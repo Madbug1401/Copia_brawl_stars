@@ -16,5 +16,20 @@ namespace FPSLAN.Tests
             Assert.AreEqual(1, PlayerHealth.HeroSwapHealth(0.3f, 0), "máximo inválido não rebenta");
             Assert.LessOrEqual(PlayerHealth.HeroSwapHealth(0.25f, 200), 50);
         }
+
+        // ------------------------------------------------------------------ upgrades (asset real)
+
+        [Test]
+        public void ProgressionAsset_HasValidCostForEveryUpgradeLevel()
+        {
+            var cfg = UnityEngine.Resources.Load<ProgressionConfig>(ProgressionConfig.ResourcePath);
+            Assert.IsNotNull(cfg, "ProgressionConfig.asset em Resources");
+            Assert.IsNotNull(cfg.upgradeCosts);
+            Assert.GreaterOrEqual(cfg.upgradeCosts.Length, cfg.maxUpgradeLevel, "um custo por nível de melhoria");
+            for (int level = 0; level < cfg.maxUpgradeLevel; level++)
+                Assert.Greater(cfg.UpgradeCost(level), 0, "custo do nível " + (level + 1));
+            for (int i = 1; i < cfg.upgradeCosts.Length; i++)
+                Assert.GreaterOrEqual(cfg.upgradeCosts[i], cfg.upgradeCosts[i - 1], "custos não descem");
+        }
     }
 }
