@@ -13,7 +13,7 @@ namespace FPSLAN.EditorTools
         [MenuItem("FPS-LAN/Armas: montar sniper do Lince (modelo 3D)", priority = 35)]
         static void BuildLinceRifle()
         {
-            var report = Build("Assets/_Game/Art/Weapons/Lince/LinceRifle.fbx", "Assets/_Game/Art/Weapons/Lince/LinceRifle_diffuse.png", RigStyle.Sniper);
+            var report = Build(CharacterPaths.Root + "/Lince/Weapons/LinceRifle.fbx", CharacterPaths.Root + "/Lince/Weapons/LinceRifle_diffuse.png", RigStyle.Sniper);
             Debug.Log("[Armas] " + report);
             if (!Application.isBatchMode) EditorUtility.DisplayDialog("FPS-LAN", report, "OK");
         }
@@ -21,7 +21,7 @@ namespace FPSLAN.EditorTools
         [MenuItem("FPS-LAN/Armas: voltar à sniper de primitivas", priority = 36)]
         static void RemoveLinceRifle()
         {
-            var path = "Assets/_Game/Resources/Weapons/" + RigStyle.Sniper + ".prefab";
+            var path = CharacterPaths.Root + "/Lince/Resources/Weapons/" + RigStyle.Sniper + ".prefab";
             Debug.Log(AssetDatabase.DeleteAsset(path) ? "[Armas] Removido " + path : "[Armas] Não havia " + path);
         }
 
@@ -63,8 +63,7 @@ namespace FPSLAN.EditorTools
                 else if (t.name == "Up") Object.DestroyImmediate(t.gameObject);
             }
 
-            const string res = "Assets/_Game/Resources/Weapons";
-            if (!AssetDatabase.IsValidFolder(res)) AssetDatabase.CreateFolder("Assets/_Game/Resources", "Weapons");
+            var res = CharacterPaths.ResWeapons(CharacterPaths.Root + "/Lince");
             var prefabPath = res + "/" + style + ".prefab";
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             string info = "Pronto: " + prefabPath +

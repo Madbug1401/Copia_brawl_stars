@@ -19,10 +19,10 @@ namespace FPSLAN.EditorTools
     /// </summary>
     public static class CharacterModelBuilder
     {
-        public const string MsFolder = "Assets/_Game/Art/Characters/MrS";
+        public const string MsFolder = CharacterPaths.Root + "/MrS";
         public const string MsBrawlerId = "sprayer";   // MR.S joga como o brawler "sprayer" (ver s_Roster no menu)
 
-        public const string LinceFolder = "Assets/_Game/Art/Characters/Lince";
+        public const string LinceFolder = CharacterPaths.Root + "/Lince";
         public const string LinceBrawlerId = "sniper";
 
         [MenuItem("FPS-LAN/Personagens: montar MR.S (modelo + animações)", priority = 30)]
@@ -34,7 +34,7 @@ namespace FPSLAN.EditorTools
         [MenuItem("FPS-LAN/Personagens: voltar ao boneco de primitivas (Lince)", priority = 40)]
         static void RemoveLinceMenu()
         {
-            var path = "Assets/_Game/Resources/Characters/" + LinceBrawlerId + ".prefab";
+            var path = LinceFolder + "/Resources/Characters/" + LinceBrawlerId + ".prefab";
             Report(AssetDatabase.DeleteAsset(path) ? "Removido " + path + ": o Lince volta ao boneco de primitivas." : "Não havia " + path);
         }
 
@@ -48,7 +48,7 @@ namespace FPSLAN.EditorTools
         /// </summary>
         public static string BuildFirstPersonArms(string brawlerId, string folder, string prefix)
         {
-            const string res = "Assets/_Game/Resources/Characters";
+            var res = CharacterPaths.ResCharacters(folder);
             var srcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(res + "/" + brawlerId + ".prefab");
             if (srcPrefab == null) return "Primeiro monta o personagem (falta " + res + "/" + brawlerId + ".prefab).";
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(srcPrefab);
@@ -102,7 +102,7 @@ namespace FPSLAN.EditorTools
                     }
                     mesh.SetTriangles(keep, sm);
                 }
-                var meshPath = folder + "/" + prefix + "_FPArms.asset";
+                var meshPath = CharacterPaths.FirstPerson(folder) + "/" + prefix + "_FPArms.asset";
                 AssetDatabase.DeleteAsset(meshPath);
                 AssetDatabase.CreateAsset(mesh, meshPath);
                 smr.sharedMesh = mesh;
@@ -127,7 +127,8 @@ namespace FPSLAN.EditorTools
             IReadOnlyDictionary<string, AnimationClip> fallbackClips = null, string texturePath = null)
         {
             if (!AssetDatabase.IsValidFolder(folder)) return "Pasta não encontrada: " + folder;
-            var fbxs = Directory.GetFiles(folder, "*.fbx").Select(p => p.Replace('\\', '/')).ToList();
+            var fbxs = Directory.GetFiles(CharacterPaths.Model(folder), "*.fbx").Concat(Directory.GetFiles(CharacterPaths.Animations(folder), "*.fbx"))
+                .Select(p => p.Replace('\\', '/')).ToList();
             if (fbxs.Count == 0) return "Não há FBX em " + folder;
 
             // ---------------- 1. modelo com skin (cria o Avatar)
@@ -207,7 +208,7 @@ namespace FPSLAN.EditorTools
             }
 
             // ---------------- 4. Animator Controller
-            var ctrlPath = folder + "/" + prefix + "_Animator.controller";
+            var ctrlPath = CharacterPaths.Animations(folder) + "/" + prefix + "_Animator.controller";
             AssetDatabase.DeleteAsset(ctrlPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
             ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -283,7 +284,7 @@ namespace FPSLAN.EditorTools
                         part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm ||
                         part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers);
                 }
-                var aimMaskPath = folder + "/" + prefix + "_AimUpper.mask";
+                var aimMaskPath = CharacterPaths.Animations(folder) + "/" + prefix + "_AimUpper.mask";
                 AssetDatabase.DeleteAsset(aimMaskPath);
                 AssetDatabase.CreateAsset(aimMask, aimMaskPath);
                 ctrl.AddLayer("AimUpper");
@@ -321,7 +322,7 @@ namespace FPSLAN.EditorTools
                                  part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers;
                     mask.SetHumanoidBodyPartActive(part, upper);
                 }
-                var maskPath = folder + "/" + prefix + "_UpperBody.mask";
+                var maskPath = CharacterPaths.Animations(folder) + "/" + prefix + "_UpperBody.mask";
                 AssetDatabase.DeleteAsset(maskPath);
                 AssetDatabase.CreateAsset(mask, maskPath);
 
@@ -356,9 +357,9 @@ namespace FPSLAN.EditorTools
             EditorUtility.SetDirty(ctrl);
 
             // ---------------- 5. material cartoon com a textura
-            var tex = texturePath ?? Directory.GetFiles(folder, "*.png").Select(p => p.Replace('\\', '/'))
+            var tex = texturePath ?? Directory.GetFiles(CharacterPaths.Model(folder), "*.png").Select(p => p.Replace('\\', '/'))
                 .FirstOrDefault(p => p.ToLowerInvariant().Contains("diffuse") || p.ToLowerInvariant().Contains("albedo") || p.ToLowerInvariant().Contains("base"));
-            var matPath = folder + "/" + prefix + "_Toon.mat";
+            var matPath = CharacterPaths.Model(folder) + "/" + prefix + "_Toon.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             var shader = Shader.Find("FPSLAN/ToonOutline") ?? Shader.Find("Standard");
             if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }
@@ -401,8 +402,7 @@ namespace FPSLAN.EditorTools
             float height = Mathf.Max(0.01f, top - Mathf.Min(0f, bottom));
             inst.transform.localScale = Vector3.one * (CharacterRig.ModelTargetHeight / height);
 
-            const string res = "Assets/_Game/Resources/Characters";
-            if (!AssetDatabase.IsValidFolder(res)) AssetDatabase.CreateFolder("Assets/_Game/Resources", "Characters");
+            var res = CharacterPaths.ResCharacters(folder);
             var prefabPath = res + "/" + brawlerId + ".prefab";
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(inst, prefabPath);

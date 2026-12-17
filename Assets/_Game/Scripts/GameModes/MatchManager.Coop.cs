@@ -269,22 +269,23 @@ namespace FPSLAN
                     continue;
                 }
 
-                bool helped = false;
+                PlayerNetwork helper = null;
                 foreach (var h in PlayerNetwork.All)
                     if (h != down && IsCoopTeam(h) && !h.Health.IsDead && FlatDistance(h, down) <= coopReviveRadius &&
                         Mathf.Abs(h.transform.position.y - down.transform.position.y) < 2f &&
                         CoopIsHelping(h) && !h.Motor.IsMoving && Time.time - h.Health.LastDamageTime > 0.4f &&
                         CombatMath.HasLineOfSight(h, down))
                     {
-                        helped = true;
+                        helper = h;
                         break;
                     }
 
                 float step = dt / Mathf.Max(0.1f, coopReviveSeconds);
-                float progress = helped ? hp.ReviveProgress.Value + step : 0f;
+                float progress = helper != null ? hp.ReviveProgress.Value + step : 0f;
                 if (progress >= 1f)
                 {
                     hp.ServerReviveInPlace(coopReviveHealthPercent);
+                    MatchStatsTracker.ServerOnCoopSupport(helper);
                     CoopAnnounceRpc(new FixedString64Bytes(down.DisplayName + " levantou-se!"), true);
                     continue;
                 }

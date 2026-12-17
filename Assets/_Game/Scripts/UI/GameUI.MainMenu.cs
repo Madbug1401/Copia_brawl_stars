@@ -57,7 +57,7 @@ namespace FPSLAN
             new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
             new MenuMode("GEM RUSH", "Collect and hold the gems", "GEM RUSH is coming soon.", "GemGrab", "GemRush", "PiqueGema"),
             new MenuMode("SHOWDOWN", "Last one standing · ash storm on Fogo", null, "Showdown"),
-            new MenuMode("LOST GEM", "Find the hidden gem first · NOS Zona", null, "LostGem"),
+            new MenuMode("GEMAS DO BLOCO 4", "Explora 5 locais da Smart City · NOS Zona", null, "LostGem"),
         };
 
         struct MenuMap
@@ -755,14 +755,14 @@ namespace FPSLAN
             if (MapLockedByMode(m))
             {
                 MDraw9(m_MFill, frame, Fade(new Color(0f, 0f, 0f, 0.65f), 1f));
-                MText(frame, MenuCoopSetup ? "COMING SOON" : "NOT IN LOST GEM", m_MT14, MMuted);
+                MText(frame, MenuCoopSetup ? "COMING SOON" : "FORA DO BLOCO 4", m_MT14, MMuted);
             }
 
             if (GUI.enabled && !blocked && PadNav.Hit(r))
             {
                 FocusMapIsland(i);   // a aproximação acontece sempre: mostra de que ilha se trata
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
-                if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("LOST GEM is played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("O passaporte do Bloco 4 joga-se na NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
             }
@@ -790,13 +790,13 @@ namespace FPSLAN
         void DrawLostGemOptions()
         {
             var difficulty = MatchManager.MenuLostGemDifficulty;
-            string hints = difficulty == LostGemDifficulty.Easy ? "EASY" : difficulty == LostGemDifficulty.Hard ? "HARD" : "NORMAL";
-            if (MenuButton(VL(83, 406, 324, 36), "HINTS · " + hints, 2097, MBtn.Normal, false, m_MT14) == MClick.Clicked)
+            string hints = difficulty == LostGemDifficulty.Easy ? "ZONAS PEQUENAS" : difficulty == LostGemDifficulty.Hard ? "SÓ PISTAS" : "ZONAS NO MAPA";
+            if (MenuButton(VL(83, 406, 324, 36), "AJUDA · " + hints, 2097, MBtn.Normal, false, m_MT14) == MClick.Clicked)
                 MatchManager.MenuLostGemDifficulty = (LostGemDifficulty)(((int)difficulty + 1) % 3);
-            if (MenuButton(VL(83, 448, 158, 36), "TIME · " + MatchManager.MenuLostGemMinutes + " MIN", 2096, MBtn.Normal, false, m_MT14) == MClick.Clicked)
+            if (MenuButton(VL(83, 448, 158, 36), "TEMPO · " + MatchManager.MenuLostGemMinutes + " MIN", 2096, MBtn.Normal, false, m_MT14) == MClick.Clicked)
                 MatchManager.CycleMenuLostGemMinutes();
             bool combat = MatchManager.MenuLostGemCombat;
-            if (MenuButton(VL(249, 448, 158, 36), combat ? "COMBAT ON" : "COMBAT OFF", 2095, MBtn.Normal, combat, m_MT14) == MClick.Clicked)
+            if (MenuButton(VL(249, 448, 158, 36), combat ? "COM COMBATE" : "SEM COMBATE", 2095, MBtn.Normal, combat, m_MT14) == MClick.Clicked)
                 MatchManager.MenuLostGemCombat = !combat;
         }
 

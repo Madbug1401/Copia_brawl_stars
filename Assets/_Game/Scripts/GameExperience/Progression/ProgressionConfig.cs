@@ -181,6 +181,15 @@ namespace FPSLAN
             return new UpgradeTuning { stat = stat, label = stat.ToString(), bonusPerLevel = 0f, casualCap = 0f };
         }
 
+        public int MaxUsefulUpgradeLevel(UpgradeStat stat)
+        {
+            var tuning = Tuning(stat);
+            if (tuning.bonusPerLevel <= 0f || tuning.casualCap <= 0f) return 0;
+            for (int level = 1; level < maxUpgradeLevel; level++)
+                if (level * tuning.bonusPerLevel >= tuning.casualCap) return level;
+            return maxUpgradeLevel;
+        }
+
         /// <summary>Custo do próximo nível de melhoria (de 'currentLevel' para +1). -1 se já está no máximo.</summary>
         public int UpgradeCost(int currentLevel)
         {

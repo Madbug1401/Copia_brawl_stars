@@ -525,6 +525,7 @@ namespace FPSLAN
 
         void OnGUI()
         {
+            if (CutsceneDirector.Current != null) return; // cutscene em curso: só ela desenha
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
             // Se as definições abriram a meio deste evento (clique na pausa), este evento não teve Layout:
@@ -1308,26 +1309,28 @@ namespace FPSLAN
         void DrawScoreboard(float centerX)
         {
             float s = Scale;
-            var players = PlayerNetwork.All.Where(p => p != null && p.IsSpawned)
-                .OrderByDescending(p => p.Kills.Value).ThenBy(p => p.Deaths.Value).ToList();
+            bool hunt = MatchManager.Instance != null && MatchManager.Instance.IsLostGem;
+            var players = PlayerNetwork.All.Where(p => p != null && p.IsSpawned && (!hunt || !p.IsBot))
+                .OrderByDescending(p => hunt ? MatchManager.DiscoveryCount(p.DiscoveryMask.Value) : p.Kills.Value)
+                .ThenBy(p => hunt ? 0 : p.Deaths.Value).ToList();
 
             float w = 680 * s, rowH = 42 * s;
             float h = 100 * s + rowH * players.Count;
             var area = new Rect(centerX - w / 2f, Screen.height * 0.15f, w, h);
             InkPanel(area, PanelDark, 4f * s);
 
-            Outlined(new Rect(area.x, area.y + 10 * s, w, 40 * s), "SCOREBOARD", m_BigCenter, Gold, 2f);
+            Outlined(new Rect(area.x, area.y + 10 * s, w, 40 * s), hunt ? "PASSAPORTES DO BLOCO 4" : "SCOREBOARD", m_BigCenter, Gold, 2f);
             float y = area.y + 56 * s;
-            DrawRow(area.x, y, w, "Player", "Brawler", "K", "A", "D", m_Small, Color.clear, Color.white, "Ping");
+            DrawRow(area.x, y, w, "Player", "Brawler", hunt ? "Gemas" : "K", hunt ? "" : "A", hunt ? "" : "D", m_Small, Color.clear, Color.white, "Ping");
             y += 28 * s;
             int rank = 1;
             foreach (var p in players)
             {
                 var bg = p == PlayerNetwork.Local ? new Color(1f, 0.8f, 0.3f, 0.28f) : new Color(1f, 1f, 1f, 0.06f);
-                var name = (rank++) + ". " + (p.IsBot ? p.DisplayName + " (bot)" : p.DisplayName);
+                var name = hunt ? p.DisplayName : (rank++) + ". " + (p.IsBot ? p.DisplayName + " (bot)" : p.DisplayName);
                 var tint = p.Brawler != null ? Color.Lerp(p.Brawler.Tint, Color.white, 0.35f) : Color.white;
-                DrawRow(area.x, y, w, name, p.Brawler != null ? p.Brawler.displayName : "?", p.Kills.Value.ToString(), p.Assists.Value.ToString(),
-                    p.Deaths.Value.ToString(), m_Label, bg, tint, PingLabel(p));
+                DrawRow(area.x, y, w, name, p.Brawler != null ? p.Brawler.displayName : "?", hunt ? MatchManager.DiscoveryCount(p.DiscoveryMask.Value) + "/5" : p.Kills.Value.ToString(), hunt ? "" : p.Assists.Value.ToString(),
+                    hunt ? "" : p.Deaths.Value.ToString(), m_Label, bg, tint, PingLabel(p));
                 y += rowH;
             }
         }
@@ -1367,7 +1370,9 @@ namespace FPSLAN
                 DrawCoopStoryResults(match, s);
                 return;
             }
-            Outlined(new Rect(0, Screen.height * 0.03f, Screen.width, 70 * s), "WINNER: " + match.WinnerName.Value.ToString().ToUpperInvariant(), m_Title, Gold, 3f);
+            string winner = match.WinnerName.Value.ToString();
+            string heading = match.IsLostGem ? (winner == "Draw" ? "EMPATE" : "VENCEU · " + winner.ToUpperInvariant()) : "WINNER: " + winner.ToUpperInvariant();
+            Outlined(new Rect(0, Screen.height * 0.03f, Screen.width, 70 * s), heading, m_Title, Gold, 3f);
             Outlined(new Rect(0, Screen.height * 0.03f + 64 * s, Screen.width, 30 * s), "Next match in " + Mathf.CeilToInt(match.TimeRemaining) + "s", m_Center, Color.white, 1.5f);
 
             // Resultados de progressão (XP, níveis, desbloqueios) ao lado do placar

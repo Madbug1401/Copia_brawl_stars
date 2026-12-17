@@ -135,6 +135,8 @@ namespace FPSLAN
                 if (progress >= 1f)
                 {
                     CoopStage.Value = CoopMissionStage.Discovery;
+                    MatchStatsTracker.ServerOnCoopSupport(onA);
+                    MatchStatsTracker.ServerOnCoopSupport(onB);
                     ServerCoopSetStory(7);
                 }
                 return;

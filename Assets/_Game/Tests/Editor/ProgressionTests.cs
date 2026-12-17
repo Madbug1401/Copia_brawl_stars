@@ -112,6 +112,8 @@ namespace FPSLAN.Tests
             var cfg = ProgressionConfig.CreateDefault();
             Assert.IsTrue(XPManager.IsParticipationValid(cfg, 120f, 300f, 10, 0f));
             Assert.IsTrue(XPManager.IsParticipationValid(cfg, 120f, 300f, 0, 50f));
+            Assert.IsTrue(XPManager.IsParticipationValid(cfg, 120f, 300f, 0, 0f, true), "apoio cooperativo concluído");
+            Assert.IsFalse(XPManager.IsParticipationValid(cfg, 10f, 300f, 0, 0f, true), "o apoio ainda exige tempo mínimo");
             Assert.IsFalse(XPManager.IsParticipationValid(cfg, 120f, 300f, 0, 0f), "parado e sem dano");
             Assert.IsFalse(XPManager.IsParticipationValid(cfg, 10f, 300f, 100, 100f), "pouco tempo");
             Assert.IsTrue(XPManager.IsParticipationValid(cfg, 12f, 20f, 100, 0f), "partida curta: fração da duração");
@@ -247,7 +249,12 @@ namespace FPSLAN.Tests
             Assert.AreEqual(UpgradeResult.CharacterLevelTooLow, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health), "nível 2 exige nível 3 de personagem");
             ctx.XP.AddCharacterXp("sniper", 100000);
             for (int i = 0; i < 10; i++) ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health);
-            Assert.AreEqual(ctx.Config.maxUpgradeLevel, ctx.Upgrades.Level("sniper", UpgradeStat.Health));
+            Assert.AreEqual(4, ctx.Upgrades.Level("sniper", UpgradeStat.Health));
+            int coins = ctx.Inventory.Coins;
+            Assert.AreEqual(UpgradeResult.MaxLevel, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health));
+            Assert.AreEqual(coins, ctx.Inventory.Coins);
+            Assert.AreEqual(-1, ctx.Upgrades.NextCost("sniper", UpgradeStat.Health));
+            Assert.AreEqual(5, ctx.Config.MaxUsefulUpgradeLevel(UpgradeStat.Regeneration));
             Assert.AreEqual(UpgradeResult.MaxLevel, ctx.Upgrades.CanUpgrade("sniper", UpgradeStat.Health));
         }
 

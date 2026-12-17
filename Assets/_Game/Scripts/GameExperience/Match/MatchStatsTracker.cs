@@ -16,6 +16,7 @@ namespace FPSLAN
             public int damageDealt, headshots, objectives, killsOnBots, assistsOnBots;
             public Vector3 lastPos;
             public bool hasPos;
+            public bool contributedToCoop;
             public float moved;
         }
 
@@ -91,6 +92,11 @@ namespace FPSLAN
             Get(p).objectives += count;
         }
 
+        public static void ServerOnCoopSupport(PlayerNetwork p)
+        {
+            if (p != null && !p.IsBot) Get(p).contributedToCoop = true;
+        }
+
         /// <summary>Primeira eliminação da partida (objetivo). Devolve true só uma vez por partida.</summary>
         public static bool ServerTryFirstBlood()
         {
@@ -135,7 +141,7 @@ namespace FPSLAN
                 petHash = pet != null ? pet.StableHash : 0,
                 mode = (byte)mode,
                 competitive = competitive,
-                participated = !p.IsBot && XPManager.IsParticipationValid(cfg, seconds, matchSeconds, e.damageDealt, e.moved),
+                participated = !p.IsBot && XPManager.IsParticipationValid(cfg, seconds, matchSeconds, e.damageDealt, e.moved, e.contributedToCoop),
                 won = won,
                 draw = draw,
                 kills = (short)Mathf.Clamp(p.Kills.Value, 0, short.MaxValue),

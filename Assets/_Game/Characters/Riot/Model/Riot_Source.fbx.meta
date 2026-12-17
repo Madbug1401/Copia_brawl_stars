@@ -1,0 +1,872 @@
+fileFormatVersion: 2
+guid: 75756c00f24ba5e4b8f05d2acbded907
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human:
+    - boneName: smartrig:Hips
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftUpLeg
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightUpLeg
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftLeg
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightLeg
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftFoot
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightFoot
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:Spine
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:Spine1
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:Neck
+      humanName: Neck
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:Head
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftShoulder
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightShoulder
+      humanName: RightShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftArm
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightArm
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftForeArm
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightForeArm
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHand
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHand
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftToeBase
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightToeBase
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandThumb1
+      humanName: Left Thumb Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandThumb2
+      humanName: Left Thumb Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandThumb3
+      humanName: Left Thumb Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandIndex1
+      humanName: Left Index Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandIndex2
+      humanName: Left Index Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandIndex3
+      humanName: Left Index Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandMiddle1
+      humanName: Left Middle Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandMiddle2
+      humanName: Left Middle Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandMiddle3
+      humanName: Left Middle Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandRing1
+      humanName: Left Ring Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandRing2
+      humanName: Left Ring Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandRing3
+      humanName: Left Ring Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandPinky1
+      humanName: Left Little Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandPinky2
+      humanName: Left Little Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:LeftHandPinky3
+      humanName: Left Little Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandThumb1
+      humanName: Right Thumb Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandThumb2
+      humanName: Right Thumb Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandThumb3
+      humanName: Right Thumb Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandIndex1
+      humanName: Right Index Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandIndex2
+      humanName: Right Index Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandIndex3
+      humanName: Right Index Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandMiddle1
+      humanName: Right Middle Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandMiddle2
+      humanName: Right Middle Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandMiddle3
+      humanName: Right Middle Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandRing1
+      humanName: Right Ring Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandRing2
+      humanName: Right Ring Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandRing3
+      humanName: Right Ring Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandPinky1
+      humanName: Right Little Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandPinky2
+      humanName: Right Little Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:RightHandPinky3
+      humanName: Right Little Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: smartrig:Spine2
+      humanName: UpperChest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: Riot_Source(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: SmartRigArmature
+      parentName: Riot_Source(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
+      scale: {x: 100, y: 100, z: 100}
+    - name: smartrig:Hips
+      parentName: SmartRigArmature
+      position: {x: -0.00002472274, y: -0.00080620963, z: 0.00747147}
+      rotation: {x: 0.7163966, y: -0.00000003958121, z: -0.014442798, w: 0.69754386}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: smartrig:Spine
+      parentName: smartrig:Hips
+      position: {x: -0.000017893957, y: 0.0008880918, z: 0.00000037060116}
+      rotation: {x: -0.022728054, y: 0.010116096, z: 0.010308137, w: 0.99963737}
+      scale: {x: 1, y: 0.9999999, z: 1}
+    - name: smartrig:Spine1
+      parentName: smartrig:Spine
+      position: {x: -1.8070124e-11, y: 0.00088811247, z: -8.813298e-11}
+      rotation: {x: -0.064750575, y: -0.0136616975, z: 0.00088655995, w: 0.9978076}
+      scale: {x: 1.0000001, y: 1, z: 1}
+    - name: smartrig:Spine2
+      parentName: smartrig:Spine1
+      position: {x: 1.16415315e-11, y: 0.000897818, z: 8.0697643e-10}
+      rotation: {x: -0.11317589, y: -0.0032435956, z: 0.06546077, w: 0.9914109}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: smartrig:Neck
+      parentName: smartrig:Spine2
+      position: {x: 0.00008409232, y: 0.0006800654, z: -0.0000040651603}
+      rotation: {x: 0.22440225, y: -0.003666778, z: -0.06843909, w: 0.9720835}
+      scale: {x: 0.99999994, y: 1.0000001, z: 0.9999998}
+    - name: smartrig:Head
+      parentName: smartrig:Neck
+      position: {x: -3.0966474e-10, y: 0.0007520554, z: -7.7779984e-11}
+      rotation: {x: -0.11950478, y: 0.0134368725, z: 0.0016175207, w: 0.99274135}
+      scale: {x: 0.9999998, y: 0.99999994, z: 1}
+    - name: smartrig:HeadTop_End
+      parentName: smartrig:Head
+      position: {x: -2.7957475e-10, y: 0.0054464745, z: 0.0000000013085028}
+      rotation: {x: 0.00032481548, y: -0.007268821, z: 0.044679597, w: 0.99897486}
+      scale: {x: 1.0000002, y: 1.0000001, z: 0.99999994}
+    - name: smartrig:LeftShoulder
+      parentName: smartrig:Spine2
+      position: {x: -0.00039047323, y: 0.00016678193, z: 0.000023787625}
+      rotation: {x: -0.41442484, y: 0.4044269, z: 0.5059452, w: 0.6393046}
+      scale: {x: 0.99999994, y: 1.0000001, z: 1.0000002}
+    - name: smartrig:LeftArm
+      parentName: smartrig:LeftShoulder
+      position: {x: -2.6077032e-10, y: 0.0014430037, z: 0.0000000018766149}
+      rotation: {x: 0.08617286, y: -0.8407171, z: 0.06975739, w: 0.5300027}
+      scale: {x: 1, y: 0.99999994, z: 0.9999999}
+    - name: smartrig:LeftForeArm
+      parentName: smartrig:LeftArm
+      position: {x: -6.705522e-10, y: 0.0019062973, z: 0.000000001117587}
+      rotation: {x: -0.0053797723, y: -0.08023495, z: -0.03274572, w: 0.9962235}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: smartrig:LeftHand
+      parentName: smartrig:LeftForeArm
+      position: {x: 3.72529e-10, y: 0.0018888771, z: -2.2351741e-10}
+      rotation: {x: -0.085863106, y: 0.011336753, z: 0.0024527574, w: 0.9962394}
+      scale: {x: 0.9999998, y: 0.99999976, z: 0.9999998}
+    - name: smartrig:LeftHandMiddle1
+      parentName: smartrig:LeftHand
+      position: {x: -0.00006020798, y: 0.000509596, z: 0.00015143365}
+      rotation: {x: 0.18058205, y: -0.44886932, z: 0.058020655, w: 0.8732354}
+      scale: {x: 1.0000002, y: 1.0000005, z: 0.9999998}
+    - name: smartrig:LeftHandMiddle2
+      parentName: smartrig:LeftHandMiddle1
+      position: {x: -4.0781004e-10, y: 0.00022814969, z: -0.000000004065388}
+      rotation: {x: -0.04118224, y: -0.00024273977, z: 0.0000104308065, w: 0.9991517}
+      scale: {x: 1, y: 1.0000002, z: 0.99999994}
+    - name: smartrig:LeftHandMiddle3
+      parentName: smartrig:LeftHandMiddle2
+      position: {x: 3.3498507e-10, y: 0.00022723473, z: 8.649658e-10}
+      rotation: {x: -0.02094798, y: -0.013597986, z: -0.024840968, w: 0.99937946}
+      scale: {x: 1.0000002, y: 1.0000001, z: 1.0000002}
+    - name: smartrig:LeftHandMiddle4
+      parentName: smartrig:LeftHandMiddle3
+      position: {x: -3.2014214e-11, y: 0.0002260974, z: 0.000000002947636}
+      rotation: {x: 0.0006251889, y: -0.0049524317, z: -0.02318902, w: 0.99971867}
+      scale: {x: 1.0000002, y: 1.0000004, z: 0.9999999}
+    - name: smartrig:LeftHandRing1
+      parentName: smartrig:LeftHand
+      position: {x: 0.000005888976, y: 0.0011180995, z: -0.00034569806}
+      rotation: {x: -0.016911946, y: 0.8786545, z: 0.090635926, w: 0.46847147}
+      scale: {x: 1, y: 1.0000006, z: 0.99999994}
+    - name: smartrig:LeftHandRing2
+      parentName: smartrig:LeftHandRing1
+      position: {x: -6.3022754e-10, y: 0.00017904297, z: -0.0000000032607932}
+      rotation: {x: -0.000007022169, y: 0.000008344647, z: 0.028011652, w: 0.99960756}
+      scale: {x: 1.0000006, y: 1.0000002, z: 1.0000006}
+    - name: smartrig:LeftHandRing3
+      parentName: smartrig:LeftHandRing2
+      position: {x: -3.772402e-10, y: 0.00017809277, z: 0.0000000020793356}
+      rotation: {x: 0.0000062151357, y: -0.0000031434727, z: 0.03287299, w: 0.9994595}
+      scale: {x: 1.0000002, y: 1.0000005, z: 1.0000001}
+    - name: smartrig:LeftHandRing4
+      parentName: smartrig:LeftHandRing3
+      position: {x: -5.4233167e-11, y: 0.00017770013, z: -1.3384976e-10}
+      rotation: {x: 0.06085514, y: 0.99811924, z: -0.00044929198, w: 0.0073807016}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: smartrig:LeftHandPinky1
+      parentName: smartrig:LeftHand
+      position: {x: -0.00022860976, y: 0.00096254586, z: -0.0005761459}
+      rotation: {x: -0.029401645, y: 0.8909487, z: 0.10472841, w: 0.4408831}
+      scale: {x: 0.99999994, y: 1, z: 0.9999998}
+    - name: smartrig:LeftHandPinky2
+      parentName: smartrig:LeftHandPinky1
+      position: {x: 8.83515e-10, y: 0.00015064697, z: -0.0000000010273785}
+      rotation: {x: -0.000001892447, y: 0.0000038444987, z: -0.015980791, w: 0.9998724}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000004}
+    - name: smartrig:LeftHandPinky3
+      parentName: smartrig:LeftHandPinky2
+      position: {x: -0.0000000011444194, y: 0.0001502471, z: 0.0000000020021085}
+      rotation: {x: -0.031076116, y: -0.9995038, z: 0.00513776, w: 0.0003858412}
+      scale: {x: 1.0000001, y: 1.0000004, z: 1.0000005}
+    - name: smartrig:LeftHandPinky4
+      parentName: smartrig:LeftHandPinky3
+      position: {x: 0.0000000024095062, y: 0.00014943613, z: -3.997411e-10}
+      rotation: {x: 0.0057271514, y: -0.0021397942, z: 0.051593874, w: 0.9986495}
+      scale: {x: 1.0000006, y: 1, z: 1.0000001}
+    - name: smartrig:LeftHandIndex1
+      parentName: smartrig:LeftHand
+      position: {x: 0.00018088776, y: 0.0011472123, z: -0.00006503291}
+      rotation: {x: 0.0060862177, y: 0.87135166, z: 0.07819047, w: 0.4843507}
+      scale: {x: 1.0000001, y: 1.0000001, z: 0.99999976}
+    - name: smartrig:LeftHandIndex2
+      parentName: smartrig:LeftHandIndex1
+      position: {x: -8.1504936e-10, y: 0.00020971477, z: 0.0000000021134061}
+      rotation: {x: -0.00000026216716, y: 0.0000007748599, z: 0.041079186, w: 0.99915594}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000007}
+    - name: smartrig:LeftHandIndex3
+      parentName: smartrig:LeftHandIndex2
+      position: {x: 3.9780387e-10, y: 0.00020818046, z: 0.0000000029618479}
+      rotation: {x: 0.0000007829973, y: 0.00000028608076, z: 0.03980507, w: 0.99920744}
+      scale: {x: 1.0000001, y: 1, z: 0.99999994}
+    - name: smartrig:LeftHandIndex4
+      parentName: smartrig:LeftHandIndex3
+      position: {x: 1.579076e-10, y: 0.00020964304, z: -5.597329e-11}
+      rotation: {x: -0.0048737233, y: -0.99997467, z: 0.000025346213, w: -0.005187657}
+      scale: {x: 1.0000002, y: 0.99999976, z: 1.0000004}
+    - name: smartrig:LeftHandThumb1
+      parentName: smartrig:LeftHand
+      position: {x: 0.00026447064, y: 0.0011759187, z: 0.00019411497}
+      rotation: {x: 0.28722245, y: -0.36103883, z: -0.30258587, w: 0.834024}
+      scale: {x: 1.0000004, y: 1.0000005, z: 0.99999976}
+    - name: smartrig:LeftHandThumb2
+      parentName: smartrig:LeftHandThumb1
+      position: {x: 5.2154064e-10, y: 0.00017969168, z: 0.0000000031664966}
+      rotation: {x: -0.010175656, y: -0.027762787, z: 0.039292593, w: 0.9987902}
+      scale: {x: 0.9999996, y: 0.9999997, z: 1.0000002}
+    - name: smartrig:LeftHandThumb3
+      parentName: smartrig:LeftHandThumb2
+      position: {x: -9.685754e-10, y: 0.00017920113, z: -0.0000000027939677}
+      rotation: {x: 0.000058233716, y: -0.0018931974, z: -0.0002492769, w: 0.99999815}
+      scale: {x: 1, y: 1.0000001, z: 1}
+    - name: smartrig:LeftHandThumb4
+      parentName: smartrig:LeftHandThumb3
+      position: {x: 6.705522e-10, y: 0.00017850967, z: 0.0000000035390257}
+      rotation: {x: 0.0033203727, y: -0.14077868, z: -0.04125782, w: 0.98917556}
+      scale: {x: 0.9999999, y: 0.99999976, z: 1.0000001}
+    - name: smartrig:RightShoulder
+      parentName: smartrig:Spine2
+      position: {x: 0.00041977692, y: 0.00006636094, z: -0.000015378737}
+      rotation: {x: -0.4847365, y: -0.31934553, z: -0.56021273, w: 0.59094054}
+      scale: {x: 1.0000001, y: 0.9999998, z: 1.0000001}
+    - name: smartrig:RightArm
+      parentName: smartrig:RightShoulder
+      position: {x: 4.0978193e-10, y: 0.0014430031, z: -7.2992407e-10}
+      rotation: {x: 0.086172864, y: 0.84071714, z: -0.06975878, w: 0.53000253}
+      scale: {x: 1.0000001, y: 1.0000002, z: 1.0000001}
+    - name: smartrig:RightForeArm
+      parentName: smartrig:RightArm
+      position: {x: -0.0000000034831464, y: 0.0019063, z: -0.0000000029429792}
+      rotation: {x: -0.005381346, y: 0.08023484, z: 0.032745916, w: 0.99622345}
+      scale: {x: 1, y: 1.0000004, z: 1.0000001}
+    - name: smartrig:RightHand
+      parentName: smartrig:RightForeArm
+      position: {x: 4.0978193e-10, y: 0.0018888765, z: 0.0000000013411044}
+      rotation: {x: -0.08178782, y: -0.009062077, z: 0.0020338714, w: 0.99660647}
+      scale: {x: 1.0000001, y: 0.99999964, z: 0.99999976}
+    - name: smartrig:RightHandMiddle1
+      parentName: smartrig:RightHand
+      position: {x: 0.00006435465, y: 0.00051025726, z: 0.00014744795}
+      rotation: {x: 0.17914201, y: 0.44613034, z: -0.06356389, w: 0.87454873}
+      scale: {x: 0.9999996, y: 1.0000001, z: 1.0000001}
+    - name: smartrig:RightHandMiddle2
+      parentName: smartrig:RightHandMiddle1
+      position: {x: -5.173544e-10, y: 0.00022815031, z: 2.9205466e-10}
+      rotation: {x: -0.041188683, y: 0.00024327627, z: -0.000010408457, w: 0.99915147}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+    - name: smartrig:RightHandMiddle3
+      parentName: smartrig:RightHandMiddle2
+      position: {x: 2.5902409e-11, y: 0.000227238, z: 0.000000001877961}
+      rotation: {x: -0.02098844, y: 0.013597903, z: 0.02484045, w: 0.99937856}
+      scale: {x: 1.0000001, y: 1.0000002, z: 0.9999999}
+    - name: smartrig:RightHandMiddle4
+      parentName: smartrig:RightHandMiddle3
+      position: {x: -3.0267983e-11, y: 0.00022609478, z: -4.3073667e-10}
+      rotation: {x: -0.0005925128, y: 0.007913733, z: -0.025163796, w: 0.99965185}
+      scale: {x: 1.0000002, y: 1.0000007, z: 1.0000004}
+    - name: smartrig:RightHandRing1
+      parentName: smartrig:RightHand
+      position: {x: 0.000005763769, y: 0.0011152065, z: -0.00035493358}
+      rotation: {x: -0.022741834, y: -0.8798183, z: -0.08920424, w: 0.46631026}
+      scale: {x: 1, y: 1.0000001, z: 1.0000005}
+    - name: smartrig:RightHandRing2
+      parentName: smartrig:RightHandRing1
+      position: {x: -4.3177975e-11, y: 0.0001790425, z: 0.0000000014648158}
+      rotation: {x: -0.000006761401, y: -0.0000078976145, z: -0.02801073, w: 0.9996077}
+      scale: {x: 0.99999994, y: 1.0000002, z: 1.0000001}
+    - name: smartrig:RightHandRing3
+      parentName: smartrig:RightHandRing2
+      position: {x: 6.246955e-10, y: 0.00017809491, z: -6.3817196e-10}
+      rotation: {x: 0.0000059542526, y: 0.0000030085696, z: -0.032873474, w: 0.99945956}
+      scale: {x: 1.0000002, y: 0.9999998, z: 0.99999946}
+    - name: smartrig:RightHandRing4
+      parentName: smartrig:RightHandRing3
+      position: {x: 1.7905222e-10, y: 0.00017770004, z: 8.403901e-11}
+      rotation: {x: 0.061554268, y: 0.9980764, z: 0.00046099743, w: -0.0073837093}
+      scale: {x: 0.9999992, y: 0.9999998, z: 1.0000004}
+    - name: smartrig:RightHandPinky1
+      parentName: smartrig:RightHand
+      position: {x: 0.00023967757, y: 0.00095559115, z: -0.0005831899}
+      rotation: {x: -0.035153463, y: -0.8920615, z: -0.103126034, w: 0.43858373}
+      scale: {x: 0.9999997, y: 1, z: 1}
+    - name: smartrig:RightHandPinky2
+      parentName: smartrig:RightHandPinky1
+      position: {x: 6.703976e-10, y: 0.00015064375, z: -0.0000000012681795}
+      rotation: {x: -0.000001907348, y: -0.0000037848936, z: 0.015980924, w: 0.9998723}
+      scale: {x: 0.99999994, y: 1.0000001, z: 1.0000004}
+    - name: smartrig:RightHandPinky3
+      parentName: smartrig:RightHandPinky2
+      position: {x: 0.0000000012872283, y: 0.00015024655, z: 5.254329e-10}
+      rotation: {x: 0.031075949, y: -0.99950373, z: 0.0051377923, w: -0.0003858107}
+      scale: {x: 1.0000005, y: 0.99999976, z: 1.0000006}
+    - name: smartrig:RightHandPinky4
+      parentName: smartrig:RightHandPinky3
+      position: {x: 1.4610123e-10, y: 0.0001494359, z: 6.255868e-10}
+      rotation: {x: 0.0054710223, y: -0.007653092, z: -0.047005586, w: -0.9988504}
+      scale: {x: 1.0000004, y: 1.0000005, z: 0.99999994}
+    - name: smartrig:RightHandThumb1
+      parentName: smartrig:RightHand
+      position: {x: -0.0002542953, y: 0.001179881, z: 0.0001833874}
+      rotation: {x: 0.28487, y: 0.35938036, z: 0.2977716, w: 0.83727354}
+      scale: {x: 1.0000001, y: 1, z: 1.0000001}
+    - name: smartrig:RightHandThumb2
+      parentName: smartrig:RightHandThumb1
+      position: {x: -6.705522e-10, y: 0.00017969093, z: -0.000000001117587}
+      rotation: {x: -0.010186532, y: 0.027762903, z: -0.039303884, w: 0.9987896}
+      scale: {x: 1.0000005, y: 1.0000001, z: 1.0000005}
+    - name: smartrig:RightHandThumb3
+      parentName: smartrig:RightHandThumb2
+      position: {x: -3.72529e-10, y: 0.0001792027, z: 0.000000002235174}
+      rotation: {x: 0.00005843024, y: 0.0018930526, z: 0.00024978985, w: 0.9999982}
+      scale: {x: 1.0000001, y: 1.0000006, z: 0.99999994}
+    - name: smartrig:RightHandThumb4
+      parentName: smartrig:RightHandThumb3
+      position: {x: 2.2351741e-10, y: 0.00017851072, z: -0.0000000017136335}
+      rotation: {x: -0.0036981527, y: 0.14072493, z: -0.04585489, w: 0.9889794}
+      scale: {x: 1.0000007, y: 1.0000001, z: 1.0000002}
+    - name: smartrig:RightHandIndex1
+      parentName: smartrig:RightHand
+      position: {x: -0.00017000968, y: 0.0011482574, z: -0.0000751891}
+      rotation: {x: 0.0002066641, y: -0.87260354, z: -0.07680723, w: 0.48235226}
+      scale: {x: 1, y: 1, z: 1.0000004}
+    - name: smartrig:RightHandIndex2
+      parentName: smartrig:RightHandIndex1
+      position: {x: -7.917751e-10, y: 0.00020971124, z: 0.0000000020622057}
+      rotation: {x: -0.00000025756881, y: 0.0000005662439, z: 0.041071896, w: -0.99915624}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000002}
+    - name: smartrig:RightHandIndex3
+      parentName: smartrig:RightHandIndex2
+      position: {x: 8.9798274e-10, y: 0.00020818606, z: -1.9328013e-10}
+      rotation: {x: -0.0000029335167, y: -0.00000022077963, z: -0.039805643, w: 0.99920744}
+      scale: {x: 0.99999994, y: 1.0000002, z: 0.9999999}
+    - name: smartrig:RightHandIndex4
+      parentName: smartrig:RightHandIndex3
+      position: {x: 4.5915272e-10, y: 0.00020964553, z: 0.0000000033261083}
+      rotation: {x: -0.0044306875, y: -0.99997675, z: -0.00002006373, w: 0.0051843664}
+      scale: {x: 1, y: 0.9999999, z: 1.0000001}
+    - name: smartrig:LeftUpLeg
+      parentName: smartrig:Hips
+      position: {x: -0.00093669374, y: -0.0009766644, z: -0.00011009491}
+      rotation: {x: 0.99463546, y: -0.056576286, z: -0.072902285, w: 0.046740245}
+      scale: {x: 1.0000066, y: 1.0000002, z: 1.0000033}
+    - name: smartrig:LeftLeg
+      parentName: smartrig:LeftUpLeg
+      position: {x: 2.1420418e-10, y: 0.0029522467, z: 4.842877e-10}
+      rotation: {x: 0.04290922, y: -0.0043842024, z: -0.0054982076, w: 0.99905425}
+      scale: {x: 0.9999999, y: 1.0000002, z: 0.9999998}
+    - name: smartrig:LeftFoot
+      parentName: smartrig:LeftLeg
+      position: {x: -1.3038516e-10, y: 0.0026192467, z: -5.820766e-11}
+      rotation: {x: -0.37287956, y: -0.17568716, z: 0.27294204, w: 0.8692511}
+      scale: {x: 1, y: 1.0000005, z: 1.0000005}
+    - name: smartrig:LeftToeBase
+      parentName: smartrig:LeftFoot
+      position: {x: -4.4703483e-10, y: 0.0011861057, z: 4.5634804e-10}
+      rotation: {x: -0.036315322, y: 0.8003988, z: -0.26501274, w: -0.5364804}
+      scale: {x: 0.9999979, y: 0.99999875, z: 1.0000026}
+    - name: smartrig:LeftToe_End
+      parentName: smartrig:LeftToeBase
+      position: {x: -6.938353e-10, y: 0.00095234014, z: -2.5844202e-10}
+      rotation: {x: -0.17966118, y: -0.05046662, z: -0.6856061, w: 0.7036471}
+      scale: {x: 1.0000006, y: 1.000001, z: 0.99999917}
+    - name: smartrig:RightUpLeg
+      parentName: smartrig:Hips
+      position: {x: 0.0009699173, y: -0.00093823153, z: -0.00014956608}
+      rotation: {x: 0.9945891, y: 0.07756057, z: 0.053234078, w: 0.04408078}
+      scale: {x: 1.0000137, y: 1.0000002, z: 1.0000001}
+    - name: smartrig:RightLeg
+      parentName: smartrig:RightUpLeg
+      position: {x: 1.11758706e-10, y: 0.0029522467, z: -1.6763806e-10}
+      rotation: {x: 0.042909186, y: 0.0043842047, z: 0.0054981555, w: 0.99905425}
+      scale: {x: 0.99999994, y: 1.0000005, z: 0.9999998}
+    - name: smartrig:RightFoot
+      parentName: smartrig:RightLeg
+      position: {x: 1.862645e-10, y: 0.0026192458, z: 1.7462298e-10}
+      rotation: {x: -0.37287867, y: 0.17568725, z: -0.27294332, w: 0.8692511}
+      scale: {x: 1, y: 1.0000011, z: 1.0000005}
+    - name: smartrig:RightToeBase
+      parentName: smartrig:RightFoot
+      position: {x: -4.4703483e-10, y: 0.0011861066, z: 3.259629e-10}
+      rotation: {x: 0.036314894, y: 0.80039823, z: -0.26501268, w: 0.5364813}
+      scale: {x: 0.99999475, y: 1.0000012, z: 1.0000049}
+    - name: smartrig:RightToe_End
+      parentName: smartrig:RightToeBase
+      position: {x: -0.0000000013690441, y: 0.0009523416, z: -1.9557773e-10}
+      rotation: {x: -0.15323065, y: -0.5190766, z: 0.24327138, w: 0.8049217}
+      scale: {x: 1.0000026, y: 1.000001, z: 0.9999974}
+    - name: model
+      parentName: Riot_Source(Clone)
+      position: {x: -0.0000000166893, y: -0.000000014305114, z: -0.000000009536742}
+      rotation: {x: -0.7071068, y: 0.000000013486994, z: 0.000000016858744, w: 0.7071068}
+      scale: {x: 100, y: 100, z: 100}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

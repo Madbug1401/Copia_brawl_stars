@@ -17,7 +17,7 @@ public static class LinceVisualValidation
         var report = new StringBuilder();
         foreach (string role in new[] { "RifleIdle", "RifleWalk", "RifleRun", "RifleJump", "AttackRifle" })
         {
-            string path = "Assets/_Game/Art/Characters/Lince/Lince@" + role + ".fbx";
+            string path = "Assets/_Game/Characters/Lince/Animations/Lince@" + role + ".fbx";
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
             if (asset.GetComponentsInChildren<Renderer>(true).Length != 0) throw new Exception("Animation includes mesh: " + role);

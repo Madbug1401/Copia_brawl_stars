@@ -17,12 +17,12 @@ namespace FPSLAN
         // ================================================================== cálculo (host)
 
         /// <summary>A participação conta? (tempo mínimo em partida e alguma atividade).</summary>
-        public static bool IsParticipationValid(ProgressionConfig cfg, float secondsPlayed, float matchSeconds, int damageDealt, float distanceMoved)
+        public static bool IsParticipationValid(ProgressionConfig cfg, float secondsPlayed, float matchSeconds, int damageDealt, float distanceMoved, bool contributedToCoop = false)
         {
             if (cfg == null) return false;
             float needed = Mathf.Min(cfg.minParticipationSeconds, Mathf.Max(5f, matchSeconds * cfg.minParticipationFraction));
             bool timeOk = secondsPlayed >= needed;
-            bool active = damageDealt > 0 || distanceMoved >= cfg.minDistanceMoved;
+            bool active = contributedToCoop || damageDealt > 0 || distanceMoved >= cfg.minDistanceMoved;
             return timeOk && active;
         }
 

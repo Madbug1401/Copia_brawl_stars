@@ -13,7 +13,7 @@ namespace FPSLAN.EditorTools
     {
         static readonly string[] ModelNames = { "Ekko", "LupusMarinus", "MrS", "NCage", "Riot" };
         static readonly string[] BrawlerIds = { "gunslinger", "artillery", "sprayer", "trapper", "shotgunner" };
-        const string ArtFolder = "Assets/_Game/Art/Characters/";
+        const string ArtFolder = CharacterPaths.Root + "/";
 
         [MenuItem("FPS-LAN/Personagens: montar os cinco modelos do elenco", priority = 33)]
         public static void BuildAll() => BuildSelected(null);
@@ -27,7 +27,7 @@ namespace FPSLAN.EditorTools
             var clips = new Dictionary<string, AnimationClip>();
             foreach (var role in new[] { "Idle", "Walk", "Run", "Jump", "Death" })
             {
-                var path = ArtFolder + "Lince/" + (role == "Death" ? "" : "Procedural/") + "Lince@" + role + ".fbx";
+                var path = ArtFolder + "Lince/Animations/" + (role == "Death" ? "" : "Procedural/") + "Lince@" + role + ".fbx";
                 clips.Add(role.ToLowerInvariant(), AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                     .First(c => !c.name.StartsWith("__preview__") && c.humanMotion));
             }
@@ -37,14 +37,14 @@ namespace FPSLAN.EditorTools
                 string name = ModelNames[i], id = BrawlerIds[i];
                 if (selectedId != null && id != selectedId) continue;
                 string folder = ArtFolder + name;
-                string modelPath = folder + "/" + name + "_Source.fbx";
-                string texturePath = folder + "/" + name + "_diffuse.png";
+                string modelPath = folder + "/Model/" + name + "_Source.fbx";
+                string texturePath = folder + "/Model/" + name + "_diffuse.png";
                 var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
                 if (importer == null) throw new InvalidOperationException("Falta o modelo: " + modelPath);
                 if (!File.Exists(texturePath))
                 {
-                    string extracted = folder + "/bound_output.fbm";
-                    if (!File.Exists(extracted)) importer.ExtractTextures(folder);
+                    string extracted = folder + "/Model/bound_output.fbm";
+                    if (!File.Exists(extracted)) importer.ExtractTextures(folder + "/Model");
                     if (!File.Exists(extracted)) throw new InvalidOperationException("Falta a textura incorporada: " + name);
                     // O FBX chama .fbm a uma imagem PNG; o Unity precisa da extensão real para a importar como textura.
                     var error = AssetDatabase.MoveAsset(extracted, texturePath);
@@ -60,7 +60,7 @@ namespace FPSLAN.EditorTools
                     throw new InvalidOperationException("A textura 2D não foi importada: " + texturePath);
                 report.AppendLine(name + " → " + id);
                 report.AppendLine(CharacterModelBuilder.Build(id, folder, name, clips, texturePath));
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Resources/Characters/" + id + ".prefab");
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/Resources/Characters/" + id + ".prefab");
                 var anim = prefab != null ? prefab.GetComponentInChildren<Animator>() : null;
                 if (anim == null || !anim.isHuman || !anim.avatar.isValid || anim.runtimeAnimatorController == null)
                     throw new InvalidOperationException("Não foi possível montar o humanoide " + name + ".\n" + report);

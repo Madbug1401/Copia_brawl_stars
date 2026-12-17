@@ -1,5 +1,7 @@
 # Verificação visual do Lince
 
+**TODO — retomar a reestruturação do Lince.** O corpo em `Assets/_Game/Resources/Characters/sniper.prefab` é o modelo provisório recuperado da versão anterior. Ao integrar o novo corpo, manter o caminho de recurso `Characters/sniper` e o ficheiro `.meta` para preservar as referências. Rever o Lince como parceiro em terceira pessoa e na cinemática C1 «Chegada», além da validação abaixo.
+
 Com o Unity aberto neste projeto, entrar em Play e executar:
 
 ```powershell

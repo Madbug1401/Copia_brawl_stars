@@ -39,6 +39,7 @@ namespace FPSLAN
         public readonly NetworkVariable<EffectiveModifiers> Effective = new NetworkVariable<EffectiveModifiers>(EffectiveModifiers.Neutral);
 
         public readonly NetworkVariable<bool> IsBotVar = new NetworkVariable<bool>(false);
+        public readonly NetworkVariable<byte> DiscoveryMask = new NetworkVariable<byte>();
         public readonly NetworkVariable<int> Kills = new NetworkVariable<int>(0);
         public readonly NetworkVariable<int> Deaths = new NetworkVariable<int>(0);
         public readonly NetworkVariable<int> Assists = new NetworkVariable<int>(0);

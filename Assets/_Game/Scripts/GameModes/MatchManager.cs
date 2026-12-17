@@ -18,7 +18,7 @@ namespace FPSLAN
         Showdown,
         ItTakesTwo,   // cooperativo a dois contra ondas de bots (MatchManager.Coop.cs)
         GemGrab,   // Pique-Gemas: equipas recolhem gemas do gerador (ver GemGrabManager)
-        LostGem   // Gema Perdida: uma gema escondida no mapa; ganha quem a encontrar primeiro (MatchManager.LostGem.cs)
+        LostGem   // Gema Perdida: passaporte de exploração do Bloco 4 (MatchManager.LostGem.cs)
     }
 
     /// <summary>
@@ -133,6 +133,12 @@ namespace FPSLAN
                 if (Mathf.Abs(fps - HostFps.Value) >= 2) HostFps.Value = fps;
             }
 
+            if (Phase.Value == MatchPhase.Playing && Time.time >= m_NextActivitySample)
+            {
+                m_NextActivitySample = Time.time + 1f;
+                MatchStatsTracker.ServerSample();
+            }
+
             if (Mode.Value == GameMode.ItTakesTwo)
             {
                 ServerCoopUpdate();
@@ -145,12 +151,6 @@ namespace FPSLAN
             // Gema Perdida: pistas por tempo e deteção de quem chega à gema (pode terminar a partida)
             if (Mode.Value == GameMode.LostGem && Phase.Value == MatchPhase.Playing && ServerLostGemUpdate()) return;
 
-            if (Phase.Value == MatchPhase.Playing && Time.time >= m_NextActivitySample)
-            {
-                m_NextActivitySample = Time.time + 1f;
-                MatchStatsTracker.ServerSample();
-            }
-
             double now = NetworkManager.ServerTime.Time;
             if (now < PhaseEndTime.Value) return;
 
@@ -162,7 +162,7 @@ namespace FPSLAN
 
             if (Mode.Value == GameMode.LostGem)
             {
-                ServerLostGemTimeout();   // ninguém encontrou a gema a tempo
+                ServerLostGemTimeout();   // classificação pelas descobertas
                 return;
             }
 
@@ -264,7 +264,7 @@ namespace FPSLAN
                 PhaseEndTime.Value = NetworkManager.ServerTime.Time + minutes * 60f;
                 foreach (var p in PlayerNetwork.All)
                     if (p != null && p.IsSpawned) p.Health.ServerRespawn();
-                if (Mode.Value == GameMode.LostGem) ServerLostGemStart(minutes * 60f);
+                if (Mode.Value == GameMode.LostGem) ServerLostGemStart();
             }
         }
 

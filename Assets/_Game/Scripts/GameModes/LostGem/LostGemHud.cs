@@ -2,13 +2,7 @@ using UnityEngine;
 
 namespace FPSLAN
 {
-    /// <summary>
-    /// Tudo o que o jogador vê no modo Gema Perdida (IMGUI, como o resto do HUD): objetivo e pistas, medidor
-    /// quente/frio, minimapa (M abre o mapa grande) com a zona de busca, e a própria gema no mundo com o feixe final.
-    /// Cria-se sozinho no arranque e só trabalha quando a partida está em <see cref="GameMode.LostGem"/>, por isso
-    /// não precisa de estar em nenhuma cena. O minimapa é uma fotografia de cima tirada ao mapa quando a partida
-    /// começa (serve para qualquer mapa com MapInfo).
-    /// </summary>
+    /// <summary>Passaporte pessoal e mapa das descobertas do Bloco 4.</summary>
     public class LostGemHud : MonoBehaviour
     {
         static LostGemHud s_Instance;
@@ -16,13 +10,10 @@ namespace FPSLAN
         static readonly Color GemColor = new Color(0.82f, 0.6f, 1f);
         static readonly Color Cyan = new Color(0.45f, 0.9f, 1f);
         static readonly Color Warm = new Color(1f, 0.56f, 0.4f);
-        static readonly string[] s_Compass = { "NORTH", "NORTH-EAST", "EAST", "SOUTH-EAST", "SOUTH", "SOUTH-WEST", "WEST", "NORTH-WEST" };
-
-        // gema no mundo
-        int m_Round = int.MinValue;
-        GameObject m_Gem, m_Beacon;
-        Material m_BeaconMat;
-
+        readonly GameObject[] m_Gems = new GameObject[MatchManager.Discoveries.Length];
+        int m_Round = int.MinValue, m_Target = -1, m_Discovered = -1;
+        byte m_LastMask;
+        float m_DiscoveredAt;
         // minimapa
         RenderTexture m_Map;
         string m_MapOf;
@@ -34,9 +25,8 @@ namespace FPSLAN
         // HUD
         GUIStyle m_Title, m_Text, m_Small, m_Huge;
         int m_StyleHeight;
-        int m_SeenLevel;
-        float m_HintFlash = -10f, m_IntroAt = -100f, m_MapKeyAt = -10f;
-        string m_Finder;
+        float m_IntroAt = -100f, m_MapKeyAt = -10f;
+
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -45,12 +35,6 @@ namespace FPSLAN
             var go = new GameObject("LostGemHud");
             DontDestroyOnLoad(go);
             s_Instance = go.AddComponent<LostGemHud>();
-        }
-
-        /// <summary>Chamado em todos os PCs quando alguém encontra a gema (nome vazio = o tempo acabou).</summary>
-        public static void NotifyFound(string finder)
-        {
-            if (s_Instance != null) s_Instance.m_Finder = finder;
         }
 
         void Awake() => useGUILayout = false;
@@ -82,108 +66,69 @@ namespace FPSLAN
                 return;
             }
 
+            var me = PlayerNetwork.Local;
+            if (me == null) return;
+            byte mask = me.DiscoveryMask.Value;
             if (match.LostGemRound.Value != m_Round)
             {
                 m_Round = match.LostGemRound.Value;
-                m_SeenLevel = 0;
-                m_Finder = null;
                 m_IntroAt = Time.time;
+                m_Discovered = -1;
+                m_LastMask = mask;
                 m_BigMap = false;
             }
 
             EnsureMap();
-            EnsureGem();
-
-            bool playing = match.Phase.Value == MatchPhase.Playing;
-            var at = match.LostGemPosition.Value;
-            if (m_Gem != null)
+            m_Target = -1;
+            float closest = float.PositiveInfinity;
+            for (int i = 0; i < m_Gems.Length; i++)
             {
-                m_Gem.SetActive(playing);
-                m_Gem.transform.position = at + Vector3.up * (0.35f + 0.14f * Mathf.Sin(Time.time * 2.2f));
-                m_Gem.transform.rotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
-            }
-            if (m_Beacon != null)
-            {
-                bool on = playing && match.LostGemBeaconActive;
-                m_Beacon.SetActive(on);
-                if (on)
+                var stop = MatchManager.Discoveries[i];
+                var hiding = match.RoundSpot(i);
+                bool collected = (mask & (1 << i)) != 0;
+                if (collected && (m_LastMask & (1 << i)) == 0)
                 {
-                    m_Beacon.transform.position = at + Vector3.up * 45f;
-                    if (m_BeaconMat != null)
-                        m_BeaconMat.color = new Color(GemColor.r, GemColor.g, GemColor.b, 0.3f + 0.15f * Mathf.Sin(Time.time * 4f));
+                    m_Discovered = i;
+                    m_DiscoveredAt = Time.time;
+                    GameUI.Toast(stop.name + " · " + stop.fact, GemColor);
                 }
-            }
-
-            int level = match.LostGemHintLevel.Value;
-            if (level != m_SeenLevel)
-            {
-                if (level > m_SeenLevel && level > 1 && playing)
+                if (!collected)
                 {
-                    m_HintFlash = Time.time;
-                    GameUI.Toast(level >= MatchManager.LostGemMaxHintLevel ? "FINAL HINT · LOOK FOR THE BEAM OF LIGHT" : "NEW HINT · CHECK THE MAP", GemColor);
+                    float distance = (me.transform.position - hiding.position).sqrMagnitude;
+                    if (distance < closest) { closest = distance; m_Target = i; }
                 }
-                m_SeenLevel = level;
+                if (m_Gems[i] == null) m_Gems[i] = CreateGem(i);
+                var gem = m_Gems[i];
+                bool visible = !collected && match.Phase.Value == MatchPhase.Playing;
+                if (gem.activeSelf != visible) gem.SetActive(visible);
+                if (!visible) continue;
+                gem.transform.position = hiding.position + Vector3.up * (0.35f + 0.14f * Mathf.Sin(Time.time * 2.2f + i));
+                gem.transform.rotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
             }
+            m_LastMask = mask;
+        }
+
+        GameObject CreateGem(int i)
+        {
+            var source = GemGrabManager.Instance != null ? GemGrabManager.Instance.gemPrefab : null;
+            var gem = source != null ? Instantiate(source) : GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            if (source == null) gem.GetComponent<Renderer>().material.color = GemColor;
+            gem.name = "Gema · " + MatchManager.Discoveries[i].name;
+            foreach (var collider in gem.GetComponentsInChildren<Collider>()) Destroy(collider);
+            gem.transform.localScale = Vector3.one * (source != null ? 1.7f : 0.7f);
+            return gem;
         }
 
         void Cleanup()
         {
-            if (m_Gem != null) Destroy(m_Gem);
-            if (m_Beacon != null) Destroy(m_Beacon);
-            if (m_BeaconMat != null) Destroy(m_BeaconMat);
-            m_Gem = m_Beacon = null;
-            m_BeaconMat = null;
+            if (m_Round == int.MinValue) return;
+            for (int i = 0; i < m_Gems.Length; i++)
+            {
+                if (m_Gems[i] != null) Destroy(m_Gems[i]);
+                m_Gems[i] = null;
+            }
             m_Round = int.MinValue;
             m_BigMap = false;
-        }
-
-        void EnsureGem()
-        {
-            if (m_Gem == null)
-            {
-                var prefab = GemGrabManager.Instance != null ? GemGrabManager.Instance.gemPrefab : null;
-                if (prefab != null) m_Gem = Instantiate(prefab);
-                else
-                {
-                    m_Gem = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    var r = m_Gem.GetComponent<Renderer>();
-                    if (r != null) r.material.color = GemColor;
-                }
-                m_Gem.name = "LostGem";
-                foreach (var c in m_Gem.GetComponentsInChildren<Collider>()) Destroy(c);
-                m_Gem.transform.localScale = Vector3.one * (prefab != null ? 1.7f : 0.7f);
-                var glow = new GameObject("Glow").AddComponent<Light>();
-                glow.transform.SetParent(m_Gem.transform, false);
-                glow.type = LightType.Point;
-                glow.color = GemColor;
-                glow.range = 7f;
-                glow.intensity = 2.2f;
-                glow.shadows = LightShadows.None;
-            }
-
-            if (m_Beacon == null)
-            {
-                m_Beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                m_Beacon.name = "LostGemBeacon";
-                foreach (var c in m_Beacon.GetComponentsInChildren<Collider>()) Destroy(c);
-                m_Beacon.transform.localScale = new Vector3(1.3f, 45f, 1.3f);
-                var shader = Shader.Find("FPSLAN/FxAlpha");
-                if (shader == null) shader = Shader.Find("Sprites/Default");
-                var rend = m_Beacon.GetComponent<Renderer>();
-                if (shader != null && rend != null)
-                {
-                    m_BeaconMat = new Material(shader);
-                    if (m_BeaconMat.HasProperty("_VertexColor")) m_BeaconMat.SetFloat("_VertexColor", 0f);
-                    m_BeaconMat.color = new Color(GemColor.r, GemColor.g, GemColor.b, 0.35f);
-                    rend.sharedMaterial = m_BeaconMat;
-                }
-                if (rend != null)
-                {
-                    rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    rend.receiveShadows = false;
-                }
-                m_Beacon.SetActive(false);
-            }
         }
 
         /// <summary>Fotografia de cima do mapa atual (uma vez por mapa), com o norte da planta para cima.</summary>
@@ -202,8 +147,7 @@ namespace FPSLAN
             if (m_Map == null) m_Map = new RenderTexture(1024, 1024, 24) { name = "LostGemMinimap", antiAliasing = 4 };
             if (!m_Map.IsCreated()) m_Map.Create();
 
-            if (m_Gem != null) m_Gem.SetActive(false);
-            if (m_Beacon != null) m_Beacon.SetActive(false);
+            foreach (var gem in m_Gems) if (gem != null) gem.SetActive(false);
 
             var go = new GameObject("LostGemMapCamera");
             var cam = go.AddComponent<Camera>();
@@ -234,26 +178,14 @@ namespace FPSLAN
             return new Vector2(u * size, (1f - v) * size);
         }
 
-        /// <summary>Em que parte do mapa está a gema (no referencial do minimapa).</summary>
-        string CompassHint(Vector3 gem)
-        {
-            var local = Quaternion.Euler(0f, -m_MapYaw, 0f) * (gem - m_MapCenter);
-            var flat = new Vector2(local.x, local.z);
-            if (flat.magnitude < m_MapHalf * 0.22f) return "near the CENTRE of the map";
-            float angle = Mathf.Atan2(flat.x, flat.y) * Mathf.Rad2Deg;   // 0 = norte, 90 = este
-            int index = Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 45f) % 8;
-            return "in the " + s_Compass[index] + " of the map";
-        }
-
-        // ================================================================== HUD
-
         void Styles(float s)
         {
             if (m_Title != null && m_StyleHeight == Screen.height) return;
             m_StyleHeight = Screen.height;
             m_Title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(19 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             m_Text = new GUIStyle(m_Title) { fontSize = Mathf.RoundToInt(15 * s), fontStyle = FontStyle.Normal };
-            m_Small = new GUIStyle(m_Title) { fontSize = Mathf.RoundToInt(12 * s), fontStyle = FontStyle.Normal };
+            m_Text.wordWrap = true;
+            m_Small = new GUIStyle(m_Title) { wordWrap = true, fontSize = Mathf.RoundToInt(12 * s), fontStyle = FontStyle.Normal };
             m_Huge = new GUIStyle(m_Title) { fontSize = Mathf.RoundToInt(52 * s) };
         }
 
@@ -312,66 +244,34 @@ namespace FPSLAN
             DrawIntro(match, s);
         }
 
-        string HintText(MatchManager match)
-        {
-            switch (match.LostGemHintLevel.Value)
-            {
-                case 0:
-                case 1: return "HINT 1 · The search area is marked on the map";
-                case 2: return "HINT 2 · The gem is " + CompassHint(match.LostGemPosition.Value);
-                case 3: return "HINT 3 · The search area is much smaller now";
-                default: return "FINAL HINT · A beam of light marks the gem!";
-            }
-        }
-
         void DrawObjective(MatchManager match, PlayerNetwork me, float s)
         {
-            float cx = Screen.width * 0.5f;
-            bool meter = match.LostGemMeterEnabled;
-            var area = new Rect(cx - 250 * s, GameUI.HudObjectiveTop(s), 500 * s, (meter ? 112 : 74) * s);
+            bool discovery = m_Discovered >= 0 && Time.time - m_DiscoveredAt < 7f;
+            int index = discovery ? m_Discovered : m_Target;
+            if (index < 0 || m_BigMap) return;
+            var stop = MatchManager.Discoveries[index];
+            var hiding = match.RoundSpot(index);
+            var area = new Rect(Screen.width * 0.5f - 280 * s, GameUI.HudObjectiveTop(s), 560 * s, 112 * s);
             MenuTheme.Panel(area);
-
-            float flash = Mathf.Clamp01(1f - (Time.time - m_HintFlash) / 2.5f);
-            if (flash > 0f) Frame(area, new Color(GemColor.r, GemColor.g, GemColor.b, flash), 3 * s);
-
-            Shadowed(new Rect(area.x, area.y + 6 * s, area.width, 26 * s), "FIND THE LOST GEM FIRST", m_Title, GemColor);
-            Shadowed(new Rect(area.x + 10 * s, area.y + 32 * s, area.width - 20 * s, 22 * s), HintText(match), m_Text,
-                Color.Lerp(Color.white, GemColor, flash));
-            float next = match.LostGemSecondsToNextHint;
-            string sub = next >= 0f ? "NEXT HINT IN " + (int)(next / 60f) + ":" + ((int)(next % 60f)).ToString("00") : "NO MORE HINTS · HURRY!";
-            Shadowed(new Rect(area.x + 10 * s, area.y + 53 * s, area.width - 20 * s, 18 * s), sub + "   ·   M  MAP", m_Small, new Color(1f, 1f, 1f, 0.75f));
-
-            if (!meter) return;
-
-            // medidor quente/frio: distância à gema (só no plano do chão)
-            var d = me.transform.position - match.LostGemPosition.Value;
-            d.y = 0f;
-            float dist = d.magnitude;
-            float heat = 1f - Mathf.Clamp01(dist / 160f);
-            heat *= heat;
-            string label = dist > 120f ? "FREEZING" : dist > 75f ? "COLD" : dist > 42f ? "WARM" : dist > 18f ? "HOT" : "BURNING!";
-            var color = Color.Lerp(new Color(0.35f, 0.62f, 1f), new Color(1f, 0.3f, 0.2f), heat);
-            if (dist <= 18f) color = Color.Lerp(color, Color.white, 0.35f * (0.5f + 0.5f * Mathf.Sin(Time.time * 10f)));
-            var bar = new Rect(area.x + 24 * s, area.y + 80 * s, area.width - 150 * s, 14 * s);
-            Fill(bar, new Color(0f, 0f, 0f, 0.55f));
-            Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Max(0.03f, heat), bar.height), color);
-            Frame(bar, new Color(1f, 1f, 1f, 0.35f), Mathf.Max(1f, s));
-            var old = m_Text.alignment;
-            m_Text.alignment = TextAnchor.MiddleLeft;
-            Shadowed(new Rect(bar.xMax + 12 * s, bar.y - 5 * s, 120 * s, 24 * s), label, m_Text, color);
-            m_Text.alignment = old;
+            int score = MatchManager.DiscoveryCount(me.DiscoveryMask.Value);
+            Shadowed(new Rect(area.x, area.y + 4*s, area.width, 25*s), "PASSAPORTE DO BLOCO 4   ·   " + score + "/5", m_Title, GemColor);
+            Shadowed(new Rect(area.x, area.y + 31*s, area.width, 22*s),
+                discovery ? "Descobriste · " + stop.name : "Pista · " + stop.name, m_Text, Cyan);
+            Shadowed(new Rect(area.x + 10*s, area.y + 53*s, area.width - 20*s, 36*s),
+                discovery ? stop.fact : hiding.clue, m_Text, Color.white);
+            string footer = "M · Mapa e passaporte";
+            if (!discovery && match.LostGemDifficultyValue.Value != (byte)LostGemDifficulty.Hard)
+                footer += "     " + Mathf.RoundToInt(Vector3.Distance(me.transform.position, hiding.position)) + " m até à gema mais próxima";
+            Shadowed(new Rect(area.x, area.yMax - 24*s, area.width, 20*s), footer, m_Small, Color.white);
         }
 
         void DrawIntro(MatchManager match, float s)
         {
-            float age = Time.time - m_IntroAt;
-            if (age < 0f || age > 6f) return;
-            float a = Mathf.Clamp01(age / 0.4f) * Mathf.Clamp01((6f - age) / 1f);
-            float cy = Screen.height * 0.36f;
-            Shadowed(new Rect(0, cy, Screen.width, 64 * s), "LOST GEM", m_Huge, new Color(GemColor.r, GemColor.g, GemColor.b, a));
-            Shadowed(new Rect(0, cy + 66 * s, Screen.width, 28 * s), "A gem is hidden somewhere on the map. Be the first to find it!", m_Title, new Color(1f, 1f, 1f, a));
-            string rules = match.LostGemPeaceful ? "No combat · just explore" : "Combat is ON · eliminations slow your rivals down";
-            Shadowed(new Rect(0, cy + 98 * s, Screen.width, 24 * s), rules + "   ·   M opens the map", m_Text, new Color(1f, 1f, 1f, 0.85f * a));
+            if (m_BigMap || Time.time - m_IntroAt > 5f) return;
+            float y = Screen.height * 0.4f;
+            Shadowed(new Rect(0, y, Screen.width, 58*s), "GEMAS DO BLOCO 4", m_Huge, GemColor);
+            Shadowed(new Rect(0, y+60*s, Screen.width, 28*s), "Visita os cinco locais, por qualquer ordem. O primeiro passaporte completo vence.", m_Title, Color.white);
+            Shadowed(new Rect(0, y+93*s, Screen.width, 24*s), "Se o tempo acabar, ganha quem tiver mais gemas.   ·   M abre o mapa.", m_Text, Color.white);
         }
 
         void DrawMinimap(MatchManager match, PlayerNetwork me, float s)
@@ -392,31 +292,21 @@ namespace FPSLAN
             GUI.color = old;
 
             GUI.BeginGroup(rect);
-            float scale = size / (2f * m_MapHalf);   // píxeis por metro
-
-            // zona de busca
-            var zone = match.LostGemZone.Value;
-            if (zone.y > 0.5f)
+            for (int i = 0; i < MatchManager.Discoveries.Length; i++)
             {
-                var zc = MapPoint(new Vector3(zone.x, 0f, zone.z), size);
-                float zr = zone.y * scale;
-                var zrect = new Rect(zc.x - zr, zc.y - zr, zr * 2f, zr * 2f);
-                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
-                GUI.color = new Color(GemColor.r, GemColor.g, GemColor.b, 0.16f + 0.06f * pulse);
-                GUI.DrawTexture(zrect, m_Disc);
-                GUI.color = new Color(GemColor.r, GemColor.g, GemColor.b, 0.95f);
-                GUI.DrawTexture(zrect, m_Ring);
-            }
-
-            // feixe final: a gema aparece no mapa
-            if (match.LostGemBeaconActive)
-            {
-                var gp = MapPoint(match.LostGemPosition.Value, size);
-                float gr = (7f + 3f * Mathf.Sin(Time.time * 6f)) * (m_BigMap ? 1.6f : 1f) * s;
+                bool visited = (me.DiscoveryMask.Value & (1 << i)) != 0;
+                bool easy = match.LostGemDifficultyValue.Value == (byte)LostGemDifficulty.Easy;
+                if (!visited && !easy && match.LostGemDifficultyValue.Value == (byte)LostGemDifficulty.Hard) continue;
+                var pos = match.RoundSpot(i).position;
+                bool approximate = !visited;
+                float grid = easy ? 16f : 30f;
+                if (approximate) { pos.x = grid * Mathf.Round(pos.x / grid); pos.z = grid * Mathf.Round(pos.z / grid); }
+                var pt = MapPoint(pos, size);
+                float r = approximate ? grid * 0.76f * size / (2f * m_MapHalf) : 6f*s;
+                GUI.color = visited ? Cyan : GemColor;
+                GUI.DrawTexture(new Rect(pt.x-r, pt.y-r, 2*r, 2*r), approximate ? m_Ring : m_Disc);
                 GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(gp.x - gr, gp.y - gr, gr * 2f, gr * 2f), m_Disc);
-                GUI.color = GemColor;
-                GUI.DrawTexture(new Rect(gp.x - gr * 0.65f, gp.y - gr * 0.65f, gr * 1.3f, gr * 1.3f), m_Disc);
+                if (m_BigMap) Shadowed(new Rect(pt.x-90*s, pt.y+6*s, 180*s, 22*s), MatchManager.Discoveries[i].name, m_Small, Color.white);
             }
 
             // outros jogadores
@@ -447,7 +337,25 @@ namespace FPSLAN
             Frame(rect, new Color(Cyan.r, Cyan.g, Cyan.b, 0.6f), Mathf.Max(1f, 1.5f * s));
             Shadowed(new Rect(rect.x, rect.y + 2 * s, rect.width, 18 * s), "N", m_Small, Color.white);
             Shadowed(new Rect(rect.x, rect.yMax + 2 * s, rect.width, 20 * s),
-                m_BigMap ? "M  CLOSE MAP   ·   PURPLE CIRCLE = SEARCH AREA" : "M  OPEN MAP", m_Small, new Color(1f, 1f, 1f, 0.8f));
+                m_BigMap ? "M · Fechar     Azul · visitado     Roxo · pista" : "M · Ver mapa e passaporte", m_Small, new Color(1f, 1f, 1f, 0.8f));
+            if (m_BigMap)
+            {
+                float left = rect.xMax + 10*s;
+                float width = Mathf.Min(300*s, Screen.width-left-8*s);
+                if (width > 105*s)
+                {
+                    var journal = new Rect(left, rect.y, width, rect.height);
+                    MenuTheme.Panel(journal);
+                    float row = journal.height / MatchManager.Discoveries.Length;
+                    for (int i=0; i<MatchManager.Discoveries.Length; i++)
+                    {
+                        var stop = MatchManager.Discoveries[i];
+                        bool found = (me.DiscoveryMask.Value & (1 << i)) != 0;
+                        Shadowed(new Rect(left+4*s, journal.y+i*row, width-8*s, row*.38f), stop.name, m_Text, found ? Cyan : GemColor);
+                        Shadowed(new Rect(left+6*s, journal.y+i*row+row*.38f, width-12*s, row*.62f), found ? stop.fact : match.RoundSpot(i).clue, m_Small, Color.white);
+                    }
+                }
+            }
         }
 
         void EnsureIcons()

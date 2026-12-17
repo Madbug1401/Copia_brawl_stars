@@ -223,6 +223,7 @@ namespace FPSLAN
 
         void OnGUI()
         {
+            if (CutsceneDirector.Current != null) return;
             GUI.depth = -10;
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
@@ -509,7 +510,8 @@ namespace FPSLAN
                 Outlined(new Rect(colComp, y + 12 * s, 120 * s, 24 * s), FormatStat(brawler, stat, comp), Small, Muted, 1f);
 
                 int lv = ctx.Upgrades.Level(id, stat);
-                for (int k = 0; k < ctx.Config.maxUpgradeLevel; k++)
+                int maxUsefulLevel = ctx.Config.MaxUsefulUpgradeLevel(stat);
+                for (int k = 0; k < maxUsefulLevel; k++)
                 {
                     var pip = new Rect(colPips + k * 16 * s, y + 8 * s, 12 * s, 12 * s);
                     Fill(pip, k < lv ? Gold : new Color(1f, 1f, 1f, 0.15f));

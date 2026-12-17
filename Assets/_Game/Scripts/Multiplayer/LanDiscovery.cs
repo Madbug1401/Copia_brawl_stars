@@ -309,7 +309,7 @@ namespace FPSLAN
             {
                 case GameMode.GemGrab: return "Gem Rush";
                 case GameMode.ItTakesTwo: return "It Takes Two";
-                case GameMode.LostGem: return "Lost Gem";
+                case GameMode.LostGem: return "Gemas do Bloco 4";
                 default: return mode.ToString();
             }
         }

@@ -14,8 +14,7 @@ namespace FPSLAN.EditorTools
     /// </summary>
     public static class WeaponModelImporter
     {
-        const string ArtRoot = "Assets/_Game/Art/Weapons/";
-        const string ResFolder = "Assets/_Game/Resources/Weapons";
+        const string ArtRoot = CharacterPaths.Root + "/";   // Characters/<Nome>/Weapons/<modelo>; prefab em Characters/<Nome>/Resources/Weapons
 
         public class Config
         {
@@ -36,28 +35,28 @@ namespace FPSLAN.EditorTools
         {
             var l = new List<Config>();
             // Ekko — metralhadora compacta (duas, uma em cada mão)
-            l.Add(new Config { name = "Ekko", model = "Ekko/Ekko.fbx", prefab = RigStyle.DualSMG.ToString(), axis = 2, size = 0.40f, grip = new Vector3(0.5f, 0.30f, 0.15f) }
+            l.Add(new Config { name = "Ekko", model = "Ekko/Weapons/Ekko.fbx", prefab = RigStyle.DualSMG.ToString(), axis = 2, size = 0.40f, grip = new Vector3(0.5f, 0.30f, 0.15f) }
                 .Mark("Muzzle", 0.5f, 0.70f, 1.0f));
             // Riot — caçadeira de bomba (mão esquerda no pump laranja)
-            l.Add(new Config { name = "Riot", model = "Riot/Riot.obj", prefab = RigStyle.Shotgun.ToString(), axis = 2, size = 0.82f, grip = new Vector3(0.5f, 0.50f, 0.265f) }
+            l.Add(new Config { name = "Riot", model = "Riot/Weapons/Riot.obj", prefab = RigStyle.Shotgun.ToString(), axis = 2, size = 0.82f, grip = new Vector3(0.5f, 0.50f, 0.265f) }
                 .Mark("Muzzle", 0.5f, 0.85f, 1.0f).Mark("Support", 0.5f, 0.60f, 0.68f));
             // Mr.S — lata de spray (uma em cada mão); o rótulo SITA vai à volta do corpo
-            l.Add(new Config { name = "MrS", model = "MrS/MrS.fbx", prefab = RigStyle.DualSprayCans.ToString(), axis = 1, size = 0.19f, grip = new Vector3(0.5f, 0.40f, 0.5f) }
+            l.Add(new Config { name = "MrS", model = "MrS/Weapons/MrS.fbx", prefab = RigStyle.DualSprayCans.ToString(), axis = 1, size = 0.19f, grip = new Vector3(0.5f, 0.40f, 0.5f) }
                 .Mark("Muzzle", 0.5f, 1.0f, 0.62f).Mark("Label", 0.5f, 0.45f, 0.5f));
             // Lupus Marinus — molho de dinamite (o rastilho faz de boca)
-            l.Add(new Config { name = "LupusTNT", model = "LupusTNT/LupusTNT.obj", prefab = RigStyle.DualExplosives.ToString(), axis = 1, size = 0.20f, grip = new Vector3(0.5f, 0.40f, 0.5f) }
+            l.Add(new Config { name = "LupusTNT", model = "LupusMarinus/Weapons/LupusTNT.obj", prefab = RigStyle.DualExplosives.ToString(), axis = 1, size = 0.20f, grip = new Vector3(0.5f, 0.40f, 0.5f) }
                 .Mark("FuseTip", 0.5f, 1.0f, 0.5f));
             // N.Cage — arco composto; as cordas da malha saem (a corda animada é desenhada pelo jogo)
-            l.Add(new Config { name = "NCageBow", model = "NCageBow/NCageBow.fbx", prefab = RigStyle.Bow.ToString(), axis = 1, size = 0.85f, grip = new Vector3(0.5f, 0.42f, 0.55f),
+            l.Add(new Config { name = "NCageBow", model = "NCage/Weapons/NCageBow.fbx", prefab = RigStyle.Bow.ToString(), axis = 1, size = 0.85f, grip = new Vector3(0.5f, 0.42f, 0.55f),
                     cut = new Bounds(new Vector3(0.5f, 0.5f, 0.17f), new Vector3(2f, 0.74f, 0.34f)) }
                 .Mark("BowTop", 0.5f, 0.92f, 0.13f).Mark("BowBottom", 0.5f, 0.08f, 0.13f).Mark("Nock", 0.5f, 0.5f, 0.12f));
             // N.Cage — flecha (ponta para +Z, origem na cauda)
             // (pequena no ecrã e há uma por disparo: poucos triângulos chegam)
             // Ekko — Minigun do Super: pega traseira vertical (mão direita), mão esquerda por baixo dos canos (que rodam)
-            l.Add(new Config { name = "EkkoMinigun", model = "EkkoMinigun/EkkoMinigun.fbx", prefab = "Minigun", axis = 2, size = 0.9f, grip = new Vector3(0.575f, 0.62f, 0.07f),
+            l.Add(new Config { name = "EkkoMinigun", model = "Ekko/Weapons/EkkoMinigun.fbx", prefab = "Minigun", axis = 2, size = 0.9f, grip = new Vector3(0.575f, 0.62f, 0.07f),
                     spinFromZ = 0.6f, spinAxis = new Vector2(0.575f, 0.49f) }
                 .Mark("Muzzle", 0.575f, 0.49f, 1.0f).Mark("Support", 0.575f, 0.24f, 0.57f));
-            l.Add(new Config { name = "NCageArrow", model = "NCageArrow/NCageArrow.fbx", prefab = "Arrow", euler = new Vector3(90f, 0f, 0f), axis = 2, size = 0.62f, grip = new Vector3(0.5f, 0.5f, 0f), maxTris = 6000 }
+            l.Add(new Config { name = "NCageArrow", model = "NCage/Weapons/NCageArrow.fbx", prefab = "Arrow", euler = new Vector3(90f, 0f, 0f), axis = 2, size = 0.62f, grip = new Vector3(0.5f, 0.5f, 0f), maxTris = 6000 }
                 .Mark("Muzzle", 0.5f, 0.5f, 1f));
             return l;
         }
@@ -204,8 +203,7 @@ namespace FPSLAN.EditorTools
                 if (kv.Key == "Label") t.localScale = Vector3.one * LabelScale(verts, t.localPosition.y);
                 info.Append(" " + kv.Key + t.localPosition.ToString("F3"));
             }
-            if (!AssetDatabase.IsValidFolder(ResFolder)) AssetDatabase.CreateFolder("Assets/_Game/Resources", "Weapons");
-            var prefabPath = ResFolder + "/" + c.prefab + ".prefab";
+            var prefabPath = CharacterPaths.ResWeapons(CharacterPaths.Folder(c.model.Split('/')[0])) + "/" + c.prefab + ".prefab";
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
             return c.name + " → " + prefabPath + " tris " + before + "→" + mesh.triangles.Length / 3 + " caixa " + mesh.bounds.min.ToString("F3") + ".." + mesh.bounds.max.ToString("F3") + info;

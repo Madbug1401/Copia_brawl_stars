@@ -30,13 +30,17 @@ namespace FPSLAN
             return c != null ? Mathf.Clamp(c.Upgrade(stat), 0, Cfg.maxUpgradeLevel) : 0;
         }
 
-        public int NextCost(string brawlerId, UpgradeStat stat) => Cfg.UpgradeCost(Level(brawlerId, stat));
+        public int NextCost(string brawlerId, UpgradeStat stat)
+        {
+            int level = Level(brawlerId, stat);
+            return level >= Cfg.MaxUsefulUpgradeLevel(stat) ? -1 : Cfg.UpgradeCost(level);
+        }
 
         public UpgradeResult CanUpgrade(string brawlerId, UpgradeStat stat)
         {
             if (string.IsNullOrEmpty(brawlerId)) return UpgradeResult.UnknownCharacter;
             int current = Level(brawlerId, stat);
-            if (current >= Cfg.maxUpgradeLevel) return UpgradeResult.MaxLevel;
+            if (current >= Cfg.MaxUsefulUpgradeLevel(stat)) return UpgradeResult.MaxLevel;
             if (m_Ctx.Progression.CharacterLevel(brawlerId) < Cfg.CharacterLevelRequired(current + 1)) return UpgradeResult.CharacterLevelTooLow;
             if (m_Ctx.Inventory.Coins < Cfg.UpgradeCost(current)) return UpgradeResult.NotEnoughCoins;
             return UpgradeResult.Ok;
