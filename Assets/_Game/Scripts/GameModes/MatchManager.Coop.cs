@@ -329,7 +329,8 @@ namespace FPSLAN
         [Rpc(SendTo.Everyone)]
         void CoopAnnounceRpc(FixedString64Bytes text, bool good)
         {
-            GameUI.Toast(text.ToString(), good ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.75f, 0.3f));
+            GameUI.Notify(text.ToString(), good ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.75f, 0.3f),
+                good ? HudNoticePriority.Normal : HudNoticePriority.High, good ? HudNoticeIcon.Round : HudNoticeIcon.Warning);
         }
     }
 }

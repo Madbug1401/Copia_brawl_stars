@@ -213,7 +213,8 @@ namespace FPSLAN
                 if (minigun) Sfx.Play2D(Sound.MinigunSpin, 0.8f);
                 if (signature != Sound.Count) Sfx.Play2D(signature, 0.9f);
                 else if (!minigun) Sfx.Play2D(Sound.SuperReady, 0.8f);
-                if (!string.IsNullOrEmpty(mode.label)) GameUI.Toast(mode.label.ToUpperInvariant() + "!", Color.Lerp(b.vfx.superColor, Color.white, 0.3f));
+                if (!string.IsNullOrEmpty(mode.label))
+                    GameUI.Notify(mode.label.ToUpperInvariant() + "!", Color.Lerp(b.vfx.superColor, Color.white, 0.3f), HudNoticePriority.Normal, HudNoticeIcon.Super, "super");
             }
             ActivateModeRpc();
         }
@@ -222,7 +223,7 @@ namespace FPSLAN
         {
             EndLocalMode();
             CancelModeRpc();
-            if (m_Player.IsLocalHuman) GameUI.Toast("ESPECIAL GUARDADO", new Color(0.8f, 0.9f, 1f));
+            if (m_Player.IsLocalHuman) GameUI.Notify("ESPECIAL GUARDADO", new Color(0.8f, 0.9f, 1f), HudNoticePriority.Low, HudNoticeIcon.Super, "super");
         }
 
         void EndLocalMode()
@@ -490,7 +491,7 @@ namespace FPSLAN
             if ((TrapEvent)evt == TrapEvent.Sprung)
             {
                 var victim = PlayerNetwork.Find(victimId);
-                if (victim != null && victim.IsLocalHuman) GameUI.Toast("ROOTED!", new Color(0.55f, 1f, 0.45f));
+                if (victim != null && victim.IsLocalHuman) GameUI.Notify("ROOTED!", new Color(0.55f, 1f, 0.45f), HudNoticePriority.High, HudNoticeIcon.Warning, "rooted");
             }
         }
 
@@ -540,7 +541,7 @@ namespace FPSLAN
             Sfx.Play2D(Sound.SuperReady, 0.8f);
             var b = Brawler;
             string label = b != null && b.super.IsMode && !string.IsNullOrEmpty(b.super.mode.label) ? b.super.mode.label.ToUpperInvariant() + " PRONTO!" : "SUPER PRONTO!";
-            GameUI.Toast(label, new Color(1f, 0.8f, 0.2f));
+            GameUI.Notify(label, GameUI.NoticeSuper, HudNoticePriority.Normal, HudNoticeIcon.Super, "super");
         }
 
         /// <summary>Servidor: feedback de uma habilidade de pet (ex.: escudo do Porco) para toda a gente.</summary>
@@ -554,7 +555,7 @@ namespace FPSLAN
         {
             m_Player.Visuals?.OnPetAbility((PetAbilityType)ability);
             if (m_Player.IsLocalHuman && (PetAbilityType)ability == PetAbilityType.Protection)
-                GameUI.Toast("ESCUDO DE LAMA!", new Color(1f, 0.7f, 0.8f));
+                GameUI.Notify("ESCUDO DE LAMA!", new Color(1f, 0.7f, 0.8f), HudNoticePriority.Normal, HudNoticeIcon.Shield, "petshield");
         }
 
         public void ServerRefill()

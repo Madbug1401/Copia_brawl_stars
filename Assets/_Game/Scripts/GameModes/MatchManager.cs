@@ -606,7 +606,8 @@ namespace FPSLAN
         [Rpc(SendTo.Everyone)]
         void FirstBloodRpc(FixedString64Bytes killer)
         {
-            GameUI.Toast("FIRST ELIMINATION · " + killer.ToString().ToUpperInvariant(), new Color(1f, 0.45f, 0.3f));
+            GameUI.Notify("FIRST ELIMINATION · " + killer.ToString().ToUpperInvariant(), new Color(1f, 0.45f, 0.3f),
+                HudNoticePriority.High, HudNoticeIcon.Elimination, "firstblood");
         }
     }
 }

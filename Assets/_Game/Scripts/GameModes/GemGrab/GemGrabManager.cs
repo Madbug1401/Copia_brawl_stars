@@ -504,6 +504,10 @@ namespace FPSLAN
         void CollectedRpc(Vector3 position, ulong playerId, int team)
         {
             if (m_Visuals != null) m_Visuals.PlayCollect(position, playerId, team);
+            // Gemas apanhadas seguidas juntam-se numa só notificação («+3 GEMAS»)
+            var me = PlayerNetwork.Local;
+            if (me != null && me.Id == playerId)
+                GameUI.NotifyCount("gemgrab.pickup", "+{0} GEMA", "+{0} GEMAS", 1, GameUI.NoticeGem, HudNoticePriority.Low, HudNoticeIcon.Gem);
         }
     }
 }

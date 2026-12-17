@@ -90,7 +90,9 @@ namespace FPSLAN
                 {
                     m_Discovered = i;
                     m_DiscoveredAt = Time.time;
-                    GameUI.Toast(stop.name + " · " + stop.fact, GemColor);
+                    // Curta: o facto completo aparece no painel do passaporte por baixo
+                    GameUI.Notify("GEMA " + MatchManager.DiscoveryCount(mask) + "/5 · " + stop.name.ToUpperInvariant(), GemColor,
+                        HudNoticePriority.High, HudNoticeIcon.Gem, "lostgem.found");
                 }
                 if (!collected)
                 {
