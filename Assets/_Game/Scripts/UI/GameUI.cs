@@ -968,7 +968,7 @@ namespace FPSLAN
                 if (p.Health.IsSlowed) Fill(new Rect(x + 3, y + bh - 3 * k, bw - 6, 2 * k), new Color(0.75f, 0.5f, 1f));
                 Outlined(new Rect(x, y - 1, bw, bh + 2), p.Health.Health.Value.ToString(), m_TinyCenter, Color.white, 1f);
 
-                var label = (MatchManager.IsTeamMode(MatchManager.Instance.Mode.Value) ? (mate ? "ALLY · " : "ENEMY · ") : "") + p.DisplayName;
+                var label = (MatchManager.Instance != null && MatchManager.IsTeamMode(MatchManager.Instance.Mode.Value) ? (mate ? "ALLY · " : "ENEMY · ") : "") + p.DisplayName;
                 if (GemGrabManager.IsActive && GemGrabManager.Instance != null)
                 {
                     int carried = GemGrabManager.Instance.CarriedBy(p.Id);
