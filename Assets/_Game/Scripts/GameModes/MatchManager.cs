@@ -226,6 +226,7 @@ namespace FPSLAN
             IsRoundIntermission.Value = false;
             m_RewardsSent = false;
             m_EliminationOrder.Clear();
+            ServerClearCombat();   // minas, armadilhas, zonas e projéteis da partida anterior (todos os modos)
             DestructibleCover.ServerRestoreAll();
             MatchStatsTracker.ServerBeginMatch(NetworkManager.ServerTime.Time);
 
@@ -273,6 +274,7 @@ namespace FPSLAN
             Phase.Value = MatchPhase.Playing;
             IsRoundIntermission.Value = false;
             PhaseEndTime.Value = NetworkManager.ServerTime.Time + knockoutRoundSeconds;
+            ServerClearCombat();   // nada da ronda anterior passa para esta
             DestructibleCover.ServerRestoreAll();
 
             foreach (var p in PlayerNetwork.All)
@@ -583,6 +585,17 @@ namespace FPSLAN
                 ServerEndMatch(killer);
             }
         }
+
+        /// <summary>Servidor: limpa minas, armadilhas, zonas e projéteis em todas as máquinas (host incluído).</summary>
+        void ServerClearCombat()
+        {
+            if (!IsServer) return;
+            CombatSystem.Instance?.ClearAll();
+            if (IsSpawned) ClearCombatRpc();
+        }
+
+        [Rpc(SendTo.NotServer)]
+        void ClearCombatRpc() => CombatSystem.Instance?.ClearAll();
 
         [Rpc(SendTo.Everyone)]
         void KillFeedRpc(FixedString64Bytes killer, FixedString64Bytes victim)
