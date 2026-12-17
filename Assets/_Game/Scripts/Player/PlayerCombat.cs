@@ -91,14 +91,15 @@ namespace FPSLAN
         {
             if (IsOwner)
             {
-                m_Ammo = Brawler.primary.maxCharges;
+                // Trocar de personagem não recarrega: só limita ao máximo do novo
+                m_Ammo = Mathf.Min(m_Ammo, Brawler.primary.maxCharges);
                 m_Cooldown = 0f;
                 m_MeleeCooldown = 0f;
                 EndLocalMode();
             }
             if (IsServer)
             {
-                m_ServerAmmo = Brawler.primary.maxCharges;
+                m_ServerAmmo = Mathf.Min(m_ServerAmmo, Brawler.primary.maxCharges);
                 ServerEndMode();
             }
         }

@@ -85,11 +85,20 @@ namespace FPSLAN
         {
             if (IsServer && !Dead.Value)
             {
+                // Trocar de personagem não pode servir para curar nem recarregar: mantém a fração de vida,
+                // a munição é limitada em PlayerCombat.OnBrawlerChanged e a carga do super fica como estava.
+                int oldMax = Mathf.Max(1, MaxHealth);
+                float fraction = Mathf.Clamp01(Health.Value / (float)oldMax);
                 m_Player.ServerRefreshEffectiveStats();
-                Health.Value = MaxHealth;
-                m_Player.Combat.ServerRefill();
-                m_Player.Combat.ServerResetSuper();
+                Health.Value = HeroSwapHealth(fraction, MaxHealth);
             }
+        }
+
+        /// <summary>Vida depois de trocar de personagem: mesma fração do máximo, nunca 0 (não mata) nem acima do máximo.</summary>
+        public static int HeroSwapHealth(float fraction, int newMax)
+        {
+            newMax = Mathf.Max(1, newMax);
+            return Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(fraction) * newMax), 1, newMax);
         }
 
         void OnDeadChanged(bool previous, bool current)
