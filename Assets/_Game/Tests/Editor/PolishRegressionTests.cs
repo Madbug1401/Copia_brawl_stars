@@ -41,6 +41,21 @@ namespace FPSLAN.Tests
             Assert.IsTrue(GameUI.ShowsEnemyBar(13f, 16.5f), "novo dano renova os 4 s");
         }
 
+        // ------------------------------------------------------------------ Deathmatch em equipa (até 5 contra 5)
+
+        [Test]
+        public void TeamDeathmatch_UpToFiveVersusFiveWithTenPlayers()
+        {
+            Assert.AreEqual(10, BotManager.MaxTotalPlayers, "5 contra 5 cabe no servidor");
+            Assert.AreEqual(10, ConnectionManager.MaxPlayers, "até 10 pessoas na LAN/online");
+            Assert.AreEqual(2, MatchManager.ClampTeamSize(1));
+            Assert.AreEqual(5, MatchManager.ClampTeamSize(9));
+            Assert.AreEqual(3, MatchManager.TeamFillBots(2), "2v2: o anfitrião + 3 bots");
+            Assert.AreEqual(9, MatchManager.TeamFillBots(5), "5v5: o anfitrião + 9 bots (quem entra substitui um bot)");
+            Assert.AreEqual(10, MatchManager.TeamKillLimit(2));
+            Assert.AreEqual(25, MatchManager.TeamKillLimit(5));
+        }
+
         // ------------------------------------------------------------------ notificações do HUD
 
         static readonly UnityEngine.Color C = UnityEngine.Color.white;

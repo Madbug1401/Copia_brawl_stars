@@ -32,6 +32,13 @@ namespace FPSLAN
         public static GameMode MenuSelectedMode { get; set; } = GameMode.Deathmatch;
         /// <summary>Partida competitiva (melhorias normalizadas) escolhida no menu pelo host.</summary>
         public static bool MenuSelectedCompetitive { get; set; }
+        /// <summary>Deathmatch em equipa: jogadores por equipa escolhidos no menu (2 a 5).</summary>
+        public static int MenuTeamSize { get; set; } = 3;
+        public static int ClampTeamSize(int size) => Mathf.Clamp(size, 2, 5);
+        /// <summary>Bots para encher as duas equipas com o anfitrião (cada humano que entra substitui um bot).</summary>
+        public static int TeamFillBots(int teamSize) => ClampTeamSize(teamSize) * 2 - 1;
+        /// <summary>Eliminações que uma equipa precisa para ganhar: 5 por jogador da equipa (2v2 = 10, 5v5 = 25).</summary>
+        public static int TeamKillLimit(int teamSize) => ClampTeamSize(teamSize) * 5;
 
         public int killLimit = 15;
         public float matchMinutes = 8f;
@@ -217,6 +224,7 @@ namespace FPSLAN
             Mode.Value = overrideMenuMode ? sceneMode : MenuSelectedMode;
 
             Competitive.Value = MenuSelectedCompetitive;
+            if (Mode.Value == GameMode.Wipeout) wipeoutTeamKillLimit = TeamKillLimit(MenuTeamSize);
             MatchId.Value = new FixedString64Bytes(System.Guid.NewGuid().ToString("N"));
             Phase.Value = MatchPhase.Playing;
             WinnerName.Value = default;

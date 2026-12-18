@@ -64,6 +64,42 @@ namespace FPSLAN
         const int ModeListCount = 3;
         /// <summary>Índice do modo História em <see cref="s_Modes"/> (botão à parte, com trailer).</summary>
         const int StoryModeIndex = 3;
+        const int DeathmatchModeIndex = 1;
+        /// <summary>Deathmatch em equipa (GameMode.Wipeout) em vez de cada um por si.</summary>
+        static bool MenuTeamDeathmatch => MatchManager.MenuSelectedMode == GameMode.Wipeout;
+
+        /// <summary>SOLO / EQUIPAS e o tamanho das equipas (2v2 a 5v5). As equipas enchem-se com bots.</summary>
+        void DrawDeathmatchOptions(Rect r, float slide)
+        {
+            r.x -= slide;
+            bool team = MenuTeamDeathmatch;
+            float w = 96 * K, gap = 6 * K;
+            if (MenuButton(new Rect(r.x, r.y, w, r.height), "SOLO", 2960, MBtn.Normal, !team, m_MT14) == MClick.Clicked && team)
+                SetTeamDeathmatch(false);
+            if (MenuButton(new Rect(r.x + w + gap, r.y, w, r.height), "TEAMS", 2961, MBtn.Normal, team, m_MT14) == MClick.Clicked && !team)
+                SetTeamDeathmatch(true);
+            if (!team) return;
+            float sx = r.x + 2 * (w + gap), sw = r.xMax - sx;
+            int size = MatchManager.MenuTeamSize;
+            if (MenuButton(new Rect(sx, r.y, 30 * K, r.height), "‹", 2962, MBtn.Normal, false, m_MT17) == MClick.Clicked) SetTeamSize(size - 1);
+            MText(new Rect(sx + 30 * K, r.y, sw - 60 * K, r.height), size + "v" + size, m_MT17, MCyan);
+            if (MenuButton(new Rect(r.xMax - 30 * K, r.y, 30 * K, r.height), "›", 2963, MBtn.Normal, false, m_MT17) == MClick.Clicked) SetTeamSize(size + 1);
+        }
+
+        void SetTeamDeathmatch(bool team)
+        {
+            var gm = team ? GameMode.Wipeout : GameMode.Deathmatch;
+            MatchManager.MenuSelectedMode = gm;
+            Prefs.SetInt("fpslan.mode", (int)gm);
+            if (team) m_MenuBots = MatchManager.TeamFillBots(MatchManager.MenuTeamSize);
+        }
+
+        void SetTeamSize(int size)
+        {
+            MatchManager.MenuTeamSize = MatchManager.ClampTeamSize(size);
+            Prefs.SetInt("fpslan.teamsize", MatchManager.MenuTeamSize);
+            m_MenuBots = MatchManager.TeamFillBots(MatchManager.MenuTeamSize);
+        }
 
         struct MenuMap
         {
@@ -219,7 +255,8 @@ namespace FPSLAN
             if (m_MInit) return;
             m_MInit = true;
             for (int i = 0; i < s_Modes.Length; i++)
-                if (TryResolveMode(s_Modes[i], out var gm) && gm == MatchManager.MenuSelectedMode) { m_MModeSel = i; break; }
+                if (TryResolveMode(s_Modes[i], out var gm) && (gm == MatchManager.MenuSelectedMode ||
+                    (gm == GameMode.Deathmatch && MatchManager.MenuSelectedMode == GameMode.Wipeout))) { m_MModeSel = i; break; }
             if (m_MModeSel < 0) SelectMode(FirstPlayableMode(), false);
             m_MMapSel = 0;
             for (int i = 0; i < s_Maps.Length; i++) if (s_Maps[i].key == SelectedMapKey && s_Maps[i].playable) m_MMapSel = i;
@@ -526,7 +563,8 @@ namespace FPSLAN
                     if (res == MClick.Clicked) SelectMode(i, true);
                 }
                 var mode = s_Modes[Mathf.Clamp(m_MModeSel, 0, s_Modes.Length - 1)];
-                MText(VL(83, 150 + ModeListCount * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
+                if (m_MModeSel == DeathmatchModeIndex) DrawDeathmatchOptions(VL(83, 150 + ModeListCount * modeStep - 4, 324, 36), slide);
+                else MText(VL(83, 150 + ModeListCount * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
             }
             else
             {
@@ -696,6 +734,7 @@ namespace FPSLAN
         {
             if (TryResolveMode(s_Modes[i], out var gm))
             {
+                if (gm == GameMode.Deathmatch && MenuTeamDeathmatch) gm = GameMode.Wipeout;
                 m_MModeSel = i;
                 MatchManager.MenuSelectedMode = gm;
                 Prefs.SetInt("fpslan.mode", (int)gm);
@@ -1174,9 +1213,9 @@ namespace FPSLAN
             if (e.keyCode == KeyCode.RightArrow || e.keyCode == KeyCode.D) { SelectMenuCharacter((c + 1) % characterCount); e.Use(); }
             else if (e.keyCode == KeyCode.LeftArrow || e.keyCode == KeyCode.A) { SelectMenuCharacter((c + characterCount - 1) % characterCount); e.Use(); }
             else if (modes && (e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.S))
-            { SelectMode((Mathf.Max(0, m_MModeSel) + 1) % s_Modes.Length, true); e.Use(); }
+            { SelectMode((Mathf.Clamp(m_MModeSel, 0, ModeListCount - 1) + 1) % ModeListCount, true); e.Use(); }
             else if (modes && (e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.W))
-            { SelectMode((Mathf.Max(0, m_MModeSel) + s_Modes.Length - 1) % s_Modes.Length, true); e.Use(); }
+            { SelectMode((Mathf.Clamp(m_MModeSel, 0, ModeListCount - 1) + ModeListCount - 1) % ModeListCount, true); e.Use(); }
             else if (!IsJoinCtx(m_MSetupCtx) && (e.keyCode == KeyCode.E || e.keyCode == KeyCode.Q))
             {
                 int n = s_Maps.Length, next = (m_MMapSel + (e.keyCode == KeyCode.E ? 1 : n - 1)) % n;

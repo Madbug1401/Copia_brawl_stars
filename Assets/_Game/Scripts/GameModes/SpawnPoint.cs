@@ -95,7 +95,15 @@ namespace FPSLAN
             int pickFrom = Mathf.Min(3, s_Scored.Count);
             var chosen = s_Scored[Random.Range(0, pickFrom)].Value;
 
-            position = MatchManager.IsCoopActive && MatchManager.IsCoopTeam(forPlayer) ? ClearCoopPosition(chosen.transform.position, forPlayer) : chosen.transform.position;
+            // Ponto ocupado (ex.: 10 jogadores a nascer juntos no início): procura um lugar livre à volta.
+            bool coopMate = MatchManager.IsCoopActive && MatchManager.IsCoopTeam(forPlayer);
+            if (coopMate || !ClearForPlayer(chosen.transform.position, forPlayer))
+                position = ClearCoopPosition(chosen.transform.position, forPlayer);
+            else
+            {
+                position = chosen.transform.position;
+                if (forPlayer != null) { s_Reserved[forPlayer.Id] = position; s_ReservedAt[forPlayer.Id] = Time.unscaledTime; }
+            }
             yaw = chosen.transform.eulerAngles.y;
         }
 

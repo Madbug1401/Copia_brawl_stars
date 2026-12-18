@@ -7,7 +7,7 @@ namespace FPSLAN
     /// <summary>Adiciona/remove bots (só no host). Os bots usam o mesmo prefab Player que os humanos.</summary>
     public static class BotManager
     {
-        public const int MaxTotalPlayers = 8;
+        public const int MaxTotalPlayers = 10;   // Deathmatch em equipa até 5 contra 5
 
         public static BotDifficulty Difficulty = BotDifficulty.Normal;
 

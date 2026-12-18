@@ -93,6 +93,7 @@ namespace FPSLAN
             m_MenuBots = Prefs.GetInt("fpslan.bots", 0);
             MatchManager.MenuSelectedMode = (GameMode)Mathf.Clamp(Prefs.GetInt("fpslan.mode", 0), 0, System.Enum.GetValues(typeof(GameMode)).Length - 1);
             BotManager.Difficulty = (BotDifficulty)Prefs.GetInt("fpslan.botdiff", (int)BotDifficulty.Normal);
+            MatchManager.MenuTeamSize = MatchManager.ClampTeamSize(Prefs.GetInt("fpslan.teamsize", 3));
             m_LocalIps = ConnectionManager.GetLocalIPv4();
             m_Preview = new BrawlerPreview();
             GameSession.ApplyAudioSettings();
@@ -910,7 +911,7 @@ namespace FPSLAN
         {
             switch (mode)
             {
-                case GameMode.Wipeout: return "WIPEOUT · Team eliminations";
+                case GameMode.Wipeout: return "DEATHMATCH · Teams";
                 case GameMode.Knockout: return "KNOCKOUT · Best of three";
                 case GameMode.Showdown: return "BATTLE ROYALE · Last character standing";
                 case GameMode.ItTakesTwo: return "IT TAKES TWO · Two-player co-op";

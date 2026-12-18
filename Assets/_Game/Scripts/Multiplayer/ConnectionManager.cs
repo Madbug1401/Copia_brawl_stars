@@ -21,7 +21,7 @@ namespace FPSLAN
     public class ConnectionManager : MonoBehaviour
     {
         public const ushort DefaultPort = 7777;
-        public const int MaxPlayers = 4;
+        public const int MaxPlayers = 10;   // Deathmatch em equipa até 5 contra 5
         const float ConnectTimeout = 12f;
 
         public static ConnectionManager Instance { get; private set; }
