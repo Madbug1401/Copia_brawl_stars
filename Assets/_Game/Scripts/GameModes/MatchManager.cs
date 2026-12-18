@@ -17,7 +17,8 @@ namespace FPSLAN
         Knockout,
         Showdown,
         ItTakesTwo,   // cooperativo a dois contra ondas de bots (MatchManager.Coop.cs)
-        GemGrab   // Pique-Gemas: equipas recolhem gemas do gerador (ver GemGrabManager)
+        GemGrab,   // Pique-Gemas: equipas recolhem gemas do gerador (ver GemGrabManager)
+        LostGem   // Gema Perdida: uma gema escondida no mapa; ganha quem a encontrar primeiro (MatchManager.LostGem.cs)
     }
 
     /// <summary>
@@ -67,7 +68,7 @@ namespace FPSLAN
 
         public static bool IsMatchOver => Instance != null && Instance.IsSpawned && Instance.Phase.Value == MatchPhase.Ended;
         public static bool IsCombatActive => Instance == null || !Instance.IsSpawned ||
-            (Instance.Phase.Value == MatchPhase.Playing && !Instance.IsRoundIntermission.Value);
+            (Instance.Phase.Value == MatchPhase.Playing && !Instance.IsRoundIntermission.Value && !Instance.LostGemPeaceful);
 
         public static bool IsTeamMode(GameMode mode) =>
             mode == GameMode.Wipeout || mode == GameMode.Knockout || mode == GameMode.GemGrab || mode == GameMode.ItTakesTwo;
@@ -141,6 +142,9 @@ namespace FPSLAN
             if (IsTeamMode(Mode.Value))
                 ServerAssignMissingTeams();
 
+            // Gema Perdida: pistas por tempo e deteção de quem chega à gema (pode terminar a partida)
+            if (Mode.Value == GameMode.LostGem && Phase.Value == MatchPhase.Playing && ServerLostGemUpdate()) return;
+
             if (Phase.Value == MatchPhase.Playing && Time.time >= m_NextActivitySample)
             {
                 m_NextActivitySample = Time.time + 1f;
@@ -153,6 +157,12 @@ namespace FPSLAN
             if (Phase.Value == MatchPhase.Ended)
             {
                 ServerStartMatch();
+                return;
+            }
+
+            if (Mode.Value == GameMode.LostGem)
+            {
+                ServerLostGemTimeout();   // ninguém encontrou a gema a tempo
                 return;
             }
 
@@ -250,9 +260,11 @@ namespace FPSLAN
                 ServerStartKnockoutRound();
             else
             {
-                PhaseEndTime.Value = NetworkManager.ServerTime.Time + matchMinutes * 60f;
+                float minutes = Mode.Value == GameMode.LostGem ? MenuLostGemMinutes : matchMinutes;
+                PhaseEndTime.Value = NetworkManager.ServerTime.Time + minutes * 60f;
                 foreach (var p in PlayerNetwork.All)
                     if (p != null && p.IsSpawned) p.Health.ServerRespawn();
+                if (Mode.Value == GameMode.LostGem) ServerLostGemStart(minutes * 60f);
             }
         }
 
@@ -532,6 +544,8 @@ namespace FPSLAN
                 if (GemGrabManager.Instance != null) GemGrabManager.Instance.ServerOnPlayerDied(victim);
                 return; // as mortes não decidem a partida neste modo
             }
+            // Gema Perdida: com o combate ligado, as eliminações só atrasam o adversário
+            if (Mode.Value == GameMode.LostGem) return;
 
             if (Mode.Value == GameMode.Showdown && Phase.Value == MatchPhase.Playing && !IsRoundIntermission.Value)
             {

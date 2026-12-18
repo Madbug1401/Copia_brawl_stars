@@ -10,6 +10,7 @@ namespace FPSLAN
         static readonly Color HudLime = new Color(0.65f, 0.95f, 0.12f);
         GUIStyle m_HudTitle, m_HudNumber, m_HudSmall, m_HudName, m_HudFeed;
         float m_HudStyleScale = -1f;
+        static readonly GUIContent s_HudMeasure = new GUIContent();
         Texture2D m_HudGradient;
         readonly Texture2D[] m_HudIcons = new Texture2D[4];
 
@@ -44,7 +45,8 @@ namespace FPSLAN
             // Nomes como LUPUS MARINUS cabem no retrato sem perder o fim do texto.
             if (!string.IsNullOrEmpty(text) && (style == m_HudName || style == m_HudTitle))
             {
-                float preferredWidth = style.CalcSize(new GUIContent(text)).x;
+                s_HudMeasure.text = text;
+                float preferredWidth = style.CalcSize(s_HudMeasure).x;
                 if (preferredWidth > rect.width)
                     style.fontSize = Mathf.Max(8, Mathf.FloorToInt(oldSize * rect.width / preferredWidth));
             }
@@ -162,6 +164,7 @@ namespace FPSLAN
             var top = new Rect(cx - 210 * s, 24 * s, 420 * s, match.IsCoop ? 104 * s : 88 * s);
             HudPlate(top, new Color(0.13f, 0.27f, 0.4f, 0.68f), HudCyan, 4 * s);
             string mode = match.IsCoop ? "IT TAKES TWO" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
+                match.Mode.Value == GameMode.LostGem ? "LOST GEM" :
                 match.Mode.Value == GameMode.Wipeout ? "WIPEOUT" : match.Mode.Value == GameMode.Knockout ?
                 "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ? "SHOWDOWN" : "DEATHMATCH";
             float remaining = Mathf.Max(0, match.TimeRemaining);
@@ -180,7 +183,7 @@ namespace FPSLAN
                 return;
             }
 
-            if (match.Mode.Value == GameMode.GemGrab) return;
+            if (match.Mode.Value == GameMode.GemGrab || match.Mode.Value == GameMode.LostGem) return;   // o HUD do modo ocupa este espaço
             PlayerNetwork leader = null;
             foreach (var p in PlayerNetwork.All)
                 if (p != null && p.IsSpawned && (leader == null || p.Kills.Value > leader.Kills.Value)) leader = p;

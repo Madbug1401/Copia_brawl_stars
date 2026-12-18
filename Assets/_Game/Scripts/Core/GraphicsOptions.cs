@@ -22,9 +22,40 @@ namespace FPSLAN
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void ApplyOnStartup()
         {
-            if (PlayerPrefs.HasKey(KeyQuality))
-                QualitySettings.SetQualityLevel(ClampQuality(PlayerPrefs.GetInt(KeyQuality)), true);
+            if (Prefs.HasKey(KeyQuality))
+                QualitySettings.SetQualityLevel(ClampQuality(Prefs.GetInt(KeyQuality)), true);
+            else if (!Application.isEditor && !BenchmarkRunner.IsRequested)   // o benchmark não grava preferências
+            {
+                // Primeiro arranque: em vez de Ultra (13 FPS num portátil com gráfica integrada), um nível adequado
+                // ao hardware. Fica guardado como escolha e o jogador muda-o em SETTINGS → GRAPHICS.
+                Quality = RecommendedQuality(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize,
+                    SystemInfo.systemMemorySize, QualitySettings.names);
+            }
             ApplyDisplay();
+        }
+
+        /// <summary>
+        /// Nível inicial pelo hardware. Gráficas integradas (Intel HD/UHD/Iris, AMD "Radeon Graphics"/Vega das APUs)
+        /// ficam em Low ou Medium; dedicadas em Medium, High ou Very High consoante a memória gráfica. Com pouca RAM
+        /// nunca passa de Medium. Medido num i7-4600U + Intel HD 4400, 1280×720: Ultra 13 FPS, High 23, Low 35.
+        /// </summary>
+        public static int RecommendedQuality(string gpuName, int vramMb, int ramMb, string[] levels)
+        {
+            string gpu = (gpuName ?? "").ToLowerInvariant();
+            // Intel Arc e Radeon RX (incluindo RX Vega 56/64) são placas dedicadas
+            bool dedicatedName = gpu.Contains(" arc") || gpu.Contains(" rx");
+            bool integrated = !dedicatedName && (gpu.Contains("intel") || gpu.Contains("vega") ||
+                              (gpu.Contains("radeon") && gpu.Contains("graphics"))) ||
+                              vramMb > 0 && vramMb < 1024;
+            string level;
+            if (integrated) level = vramMb >= 2048 && ramMb >= 12000 ? "Medium" : "Low";
+            else if (vramMb >= 6144) level = "Very High";
+            else if (vramMb >= 3072) level = "High";
+            else level = "Medium";
+            if (ramMb > 0 && ramMb < 6000 && (level == "High" || level == "Very High")) level = "Medium";
+            int index = levels != null ? System.Array.IndexOf(levels, level) : -1;
+            // Nomes diferentes (níveis renomeados): cai para o meio da lista em vez do máximo.
+            return index >= 0 ? index : Mathf.Max(0, (levels != null ? levels.Length : 1) / 2 - 1);
         }
 
         // ------------------------------------------------------------------ qualidade
@@ -38,8 +69,8 @@ namespace FPSLAN
             {
                 value = ClampQuality(value);
                 QualitySettings.SetQualityLevel(value, true);
-                PlayerPrefs.SetInt(KeyQuality, value);
-                PlayerPrefs.Save();
+                Prefs.SetInt(KeyQuality, value);
+                Prefs.Save();
             }
         }
 
@@ -47,7 +78,7 @@ namespace FPSLAN
 
         // ------------------------------------------------------------------ resolução e modo de ecrã
 
-        public static bool Windowed => PlayerPrefs.GetInt(KeyWindowed, 0) == 1;
+        public static bool Windowed => Prefs.GetInt(KeyWindowed, 0) == 1;
 
         /// <summary>Resolução do monitor (a que o jogo usa por defeito).</summary>
         public static Vector2Int Native
@@ -61,10 +92,10 @@ namespace FPSLAN
             }
         }
 
-        public static bool HasSavedResolution => PlayerPrefs.HasKey(KeyWidth) && PlayerPrefs.HasKey(KeyHeight);
+        public static bool HasSavedResolution => Prefs.HasKey(KeyWidth) && Prefs.HasKey(KeyHeight);
 
         public static Vector2Int SavedResolution => HasSavedResolution
-            ? new Vector2Int(PlayerPrefs.GetInt(KeyWidth), PlayerPrefs.GetInt(KeyHeight))
+            ? new Vector2Int(Prefs.GetInt(KeyWidth), Prefs.GetInt(KeyHeight))
             : Native;
 
         /// <summary>Resoluções disponíveis (sem repetir taxas de atualização), da menor para a maior.</summary>
@@ -90,10 +121,10 @@ namespace FPSLAN
 
         public static void SetDisplay(Vector2Int resolution, bool windowed)
         {
-            PlayerPrefs.SetInt(KeyWidth, Mathf.Max(MinWidth, resolution.x));
-            PlayerPrefs.SetInt(KeyHeight, Mathf.Max(MinHeight, resolution.y));
-            PlayerPrefs.SetInt(KeyWindowed, windowed ? 1 : 0);
-            PlayerPrefs.Save();
+            Prefs.SetInt(KeyWidth, Mathf.Max(MinWidth, resolution.x));
+            Prefs.SetInt(KeyHeight, Mathf.Max(MinHeight, resolution.y));
+            Prefs.SetInt(KeyWindowed, windowed ? 1 : 0);
+            Prefs.Save();
             ApplyDisplay();
         }
 
@@ -115,14 +146,14 @@ namespace FPSLAN
         /// <summary>Mostrar o ping (ou HOST) no canto do HUD durante o jogo. Ligado por defeito.</summary>
         public static bool ShowPing
         {
-            get => PlayerPrefs.GetInt(KeyShowPing, 1) == 1;
-            set { PlayerPrefs.SetInt(KeyShowPing, value ? 1 : 0); PlayerPrefs.Save(); }
+            get => Prefs.GetInt(KeyShowPing, 1) == 1;
+            set { Prefs.SetInt(KeyShowPing, value ? 1 : 0); Prefs.Save(); }
         }
 
         public static bool ShowFps
         {
-            get => PlayerPrefs.GetInt(KeyShowFps, 0) == 1;
-            set { PlayerPrefs.SetInt(KeyShowFps, value ? 1 : 0); PlayerPrefs.Save(); }
+            get => Prefs.GetInt(KeyShowFps, 0) == 1;
+            set { Prefs.SetInt(KeyShowFps, value ? 1 : 0); Prefs.Save(); }
         }
 
         static float s_Fps = 60f;

@@ -92,14 +92,14 @@ namespace FPSLAN
             m_Name = GameSession.LocalName;
             m_Ip = GameSession.LastIp;
             m_Hero = BrawlerRegistry.Sanitize(GameSession.LocalHeroId);
-            m_MenuBots = PlayerPrefs.GetInt("fpslan.bots", 0);
-            MatchManager.MenuSelectedMode = (GameMode)Mathf.Clamp(PlayerPrefs.GetInt("fpslan.mode", 0), 0, System.Enum.GetValues(typeof(GameMode)).Length - 1);
-            BotManager.Difficulty = (BotDifficulty)PlayerPrefs.GetInt("fpslan.botdiff", (int)BotDifficulty.Normal);
+            m_MenuBots = Prefs.GetInt("fpslan.bots", 0);
+            MatchManager.MenuSelectedMode = (GameMode)Mathf.Clamp(Prefs.GetInt("fpslan.mode", 0), 0, System.Enum.GetValues(typeof(GameMode)).Length - 1);
+            BotManager.Difficulty = (BotDifficulty)Prefs.GetInt("fpslan.botdiff", (int)BotDifficulty.Normal);
             m_LocalIps = ConnectionManager.GetLocalIPv4();
             m_Preview = new BrawlerPreview();
             GameSession.ApplyAudioSettings();
             GraphicsOptions.ApplyDisplay();   // resolução e ecrã inteiro/janela escolhidos em SETTINGS → GRAPHICS
-            MatchManager.MenuSelectedCompetitive = PlayerPrefs.GetInt("fpslan.competitive", 0) == 1;
+            MatchManager.MenuSelectedCompetitive = Prefs.GetInt("fpslan.competitive", 0) == 1;
             // Ecrãs de progressão (perfil, personagens, skins, pets, missões, recompensas)
             if (GetComponent<ProgressionUI>() == null) gameObject.AddComponent<ProgressionUI>();
             // armas, mãos e projéteis da 1.ª pessoa carregados no menu (não no 1.º spawn)
@@ -224,10 +224,56 @@ namespace FPSLAN
 
         // ================================================================== update
 
+        // ---------------- sons de partida (pacote P1): fim de jogo, últimos 10 s e batimento com vida baixa
+        MatchPhase m_AudioLastPhase;
+        bool m_AudioPhaseKnown;
+        int m_AudioLastSecond = -1;
+        float m_AudioNextBeat;
+
+        void UpdateMatchAudio()
+        {
+            var match = MatchManager.Instance;
+            if (!m_InGame || match == null || !match.IsSpawned)
+            {
+                m_AudioPhaseKnown = false;
+                m_AudioLastSecond = -1;
+                return;
+            }
+
+            var phase = match.Phase.Value;
+            if (m_AudioPhaseKnown && m_AudioLastPhase == MatchPhase.Playing && phase == MatchPhase.Ended)
+                Sfx.Play2D(Sound.MatchEnd, 0.9f);
+            m_AudioLastPhase = phase;
+            m_AudioPhaseKnown = true;
+
+            // Tick por segundo nos últimos 10 s (o cooperativo não tem relógio de partida)
+            int second = phase == MatchPhase.Playing && !match.IsCoop ? Mathf.CeilToInt(match.TimeRemaining) : -1;
+            if (second >= 1 && second <= 10 && m_AudioLastSecond > second)
+                Sfx.Play2D(Sound.FinalTick, second <= 3 ? 0.95f : 0.7f);
+            m_AudioLastSecond = second;
+
+            // Batimento cardíaco abaixo de 30% de vida: mais rápido e mais forte quanto menos vida
+            var me = PlayerNetwork.Local;
+            var health = me != null ? me.Health : null;
+            if (phase == MatchPhase.Playing && health != null && !health.IsDead && health.MaxHealth > 0)
+            {
+                float frac = health.Health.Value / (float)health.MaxHealth;
+                if (frac <= 0.3f && Time.time >= m_AudioNextBeat)
+                {
+                    float k = Mathf.Clamp01(frac / 0.3f);
+                    Sfx.Play2D(Sound.LowHealthBeat, Mathf.Lerp(0.95f, 0.55f, k));
+                    m_AudioNextBeat = Time.time + Mathf.Lerp(0.62f, 1.05f, k);
+                }
+            }
+        }
+
         void Update()
         {
+            bool wasInGame = m_InGame;
             m_InGame = NM != null && NM.IsListening && PlayerNetwork.Local != null;
+            if (m_InGame && !wasInGame) ReleaseMenuTextures(keepPortraits: true);
             MenuAudio.SetMenuMusic(!m_InGame, m_MScreen == MenuScreen.Setup);   // música do menu fora das partidas
+            UpdateMatchAudio();
 
             if (!m_InGame) m_Paused = false;
             if (InputReader.PausePressed && !m_CapturingBinding)
@@ -243,6 +289,7 @@ namespace FPSLAN
             bool lockCursor = GameplayInputAllowed && Application.isFocused;
             Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockCursor;
+            useGUILayout = NeedsGuiLayout;
 
             // Bots pedidos no menu: adicionados assim que o host está pronto
             if (m_PendingBots > 0 && m_InGame && NM.IsServer)
@@ -470,10 +517,19 @@ namespace FPSLAN
 
         // ================================================================== OnGUI
 
+        /// <summary>
+        /// Só os menus e as definições usam GUILayout. Durante a partida (HUD, pausa, resultados) tudo é GUI.* com
+        /// retângulos, por isso o Unity pode saltar o evento Layout: metade das chamadas a OnGUI por frame.
+        /// </summary>
+        bool NeedsGuiLayout => !m_InGame || m_SettingsOpen;
+
         void OnGUI()
         {
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
+            // Se as definições abriram a meio deste evento (clique na pausa), este evento não teve Layout:
+            // desenhá-las com GUILayout agora daria erro. Ficam para o evento seguinte (imperceptível).
+            bool layoutReady = useGUILayout;
 
             if (!m_InGame)
             {
@@ -497,7 +553,7 @@ namespace FPSLAN
                 DrawScoreboard();
 
             if (m_Paused && !ProgressionUI.IsOpen) DrawPauseMenu();
-            if (m_SettingsOpen) DrawSettingsMenu();
+            if (m_SettingsOpen && layoutReady) DrawSettingsMenu();
             if (m_InGame && !m_Paused && !m_SettingsOpen && IsScopeActive())
                 DrawScopeOverlay();
         }
@@ -578,7 +634,7 @@ namespace FPSLAN
                     GUILayout.Width(150 * s), GUILayout.Height(38 * s)))
             {
                 MatchManager.MenuSelectedCompetitive = !comp;
-                PlayerPrefs.SetInt("fpslan.competitive", comp ? 0 : 1);
+                Prefs.SetInt("fpslan.competitive", comp ? 0 : 1);
             }
             GUILayout.EndHorizontal();
 
@@ -796,7 +852,7 @@ namespace FPSLAN
             if (LayoutButton("Difficulty: " + BotManager.DifficultyLabel(BotManager.Difficulty), new Color(0.55f, 0.5f, 0.95f), GUILayout.Height(36 * s)))
             {
                 BotManager.Difficulty = (BotDifficulty)(((int)BotManager.Difficulty + 1) % 3);
-                PlayerPrefs.SetInt("fpslan.botdiff", (int)BotManager.Difficulty);
+                Prefs.SetInt("fpslan.botdiff", (int)BotManager.Difficulty);
                 BotManager.ApplyDifficulty();
             }
             GUILayout.EndHorizontal();
@@ -831,7 +887,7 @@ namespace FPSLAN
             int count = System.Enum.GetValues(typeof(GameMode)).Length;
             int value = ((int)MatchManager.MenuSelectedMode + delta + count) % count;
             MatchManager.MenuSelectedMode = (GameMode)value;
-            PlayerPrefs.SetInt("fpslan.mode", value);
+            Prefs.SetInt("fpslan.mode", value);
         }
 
         static string GameModeLabel(GameMode mode)
@@ -853,8 +909,8 @@ namespace FPSLAN
             m_Name = GameSession.LocalName;
             GameSession.LocalHeroId = m_Hero;
             GameSession.LastIp = (m_Ip ?? "").Trim();
-            PlayerPrefs.SetInt("fpslan.bots", m_MenuBots);
-            PlayerPrefs.Save();
+            Prefs.SetInt("fpslan.bots", m_MenuBots);
+            Prefs.Save();
         }
 
         // ================================================================== em jogo
@@ -924,6 +980,7 @@ namespace FPSLAN
                 bool teamMode = MatchManager.Instance != null && MatchManager.IsTeamMode(MatchManager.Instance.Mode.Value);
                 if (teamMode) Panel(nameRect, new Color(0.015f, 0.035f, 0.065f, 0.88f));
                 Outlined(nameRect, label, m_OverheadName, teamMode ? (mate ? TeamPresentation.Ally : TeamPresentation.Enemy) : Color.Lerp(p.Brawler.Tint, Color.white, 0.4f), 1.2f);
+                if (p.IsSpeaking) DrawSpeakingDot(new Vector2(nameRect.center.x, nameRect.y - 9 * k), 8 * k);
 
                 if (p.Combat.SuperReady)
                 {
@@ -989,6 +1046,7 @@ namespace FPSLAN
             DrawHudFeed(s);
             DrawHudNetwork(s);
             DrawHudEmotes(me, s);
+            DrawHudVoice(me, s);
             HudLabel(new Rect(22 * s, 16 * s, 360 * s, 22 * s),
                 GameInputSettings.BindingLabel(GameAction.Scoreboard) + " · SCOREBOARD    " +
                 GameInputSettings.BindingLabel(GameAction.Pause) + " · MENU", m_HudSmall, new Color(1, 1, 1, 0.65f));
@@ -1354,6 +1412,7 @@ namespace FPSLAN
         void OpenSettings()
         {
             m_SettingsOpen = true;
+            useGUILayout = true;   // o evento atual já começou sem Layout; as definições aparecem no seguinte
             m_SettingsTab = UseNewMenu && !m_InGame ? SettingsTabProfile : SettingsTabControls;
             m_Name = GameSession.LocalName;
             m_CapturingBinding = false;
@@ -1367,7 +1426,7 @@ namespace FPSLAN
             m_CapturingBinding = false;
             m_SettingsMessage = null;
             SaveProfileName();
-            PlayerPrefs.Save();
+            Prefs.Save();
         }
 
         void ChangeSettingsTab(int tab)
@@ -1401,6 +1460,7 @@ namespace FPSLAN
                 case GameAction.ThermalScope: return "Thermal scope (Lince, while aiming)";
                 case GameAction.LeanLeft: return "Lean left";
                 case GameAction.LeanRight: return "Lean right";
+                case GameAction.PushToTalk: return "Voice chat (hold to talk)";
                 default: return action.ToString();
             }
         }
@@ -1471,7 +1531,7 @@ namespace FPSLAN
                 GameAction.MoveForward, GameAction.MoveBackward, GameAction.MoveLeft, GameAction.MoveRight,
                 GameAction.Fire, GameAction.Melee, GameAction.Super, GameAction.Jump, GameAction.Sprint,
                 GameAction.Scoreboard, GameAction.Pause, GameAction.Aim, GameAction.ThermalScope, GameAction.Interact, GameAction.FeedPet, GameAction.Emote, GameAction.Crouch,
-                GameAction.LeanLeft, GameAction.LeanRight,
+                GameAction.LeanLeft, GameAction.LeanRight, GameAction.PushToTalk,
             };
             foreach (var action in actions)
             {
@@ -1732,6 +1792,51 @@ namespace FPSLAN
             GUILayout.Label("Changes apply immediately and are saved on this device.", m_Tiny);
             if (LayoutButton("RESET VOLUME", new Color(0.4f, 0.46f, 0.6f), GUILayout.Height(38f * s)))
                 GameSession.MasterVolume = 1f;
+
+            GUILayout.Space(18f * s);
+            GUILayout.Label("PROXIMITY VOICE CHAT", m_Small);
+            var vmode = GameSession.VoiceMode;
+            GUILayout.BeginHorizontal();
+            if (LayoutButton("PUSH TO TALK", vmode == VoiceMode.PushToTalk ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), GUILayout.Height(38f * s)))
+                GameSession.VoiceMode = VoiceMode.PushToTalk;
+            if (LayoutButton("AUTOMATIC", vmode == VoiceMode.Automatic ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), GUILayout.Height(38f * s)))
+                GameSession.VoiceMode = VoiceMode.Automatic;
+            if (LayoutButton("OFF", vmode == VoiceMode.Off ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), GUILayout.Height(38f * s)))
+                GameSession.VoiceMode = VoiceMode.Off;
+            GUILayout.EndHorizontal();
+            vmode = GameSession.VoiceMode;
+            if (vmode == VoiceMode.PushToTalk)
+                GUILayout.Label("Hold [" + GameInputSettings.BindingLabel(GameAction.PushToTalk) + "] to talk.", m_Tiny);
+            else if (vmode == VoiceMode.Automatic)
+            {
+                GUILayout.Label("Transmits automatically when you speak. Sensitivity: " + Mathf.RoundToInt(GameSession.VoiceSensitivity * 100f) + "%", m_Label);
+                float sens = GUILayout.HorizontalSlider(GameSession.VoiceSensitivity, 0f, 1f);
+                if (!Mathf.Approximately(sens, GameSession.VoiceSensitivity)) GameSession.VoiceSensitivity = sens;
+                if (VoiceMic.IsRecording)
+                {
+                    // medidor: barra = nível atual do micro, traço = limiar de ativação
+                    var bar = GUILayoutUtility.GetRect(10f, 12f * s, GUILayout.ExpandWidth(true));
+                    Panel(bar, new Color(0f, 0f, 0f, 0.5f));
+                    float scale = 1f / 0.12f;
+                    bool over = VoiceMic.Rms >= GameSession.VoiceActivationThreshold;
+                    Panel(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(VoiceMic.Rms * scale), bar.height), over ? new Color(0.35f, 1f, 0.5f) : new Color(0.6f, 0.65f, 0.75f));
+                    float tx = bar.x + bar.width * Mathf.Clamp01(GameSession.VoiceActivationThreshold * scale);
+                    Panel(new Rect(tx - 1f, bar.y - 2f, 2f, bar.height + 4f), Color.white);
+                    GUILayout.Label("Speak normally: the bar should pass the white line only when you talk.", m_Tiny);
+                }
+                else GUILayout.Label("Join a match to see the microphone meter.", m_Tiny);
+            }
+            else GUILayout.Label("Voice chat is off: you don't transmit and don't hear other players.", m_Tiny);
+
+            if (vmode != VoiceMode.Off)
+            {
+                GUILayout.Label("Voices volume: " + Mathf.RoundToInt(GameSession.VoiceVolume * 100f) + "%", m_Label);
+                float vv = GUILayout.HorizontalSlider(GameSession.VoiceVolume, 0f, 1f);
+                if (!Mathf.Approximately(vv, GameSession.VoiceVolume)) GameSession.VoiceVolume = vv;
+            }
+            GUILayout.Label("Players hear you up to " + Mathf.RoundToInt(VoicePlayback.MaxDistance) +
+                " m away (allies and enemies). Use headphones to avoid echo.", m_Tiny);
+            GUILayout.Label(VoiceMic.Available ? "Microphone: " + (VoiceMic.DeviceName ?? "default") : "No microphone detected.", m_Tiny);
         }
 
         // ------------------------------------------------------------------ GRAPHICS
@@ -1884,7 +1989,7 @@ namespace FPSLAN
             if (MenuButton(new Rect(x, panel.y + 225 * s, bw, 48 * s), "LEAVE MATCH", 8103, MBtn.Normal, false, m_MT17) == MClick.Clicked)
             {
                 m_Paused = false;
-                PlayerPrefs.Save();
+                Prefs.Save();
                 ConnectionManager.Instance?.Leave();
             }
             if (hasRoom)
@@ -1897,5 +2002,38 @@ namespace FPSLAN
             }
         }
 
+
+        /// <summary>Indicador de voz: "A FALAR" no canto quando transmites, e quem está a falar perto de ti.</summary>
+        void DrawHudVoice(PlayerNetwork me, float s)
+        {
+            if (!GameSession.VoiceEnabled) return;
+            float x = 22 * s, y = Screen.height * 0.42f;
+            if (me.VoiceTransmitting)
+            {
+                var r = new Rect(x, y, 150 * s, 26 * s);
+                Panel(r, new Color(0.02f, 0.05f, 0.1f, 0.78f));
+                DrawSpeakingDot(new Vector2(r.x + 14 * s, r.center.y), 10 * s, VoiceMic.Level);
+                HudLabel(new Rect(r.x + 26 * s, r.y, r.width - 30 * s, r.height), "TALKING", m_HudSmall, Color.white);
+                y += 30 * s;
+            }
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null || p == me || !p.IsSpawned || !p.IsSpeaking) continue;
+                var r = new Rect(x, y, 190 * s, 22 * s);
+                Panel(r, new Color(0.02f, 0.05f, 0.1f, 0.6f));
+                DrawSpeakingDot(new Vector2(r.x + 12 * s, r.center.y), 8 * s);
+                bool mate = MatchManager.AreTeammates(me, p);
+                HudLabel(new Rect(r.x + 24 * s, r.y, r.width - 28 * s, r.height), p.DisplayName, m_HudSmall,
+                    mate ? TeamPresentation.Ally : TeamPresentation.Enemy);
+                y += 25 * s;
+            }
+        }
+
+        void DrawSpeakingDot(Vector2 c, float size, float level = -1f)
+        {
+            float pulse = level >= 0f ? Mathf.Clamp01(level * 3f) : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
+            float d = size * (1f + 0.35f * pulse);
+            Tex(new Rect(c.x - d / 2f, c.y - d / 2f, d, d), m_Circle, new Color(0.35f, 1f, 0.5f, 0.75f + 0.25f * pulse));
+        }
     }
 }

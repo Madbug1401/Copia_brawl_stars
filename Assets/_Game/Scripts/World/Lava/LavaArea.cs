@@ -36,6 +36,12 @@ namespace FPSLAN
         readonly Dictionary<ulong, float> m_NextFx = new Dictionary<ulong, float>();
         readonly List<Vector3> m_Cells = new List<Vector3>();
 
+        // Fontes do borbulhar. Com rolloff linear não se ouvem para lá de maxDistance, mas continuariam a ser
+        // descodificadas (Vorbis) e misturadas: longe do jogador local ficam em pausa e retomam onde iam.
+        const float AudioCheckInterval = 0.25f, AudioPauseMargin = 4f, AudioResumeMargin = 2f;
+        readonly List<AudioSource> m_AudioSources = new List<AudioSource>();
+        float m_NextAudioCheck;
+
         public IReadOnlyList<Vector3> LavaCells => m_Cells;
 
         void Awake()
@@ -47,6 +53,62 @@ namespace FPSLAN
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Lava a borbulhar: poucas fontes 3D em ciclo, nos maiores aglomerados de lava (blocos de 12 m).</summary>
+        void Start()
+        {
+            var clip = Resources.Load<AudioClip>("Audio/Ambience/LavaBubble_loop");
+            if (clip == null || m_Cells.Count == 0) return;
+            const float block = 12f;
+            var groups = new Dictionary<Vector2Int, (Vector3 sum, int n)>();
+            foreach (var c in m_Cells)
+            {
+                var k = new Vector2Int(Mathf.FloorToInt(c.x / block), Mathf.FloorToInt(c.z / block));
+                groups.TryGetValue(k, out var g);
+                groups[k] = (g.sum + c, g.n + 1);
+            }
+            var list = new List<(Vector3 sum, int n)>(groups.Values);
+            list.Sort((a, b) => b.n.CompareTo(a.n));
+            int sources = Mathf.Min(6, list.Count);
+            for (int i = 0; i < sources; i++)
+            {
+                if (list[i].n < 8) break;   // poças muito pequenas não justificam uma fonte
+                var go = new GameObject("LavaAudio_" + i);
+                go.transform.SetParent(transform, false);
+                go.transform.position = list[i].sum / list[i].n + Vector3.up * 0.4f;
+                var src = go.AddComponent<AudioSource>();
+                src.clip = clip;
+                src.loop = true;
+                src.playOnAwake = false;
+                src.spatialBlend = 1f;
+                src.rolloffMode = AudioRolloffMode.Linear;
+                src.minDistance = 3f;
+                src.maxDistance = 20f;
+                src.dopplerLevel = 0f;
+                src.volume = 0.55f;
+                src.priority = 200;
+                src.time = Random.Range(0f, clip.length * 0.9f);
+                src.Play();
+                m_AudioSources.Add(src);
+            }
+        }
+
+        void CullDistantAudio()
+        {
+            if (m_AudioSources.Count == 0 || Time.unscaledTime < m_NextAudioCheck) return;
+            m_NextAudioCheck = Time.unscaledTime + AudioCheckInterval;
+            var me = PlayerNetwork.Local;
+            var cam = me != null && me.Visuals != null ? me.Visuals.PlayerCamera : null;
+            Vector3 listener = cam != null ? cam.transform.position : Vector3.zero;
+            foreach (var src in m_AudioSources)
+            {
+                if (src == null) continue;
+                if (cam == null) { if (!src.isPlaying) src.UnPause(); continue; }   // sem jogador local: como antes
+                float d = Vector3.Distance(src.transform.position, listener);
+                if (src.isPlaying && d > src.maxDistance + AudioPauseMargin) src.Pause();
+                else if (!src.isPlaying && d < src.maxDistance + AudioResumeMargin) src.UnPause();
+            }
         }
 
         void Decode()
@@ -99,6 +161,7 @@ namespace FPSLAN
 
         void Update()
         {
+            CullDistantAudio();
             var nm = NetworkManager.Singleton;
             if (nm == null || !nm.IsListening) return;
             float dt = Time.deltaTime;

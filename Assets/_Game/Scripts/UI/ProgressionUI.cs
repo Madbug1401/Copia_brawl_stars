@@ -111,6 +111,7 @@ namespace FPSLAN
         void Awake()
         {
             s_Instance = this;
+            useGUILayout = false;   // só usa GUI.* (sem GUILayout): o Unity deixa de enviar o evento Layout
             m_Ctx = GameExperience.Current;
             m_Ctx.Feedback += OnFeedback;
             m_Preview = new BrawlerPreview(new Vector3(80f, -400f, 0f));
@@ -459,7 +460,7 @@ namespace FPSLAN
             {
                 GameSession.LocalHeroId = selected;
                 if (me != null) me.ChangeHero(selected);
-                PlayerPrefs.Save();
+                Prefs.Save();
             }
             if (Btn(new Rect(pv.x + 10 * s, pv.yMax - 46 * s, pv.width - 20 * s, 34 * s), "CHARACTER SKINS", PanelBlue, true, ButtonSmall))
             {

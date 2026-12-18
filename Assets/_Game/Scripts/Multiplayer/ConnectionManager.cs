@@ -69,6 +69,7 @@ namespace FPSLAN
         {
             if (NM == null || NM.IsListening || IsConnecting) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) mapKey = "santiago";
+            if (MatchManager.MenuSelectedMode == GameMode.LostGem) mapKey = "noszona";   // Gema Perdida joga-se em NOS Zona
             string scene;
             switch (mapKey)
             {
@@ -76,6 +77,7 @@ namespace FPSLAN
                 case "santiago": scene = "CidadeVelha"; break;
                 case "sal": scene = "Buracona"; break;
                 case "fogo": scene = "Fogo"; break;
+                case "noszona": scene = "NosZona"; break;
                 default: Status = "This map is not available yet."; return false;
             }
             if (MatchManager.MenuSelectedMode == GameMode.GemGrab && !SupportsGemGrab(mapKey))
