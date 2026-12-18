@@ -66,7 +66,9 @@ namespace FPSLAN
             {
                 m_Player.ServerRefreshEffectiveStats();
                 Health.Value = MaxHealth;
-                Dead.Value = false;
+                // Showdown Online: quem entra a meio da ronda fica de fora até à seguinte (já nasce eliminado,
+                // para os outros não verem uma morte).
+                Dead.Value = MatchManager.Instance != null && MatchManager.Instance.ServerHoldsLateJoiner(m_Player);
                 m_NeedsInitialSpawn = true;
             }
 
@@ -280,6 +282,14 @@ namespace FPSLAN
             if (m_NeedsInitialSpawn)
             {
                 m_NeedsInitialSpawn = false;
+                if (Dead.Value)
+                {
+                    // à espera da próxima ronda do Showdown: só vai para um ponto do mapa (espectador)
+                    SpawnPoint.Pick(m_Player, out var holdPos, out var holdYaw);
+                    m_Player.Motor.TeleportRpc(holdPos, holdYaw);
+                    m_RespawnAt = float.MaxValue;
+                    return;
+                }
                 ServerRespawn();
                 return;
             }

@@ -94,6 +94,13 @@ namespace FPSLAN
                 Status = "GEM RUSH is available in Santiago, Sal and Fogo.";
                 return false;
             }
+            // Showdown Online: só as combinações mapa + variante da tabela (ShowdownRules). Validado aqui, no anfitrião,
+            // e de novo no MatchManager quando a ronda começa.
+            if (online && MatchManager.MenuSelectedMode == GameMode.Showdown)
+            {
+                string invalid = ShowdownRules.ValidateCombination(mapKey, MatchManager.MenuShowdownVariant);
+                if (invalid.Length > 0) { Status = invalid; return false; }
+            }
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == scene)
             {
                 bool hosted = Host(port, online, publicRoom);
@@ -303,7 +310,25 @@ namespace FPSLAN
         }
 
         /// <summary>Máximo de humanos na sala (2 no cooperativo). Também mostrado na lista de jogos públicos.</summary>
-        public static int HumanLimit() => MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo ? 2 : MaxPlayers;
+        public static int HumanLimit()
+        {
+            if (MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) return 2;
+            int showdown = ShowdownOnlineCapacity();
+            return showdown > 0 ? showdown : MaxPlayers;
+        }
+
+        /// <summary>
+        /// Lotação do Showdown Online no mapa atual (20 em NOS Zona, 10 no Pelourinho, Buracona e Fogo), ou 0 se a sala
+        /// não for um Showdown Online (LAN e outros modos mantêm os limites de sempre).
+        /// </summary>
+        public static int ShowdownOnlineCapacity()
+        {
+            if (Instance == null || !Instance.IsOnline) return 0;
+            var mm = MatchManager.Instance;
+            var mode = mm != null && mm.IsSpawned ? mm.Mode.Value : MatchManager.MenuSelectedMode;
+            if (mode != GameMode.Showdown) return 0;
+            return ShowdownRules.Capacity(MatchManager.CurrentMapKey);
+        }
 
         /// <summary>Mensagem para o menu online (ex.: a sala corre mas não foi anunciada).</summary>
         public void SetNotice(string message) => Status = message ?? "";
@@ -313,7 +338,7 @@ namespace FPSLAN
             int limit = HumanLimit();
             bool full = NM.ConnectedClientsIds.Count >= limit;
             // Arena cheia de bots? Um humano tem sempre prioridade sobre um bot.
-            if (!full && PlayerNetwork.All.Count >= BotManager.MaxTotalPlayers) BotManager.RemoveBot();
+            if (!full && PlayerNetwork.All.Count >= BotManager.MaxTotal) BotManager.RemoveBot();
             response.Approved = !full;
             response.CreatePlayerObject = true;
             response.Reason = full ? "Server full (max. " + limit + " players)." : "";
@@ -392,8 +417,9 @@ namespace FPSLAN
             {
                 await EnsureSignedInAsync();
                 if (!StillPending()) return;
-                // Lugares para os outros humanos (os bots correm no host e não contam).
-                var allocation = await WithRetry(() => RelayService.Instance.CreateAllocationAsync(MaxPlayers - 1));
+                // Lugares para os outros humanos (os bots correm no host e não contam). Showdown Online: 9 ou 19.
+                int others = Mathf.Max(1, HumanLimit() - 1);
+                var allocation = await WithRetry(() => RelayService.Instance.CreateAllocationAsync(others));
                 if (!StillPending()) return;
                 var code = await WithRetry(() => RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId));
                 if (!StillPending()) return;

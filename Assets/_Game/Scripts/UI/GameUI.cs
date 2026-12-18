@@ -988,7 +988,9 @@ namespace FPSLAN
                 if (p.Health.IsSlowed) Fill(new Rect(x + 3, y + bh - 3 * k, bw - 6, 2 * k), new Color(0.75f, 0.5f, 1f));
                 Outlined(new Rect(x, y - 1, bw, bh + 2), p.Health.Health.Value.ToString(), m_TinyCenter, Color.white, 1f);
 
-                var label = (MatchManager.Instance != null && MatchManager.IsTeamMode(MatchManager.Instance.Mode.Value) ? (mate ? "ALLY · " : "ENEMY · ") : "") + p.DisplayName;
+                var mmLabel = MatchManager.Instance;
+                bool sdTeams = mmLabel != null && mmLabel.ShowdownTeamsActive;
+                var label = (mmLabel != null && MatchManager.IsTeamMode(mmLabel.Mode.Value) || (sdTeams && mate) ? (mate ? "ALLY · " : "ENEMY · ") : "") + p.DisplayName;
                 if (GemGrabManager.IsActive && GemGrabManager.Instance != null)
                 {
                     int carried = GemGrabManager.Instance.CarriedBy(p.Id);
@@ -1208,6 +1210,16 @@ namespace FPSLAN
                 return;
             }
             Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.02f, 0.08f, 0.35f));
+            var sd = MatchManager.Instance;
+            if (sd != null && sd.IsShowdownOnline && !MatchManager.IsMatchOver && sd.IsWaitingForNextRound(me))
+            {
+                // entrou a meio da ronda: espera pela próxima
+                var wr = new Rect(0, Screen.height * 0.28f, Screen.width, 60 * s);
+                m_DeathOverlay.fontSize = Mathf.RoundToInt(34 * s);
+                Outlined(wr, "ROUND IN PROGRESS", m_DeathOverlay, new Color(1f, 0.85f, 0.45f), 3f);
+                Outlined(new Rect(0, wr.yMax + 10 * s, Screen.width, 30 * s), "You join the next round · " + sd.ShowdownHudDetail(), m_Center, Color.white, 1.5f);
+                return;
+            }
             var killer = PlayerNetwork.Find(me.Health.LastKiller.Value);
             string who = killer != null && killer != me ? "ELIMINATED BY " + killer.DisplayName.ToUpperInvariant() : "ELIMINATED";
             var r = new Rect(0, Screen.height * 0.28f, Screen.width, 60 * s);
@@ -1216,7 +1228,12 @@ namespace FPSLAN
             if (killer != null && killer != me && killer.Brawler != null)
                 Outlined(new Rect(0, r.yMax, Screen.width, 30 * s), killer.Brawler.displayName + " · " + ShortRole(killer.Brawler), m_Center, Color.Lerp(killer.Brawler.Tint, Color.white, 0.4f), 1.5f);
             var mm = MatchManager.Instance;
-            if (!MatchManager.IsMatchOver && mm != null && mm.IsSpawned && !mm.CanRespawnDeadPlayers)
+            if (sd != null && sd.IsShowdownOnline && !MatchManager.IsMatchOver)
+            {
+                // Battle Royale com rondas: uma vida por ronda, sem respawn
+                Outlined(new Rect(0, r.yMax + 50 * s, Screen.width, 30 * s), "One life per round · " + sd.ShowdownHudDetail(), m_Center, new Color(1f, 1f, 1f, 0.85f), 1.5f);
+            }
+            else if (!MatchManager.IsMatchOver && mm != null && mm.IsSpawned && !mm.CanRespawnDeadPlayers)
             {
                 // Knockout/Showdown não fazem respawn: não mostrar uma contagem falsa
                 string wait = mm.Mode.Value == GameMode.Knockout ? "Waiting for the next round" : "Spectating";

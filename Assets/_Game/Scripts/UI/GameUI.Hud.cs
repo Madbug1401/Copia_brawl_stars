@@ -157,9 +157,11 @@ namespace FPSLAN
             string mode = match.IsCoop ? "HISTÓRIA" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
                 match.Mode.Value == GameMode.LostGem ? "GEMAS DO BLOCO 4" :
                 match.Mode.Value == GameMode.Wipeout ? "TEAM DEATHMATCH" : match.Mode.Value == GameMode.Knockout ?
-                "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ? "BATTLE ROYALE" : "DEATHMATCH";
+                "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ?
+                (match.IsShowdownOnline ? "BATTLE ROYALE · " + ShowdownRules.Label(match.ShowdownVariantVar.Value) : "BATTLE ROYALE") : "DEATHMATCH";
             float remaining = Mathf.Max(0, match.TimeRemaining);
             string timer = match.Phase.Value == MatchPhase.Playing ? $"{(int)(remaining / 60)}:{(int)(remaining % 60):00}" : "FINISHED";
+            if (match.IsShowdownOnline && match.ShowdownWaiting.Value && match.Phase.Value == MatchPhase.Playing) timer = "WAITING";
             if (match.IsCoop && match.Phase.Value == MatchPhase.Playing)
                 timer = match.IsRoundIntermission.Value ? $"0:{Mathf.CeilToInt(remaining):00}" : "";
             HudLabel(new Rect(top.x + 10 * s, top.y + 8 * s, top.width - 20 * s, 32 * s), mode, m_HudTitle, Color.white);
@@ -185,7 +187,7 @@ namespace FPSLAN
                 (leader != null ? leader.Kills.Value : 0).ToString(), new Color(1f, 0.85f, 0.4f), s);
             string detail = match.Mode.Value == GameMode.Deathmatch ? "TARGET " + match.killLimit +
                 (leader != null && leader.Kills.Value > 0 ? " · LEADER " + leader.DisplayName : "") :
-                match.Mode.Value == GameMode.Showdown ? "ALIVE " + match.AlivePlayerCount :
+                match.Mode.Value == GameMode.Showdown ? (match.IsShowdownOnline ? match.ShowdownHudDetail() : "ALIVE " + match.AlivePlayerCount) :
                 match.Mode.Value == GameMode.GemGrab ? "" : $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED";
             HudLabel(new Rect(top.x - 15 * s, y + 37 * s, top.width + 30 * s, 20 * s), detail, m_HudSmall, Color.white);
         }

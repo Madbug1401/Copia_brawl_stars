@@ -162,10 +162,14 @@ namespace FPSLAN
         /// <summary>Gem Rush e Deathmatch (solo e equipas) não se jogam em NOS Zona.</summary>
         bool MenuNoNosZonaSetup => !IsJoinCtx(m_MSetupCtx) && (MatchManager.MenuSelectedMode == GameMode.GemGrab ||
             MatchManager.MenuSelectedMode == GameMode.Deathmatch || MatchManager.MenuSelectedMode == GameMode.Wipeout);
+        /// <summary>Criar sala online em BATTLE ROYALE (Showdown): Solo/Duos/Quads conforme o mapa (ShowdownRules).</summary>
+        bool MenuShowdownOnlineSetup => m_MSetupCtx == SetupContext.Online && MatchManager.MenuSelectedMode == GameMode.Showdown;
         /// <summary>Mapas que o modo escolhido não permite: os cartões ficam bloqueados.
-        /// A História só tem missão em Santiago; Gem Rush e Deathmatch não vão a NOS Zona.</summary>
+        /// A História só tem missão em Santiago; Gem Rush e Deathmatch não vão a NOS Zona;
+        /// o Battle Royale online só nos mapas com regras de Showdown (ShowdownRules).</summary>
         bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey) ||
-            (MenuNoNosZonaSetup && m.key == NosZonaMapKey);
+            (MenuNoNosZonaSetup && m.key == NosZonaMapKey) ||
+            (MenuShowdownOnlineSetup && m.playable && !ShowdownRules.HasShowdownOnline(m.key));
         int m_MMapSel;
         float m_MMapScroll, m_MMapScrollTarget;
         int m_MCharPrev = -1; float m_MCharT = 1f;
@@ -547,6 +551,7 @@ namespace FPSLAN
             if (!IsJoinCtx(ctx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo)
                 SelectMode(m_MStoryEntry ? StoryModeIndex : DeathmatchModeIndex, false);
             m_MScreen = MenuScreen.Setup;
+            EnsureShowdownOnlineMap();
             m_MScreenT = 0f;
             m_MAudioOpen = false;
             GUI.FocusControl(null);
@@ -591,6 +596,9 @@ namespace FPSLAN
                 }
                 var mode = s_Modes[Mathf.Clamp(m_MModeSel, 0, s_Modes.Length - 1)];
                 if (m_MModeSel == DeathmatchModeIndex) DrawDeathmatchOptions(VL(83, 150 + ModeListCount * modeStep - 4, 324, 36), slide);
+                // Battle Royale: SOLO / DUOS / QUADS conforme o mapa (no mesmo sítio que SOLO/TEAMS do Deathmatch)
+                else if (MenuShowdownOnlineSetup && ShowdownRules.AllowedVariants(SelectedMapKey).Count > 0)
+                    DrawShowdownVariants(VL(83, 150 + ModeListCount * modeStep - 4, 324, 36), slide);
                 else MText(VL(83, 150 + ModeListCount * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
             }
             else
@@ -825,6 +833,7 @@ namespace FPSLAN
                     RevealMapCard(santiago);
                     if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(santiago);
                 }
+                else if (gm == GameMode.Showdown) EnsureShowdownOnlineMap();
                 else if (gm == GameMode.LostGem)
                 {
                     // LOST GEM joga-se em NOS Zona: escolhe o mapa e traz o cartão dele para a vista
@@ -993,7 +1002,7 @@ namespace FPSLAN
             if (MapLockedByMode(m))
             {
                 MDraw9(m_MFill, frame, Fade(new Color(0f, 0f, 0f, 0.65f), 1f));
-                MText(frame, MenuCoopSetup ? "COMING SOON" : MenuNoNosZonaSetup ? "NOT IN THIS MODE" : "FORA DO BLOCO 4", m_MT14, MMuted);
+                MText(frame, MenuCoopSetup ? "COMING SOON" : MenuNoNosZonaSetup ? "NOT IN THIS MODE" : MenuShowdownOnlineSetup ? "NOT IN BATTLE ROYALE" : "FORA DO BLOCO 4", m_MT14, MMuted);
             }
 
             if (GUI.enabled && !blocked && PadNav.Hit(r))
@@ -1002,6 +1011,7 @@ namespace FPSLAN
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuNoNosZonaSetup && m.key == NosZonaMapKey) { MenuNotice("GEM RUSH and DEATHMATCH are not played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("O passaporte do Bloco 4 joga-se na NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuShowdownOnlineSetup && m.playable && !ShowdownRules.HasShowdownOnline(m.key)) { MenuNotice(ShowdownRules.ValidateCombination(m.key, MatchManager.MenuShowdownVariant)); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
             }
@@ -1020,6 +1030,41 @@ namespace FPSLAN
             m_BgReturnAt = 0f;
             m_MMapSel = i;
             Prefs.SetString(KeyMenuMap, s_Maps[i].key);
+            // Quads num mapa de 10: pede para escolher Solo ou Duos (o botão de criar fica bloqueado até lá)
+            if (MenuShowdownOnlineSetup && ShowdownRules.HasShowdownOnline(s_Maps[i].key) &&
+                !ShowdownRules.IsAllowed(s_Maps[i].key, MatchManager.MenuShowdownVariant))
+                MenuNotice(ShowdownRules.ValidateCombination(s_Maps[i].key, MatchManager.MenuShowdownVariant));
+        }
+
+        /// <summary>SHOWDOWN online num mapa sem Showdown Online (ex.: Pradaria): passa para NOS Zona.</summary>
+        void EnsureShowdownOnlineMap()
+        {
+            if (!MenuShowdownOnlineSetup || ShowdownRules.HasShowdownOnline(SelectedMapKey)) return;
+            int i = MapIndex("noszona");
+            SelectMap(i);
+            RevealMapCard(i);
+            if (m_MScreen == MenuScreen.Setup) FocusMapIsland(i);
+        }
+
+        /// <summary>Variantes do BATTLE ROYALE (Showdown) por baixo da lista de modos: só as do mapa escolhido.</summary>
+        void DrawShowdownVariants(Rect r, float slide)
+        {
+            r.x -= slide;
+            string map = SelectedMapKey;
+            var allowed = ShowdownRules.AllowedVariants(map);
+            if (allowed.Count == 0) return;
+            var current = MatchManager.MenuShowdownVariant;
+            float gap = 6 * K, bw = (r.width - gap * (allowed.Count - 1)) / allowed.Count;
+            for (int k = 0; k < allowed.Count; k++)
+            {
+                var v = allowed[k];
+                if (MenuButton(new Rect(r.x + k * (bw + gap), r.y, bw, r.height), ShowdownRules.Label(v), 2090 + (int)v, MBtn.Normal, v == current, m_MT14) == MClick.Clicked)
+                    MatchManager.MenuShowdownVariant = v;
+            }
+            string info = ShowdownRules.IsAllowed(map, current)
+                ? ShowdownRules.MapName(map) + " · up to " + ShowdownRules.Capacity(map) + " players"
+                : ShowdownRules.MapName(map) + " has no QUADS · choose SOLO or DUOS";
+            MText(new Rect(r.x, r.yMax + 4 * K, r.width, 22 * K), info, m_MT12, ShowdownRules.IsAllowed(map, current) ? MMuted : new Color(1f, 0.75f, 0.65f), TextAnchor.MiddleLeft);
         }
 
         /// <summary>Desliza o carrossel até o cartão do mapa ficar à vista (o limite é aplicado ao desenhar).</summary>
@@ -1082,7 +1127,7 @@ namespace FPSLAN
                 m_MenuBots = Mathf.Max(0, m_MenuBots - 1);
             MText(new Rect(x + 96 * K, y, 34 * K, 34 * K), m_MenuBots.ToString(), m_MT20, MWhite);
             if (MenuButton(new Rect(x + 132 * K, y, 34 * K, 34 * K), "+", 5002, MBtn.Normal, false, m_MT20) == MClick.Clicked)
-                m_MenuBots = Mathf.Min(BotManager.MaxTotalPlayers - 1, m_MenuBots + 1);
+                m_MenuBots = Mathf.Min((MenuShowdownOnlineSetup ? Mathf.Max(2, ShowdownRules.Capacity(SelectedMapKey)) : BotManager.MaxTotalPlayers) - 1, m_MenuBots + 1);
             if (MenuButton(new Rect(x + 176 * K, y, w - 176 * K, 34 * K), BotManager.DifficultyLabel(BotManager.Difficulty).ToUpperInvariant(), 5003, MBtn.Normal, false, m_MT14) == MClick.Clicked)
             {
                 BotManager.Difficulty = (BotDifficulty)(((int)BotManager.Difficulty + 1) % 3);
@@ -1110,6 +1155,11 @@ namespace FPSLAN
             {
                 MenuNotice("This map is not available yet. Choose another.");
                 return;
+            }
+            if (ctx == SetupContext.Online && MatchManager.MenuSelectedMode == GameMode.Showdown)
+            {
+                string invalid = ShowdownRules.ValidateCombination(SelectedMapKey, MatchManager.MenuShowdownVariant);
+                if (invalid.Length > 0) { MenuNotice(invalid); return; }
             }
             // Online: a partida corre neste PC (host) e os amigos entram pelo Unity Relay com o código da sala.
             StartHost(m_MenuBots, ctx == SetupContext.Online, ctx == SetupContext.Online && m_MCreatePublic);

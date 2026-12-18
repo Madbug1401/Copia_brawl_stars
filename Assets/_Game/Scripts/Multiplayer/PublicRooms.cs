@@ -261,7 +261,8 @@ namespace FPSLAN
         {
             switch (scene)
             {
-                case "CidadeVelha": return "Cidade Velha (Santiago)";
+                case "CidadeVelha": return "Pelourinho (Cidade Velha)";
+                case "NosZona": return "NOS Zona";
                 case "Buracona": return "Buracona (Sal)";
                 case "Fogo": return "Fogo";
                 case "Arena": return "Pradaria";
@@ -277,7 +278,12 @@ namespace FPSLAN
             {
                 case GameMode.ItTakesTwo: return "It Takes Two";
                 case GameMode.GemGrab: return "Gem Rush";
-                case GameMode.Showdown: return "Showdown";
+                case GameMode.Showdown:
+                {
+                    var v = mm != null && mm.IsSpawned ? mm.ShowdownVariantVar.Value : MatchManager.MenuShowdownVariant;
+                    return "Showdown " + (v == ShowdownVariant.Quads ? "Quads" : v == ShowdownVariant.Duos ? "Duos" : "Solo");
+                }
+                case GameMode.LostGem: return "Lost Gem";
                 case GameMode.Knockout: return "Knockout";
                 case GameMode.Wipeout: return "Wipeout";
                 default: return "Deathmatch";
