@@ -24,9 +24,9 @@ MonoBehaviour:
     perShotDamage: 
     executeOnHeadshot: 0
     splashRadius: 2.4
-    splashDamage: 40
+    splashDamage: 48
     splashFullRadiusFraction: 0.3
-    splashEdgeMultiplier: 0.35
+    splashEdgeMultiplier: 0.5
     slowFactor: 1
     slowDuration: 0
     dotDamagePerSecond: 0

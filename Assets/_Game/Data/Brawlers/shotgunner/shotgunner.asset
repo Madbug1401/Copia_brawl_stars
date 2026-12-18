@@ -18,7 +18,7 @@ MonoBehaviour:
   role: "The Breacher · Powerful close-range shotgun attacks."
   available: 1
   stats:
-    maxHealth: 135
+    maxHealth: 150
     regenDelay: 3
     regenPercentPerSecond: 0.15
   movement:

@@ -170,11 +170,11 @@ namespace FPSLAN.Tests
             yield return Wait(0.6f); // spawns iniciais
 
             Assert.AreEqual(120, ekko.Health.MaxHealth);
-            Assert.AreEqual(100, lm.Health.MaxHealth);
+            Assert.AreEqual(110, lm.Health.MaxHealth);
             Assert.AreEqual(110, ncage.Health.MaxHealth);
             Assert.AreEqual(160, mrs.Health.MaxHealth);
-            Assert.AreEqual(135, riot.Health.MaxHealth);
-            Assert.AreEqual(85, lince.Health.MaxHealth);
+            Assert.AreEqual(150, riot.Health.MaxHealth);
+            Assert.AreEqual(90, lince.Health.MaxHealth);
 
             foreach (var p in new[] { ekko, lm, ncage, mrs, riot, lince, lm2 }) Prepare(p, F(15f, 15f), 0f);
             host.ScriptedCommands = () => default;
@@ -183,8 +183,8 @@ namespace FPSLAN.Tests
             Ready(host);
             yield return null;
 
-            // ---------------- Lince: 55 corpo; cabeça cresce com a distância, 80 a 1 m até 150 a 60 m
-            // (hitscan validado no host). A ~8 m: 80 + 70 × (8 − 1) / 59 ≈ 88. O esperado vem da distância real do olho à
+            // ---------------- Lince: 55 corpo; cabeça cresce com a distância, 80 a 1 m até 135 a 60 m
+            // (hitscan validado no host). A ~8 m: 80 + 55 × (8 − 1) / 59 ≈ 87. O esperado vem da distância real do olho à
             // cabeça (±1 de arredondamento), para o teste não partir com pequenos ajustes à câmara ou à hitbox.
             Place(lince, F(0f, 0f), 0f);
             Place(ekko, F(0f, 8f), 180f);
@@ -231,14 +231,14 @@ namespace FPSLAN.Tests
             yield return Wait(0.4f);
             Assert.AreEqual(60, Damage(mrs, hp), "caçadeira de perto");
 
-            // ---------------- N.Cage: três flechas = 100
+            // ---------------- N.Cage: três flechas = 75 (25 cada)
             Place(ncage, F(6f, 0f), 0f);
             Place(riot, F(6f, 3f), 180f);
             Ready(riot);
             hp = riot.Health.Health.Value;
             CombatSystem.Instance.StartAttack(Ctx(ncage, false, Chest(riot)));
             yield return Wait(0.4f);
-            Assert.AreEqual(100, Damage(riot, hp), "três flechas no mesmo alvo");
+            Assert.AreEqual(75, Damage(riot, hp), "três flechas no mesmo alvo");
 
             // ---------------- Ekko: rajada de perto = 60 (5 balas, alterna as mãos)
             Place(ekko, F(-12f, 0f), 0f);
@@ -256,9 +256,9 @@ namespace FPSLAN.Tests
             hp = ncage.Health.Health.Value;
             CombatSystem.Instance.StartAttack(Ctx(lm, false, Chest(ncage)));
             yield return Wait(1.3f);
-            Assert.AreEqual(40, Damage(ncage, hp), "TNT acerto direto");
+            Assert.AreEqual(48, Damage(ncage, hp), "TNT acerto direto");
 
-            // ---------------- Mr.S: spray completo de perto = 56 (entre 50 e 60)
+            // ---------------- Mr.S: spray completo de perto = 64 (4 toques de 16)
             Place(mrs, F(-6f, -8f), 0f);
             Place(lince, F(-6f, -6f), 180f);
             Ready(lince);
@@ -266,7 +266,7 @@ namespace FPSLAN.Tests
             CombatSystem.Instance.StartAttack(Ctx(mrs, false, Chest(lince)));
             yield return Wait(0.9f);
             int spray = Damage(lince, hp);
-            Assert.That(spray, Is.InRange(50, 60), "spray do Mr.S");
+            Assert.That(spray, Is.InRange(56, 64), "spray do Mr.S");
 
             // ---------------- N.Cage: armadilhas prendem 2 s, 16 de veneno (8/s), sem cadeias
             Place(ncage, F(0f, -14f), 0f);

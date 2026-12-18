@@ -78,10 +78,10 @@ namespace FPSLAN.Tests
 
         [TestCase("gunslinger", 120)]
         [TestCase("sprayer", 160)]
-        [TestCase("shotgunner", 135)]
-        [TestCase("artillery", 100)]
+        [TestCase("shotgunner", 150)]
+        [TestCase("artillery", 110)]
         [TestCase("trapper", 110)]
-        [TestCase("sniper", 85)]
+        [TestCase("sniper", 90)]
         public void MaxHealth(string id, int hp)
         {
             Assert.AreEqual(hp, Get(id).stats.maxHealth);
@@ -128,23 +128,26 @@ namespace FPSLAN.Tests
         // ------------------------------------------------------------------ Mr.S
 
         [Test]
-        public void MrSSprayTotalBetween50And60()
+        public void MrSSpray16PerTickReaches8Point5m()
         {
             var b = Get("sprayer");
             Assert.AreEqual(RigStyle.DualSprayCans, b.firstPerson.rig);
             var cone = b.primary.attack.delivery as ConeVolumeDelivery;
             Assert.IsNotNull(cone);
             Assert.IsTrue(cone.dualStream);
-            Assert.LessOrEqual(cone.range, 8f, "alcance curto");
+            Assert.AreEqual(8.5f, cone.range, 0.001f, "alcance 8,5 m (era 7,5)");
+            Assert.AreEqual(16, e0(b));
             int ticks = cone.ScheduledTicks;
             Assert.AreEqual(4, ticks);
             var e = b.primary.attack.effect;
             int near = Mathf.RoundToInt(e.damage * e.DistanceMultiplier(0.5f, cone.range)) * ticks;
             int far = Mathf.RoundToInt(e.damage * e.DistanceMultiplier(cone.range, cone.range)) * ticks;
-            Assert.That(near, Is.InRange(50, 60));
-            Assert.That(far, Is.InRange(50, 60));
+            Assert.AreEqual(64, near, "spray completo de perto: 4 toques de 16");
+            Assert.That(far, Is.InRange(50, 60), "no limite do alcance cai para ~56");
             Assert.AreEqual(ticks, cone.maxTicksPerTarget, "limite por alvo");
         }
+
+        static int e0(BrawlerDefinition b) => b.primary.attack.effect.damage;
 
         [Test]
         public void MrSPoisonGrenadesLast12Seconds()
@@ -210,7 +213,7 @@ namespace FPSLAN.Tests
         // ------------------------------------------------------------------ Lupus Marinus
 
         [Test]
-        public void LupusTntDirectHitsTotal120()
+        public void LupusTnt48WithFasterReloadAndStrongerEdge()
         {
             var b = Get("artillery");
             var a = b.primary.attack;
@@ -219,11 +222,12 @@ namespace FPSLAN.Tests
             Assert.IsTrue(d.hitsPlayers, "acerto direto");
             Assert.AreEqual(0f, d.fuseDelay);
             Assert.AreEqual(ProjectileStyle.Tnt, a.visuals.style);
-            Assert.AreEqual(40, a.effect.SplashDamageAt(0f));
-            Assert.AreEqual(120, 3 * a.effect.SplashDamageAt(0f));
+            Assert.AreEqual(48, a.effect.SplashDamageAt(0f));
+            Assert.AreEqual(144, 3 * a.effect.SplashDamageAt(0f));
+            Assert.AreEqual(1.2f, b.primary.reloadTimePerCharge, 0.001f);
             int edge = a.effect.SplashDamageAt(a.effect.splashRadius);
-            Assert.Greater(edge, 0);
-            Assert.Less(edge, 40, "reduz com a distância");
+            Assert.AreEqual(24, edge, 1, "borda = 50%");
+            Assert.Less(edge, 48, "reduz com a distância");
         }
 
         [Test]
@@ -245,14 +249,15 @@ namespace FPSLAN.Tests
         // ------------------------------------------------------------------ N.Cage
 
         [Test]
-        public void NCageThreeArrowsTotal100()
+        public void NCageThreeArrowsOf25AndSlowerReload()
         {
             var b = Get("trapper");
             var a = b.primary.attack;
             Assert.AreEqual(3, a.delivery.ShotCount);
             Assert.IsFalse(a.effect.canHeadshot);
             Assert.AreEqual(0, a.effect.splashDamage);
-            Assert.AreEqual(100, ShotTotal(a, 5f));
+            Assert.AreEqual(75, ShotTotal(a, 5f));
+            Assert.AreEqual(1.8f, b.primary.reloadTimePerCharge, 0.001f);
             Assert.Greater(((ProjectileDelivery)a.delivery).gravity, 0f, "trajetória visível");
             Assert.AreEqual(ProjectileStyle.Arrow, a.visuals.style);
         }
@@ -280,12 +285,12 @@ namespace FPSLAN.Tests
             var a = b.primary.attack;
             Assert.AreEqual(55, a.effect.DirectDamage(0, 10f, a.Range, false));
             Assert.AreEqual(55, a.effect.DirectDamage(0, a.Range, a.Range, false));
-            // headshot cresce com a distância: 80 a 1 m, 150 a 60 m (linear)
+            // headshot cresce com a distância: 80 a 1 m, 135 a 60 m (linear)
             Assert.AreEqual(60f, a.Range, 0.01f, "alcance 60 m");
             Assert.AreEqual(80, a.effect.DirectDamage(0, 0.5f, a.Range, true));
             Assert.AreEqual(80, a.effect.DirectDamage(0, 1f, a.Range, true));
-            Assert.AreEqual(115, a.effect.DirectDamage(0, 30.5f, a.Range, true));
-            Assert.AreEqual(150, a.effect.DirectDamage(0, 60f, a.Range, true));
+            Assert.That(a.effect.DirectDamage(0, 30.5f, a.Range, true), Is.InRange(107, 108));
+            Assert.AreEqual(135, a.effect.DirectDamage(0, 60f, a.Range, true));
             Assert.Less(a.effect.DirectDamage(0, 10f, a.Range, true), a.effect.DirectDamage(0, 40f, a.Range, true));
             Assert.AreEqual(RigStyle.Sniper, b.firstPerson.rig);
             foreach (var other in Registry.brawlers)

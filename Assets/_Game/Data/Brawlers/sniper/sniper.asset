@@ -18,7 +18,7 @@ MonoBehaviour:
   role: "The Sharpshooter · Precise long-range shots and a fatal headshot special."
   available: 1
   stats:
-    maxHealth: 85
+    maxHealth: 90
     regenDelay: 3
     regenPercentPerSecond: 0.15
   movement:

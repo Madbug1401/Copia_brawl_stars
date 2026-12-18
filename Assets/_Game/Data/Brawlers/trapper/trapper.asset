@@ -28,7 +28,7 @@ MonoBehaviour:
   primary:
     attack: {fileID: 11400000, guid: fb133e11d097e2a4092baa8b32755fb9, type: 2}
     maxCharges: 3
-    reloadTimePerCharge: 1.6
+    reloadTimePerCharge: 1.8
     cooldown: 0.6
   super:
     attack: {fileID: 11400000, guid: 2a0e2fdde291af144a102d39aee8d55a, type: 2}

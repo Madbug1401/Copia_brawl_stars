@@ -18,7 +18,7 @@ MonoBehaviour:
   role: "The Demolitionist · Explosive area attacks and heavy firepower."
   available: 1
   stats:
-    maxHealth: 100
+    maxHealth: 110
     regenDelay: 3
     regenPercentPerSecond: 0.15
   movement:
@@ -28,7 +28,7 @@ MonoBehaviour:
   primary:
     attack: {fileID: 11400000, guid: d331396606035054592b5f5dbee08bc3, type: 2}
     maxCharges: 3
-    reloadTimePerCharge: 1.35
+    reloadTimePerCharge: 1.2
     cooldown: 0.55
   super:
     attack: {fileID: 11400000, guid: d43de597ca2ff1e4aa007e1a0538df10, type: 2}
