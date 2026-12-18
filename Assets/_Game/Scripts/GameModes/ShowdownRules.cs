@@ -19,7 +19,7 @@ namespace FPSLAN
     /// <item>Pelourinho (Cidade Velha), Buracona e Fogo: Solo e Duos · 10 jogadores.</item>
     /// <item>Outros mapas (Pradaria, ...): sem Showdown Online.</item>
     /// </list>
-    /// No LAN o Showdown mantém-se como antes (Solo, limite normal da LAN).
+    /// A mesma tabela vale no PLAY LOCAL (LAN); aí a Pradaria mantém o Showdown clássico (Solo, limite normal).
     /// </summary>
     public static class ShowdownRules
     {

@@ -96,7 +96,7 @@ namespace FPSLAN
             }
             // Showdown Online: só as combinações mapa + variante da tabela (ShowdownRules). Validado aqui, no anfitrião,
             // e de novo no MatchManager quando a ronda começa.
-            if (online && MatchManager.MenuSelectedMode == GameMode.Showdown)
+            if (MatchManager.MenuSelectedMode == GameMode.Showdown && (online || ShowdownRules.HasShowdownOnline(mapKey)))
             {
                 string invalid = ShowdownRules.ValidateCombination(mapKey, MatchManager.MenuShowdownVariant);
                 if (invalid.Length > 0) { Status = invalid; return false; }

@@ -164,6 +164,10 @@ namespace FPSLAN
             MatchManager.MenuSelectedMode == GameMode.Deathmatch || MatchManager.MenuSelectedMode == GameMode.Wipeout);
         /// <summary>Criar sala online em BATTLE ROYALE (Showdown): Solo/Duos/Quads conforme o mapa (ShowdownRules).</summary>
         bool MenuShowdownOnlineSetup => m_MSetupCtx == SetupContext.Online && MatchManager.MenuSelectedMode == GameMode.Showdown;
+        /// <summary>Criar partida em SHOWDOWN (online ou PLAY LOCAL): mostra SOLO/DUOS/QUADS conforme o mapa.
+        /// No PLAY LOCAL, os mapas sem variantes (Pradaria) continuam com o Showdown clássico.</summary>
+        bool MenuShowdownVariantsSetup => (m_MSetupCtx == SetupContext.Online || m_MSetupCtx == SetupContext.LocalHost) &&
+            MatchManager.MenuSelectedMode == GameMode.Showdown;
         /// <summary>
         /// Total de jogadores (humanos + bots) para o botão de bots: no SHOWDOWN (online e LAN) a lotação do mapa
         /// (20 em NOS Zona, 10 no Pelourinho, Buracona e Fogo); nos outros casos o limite de sempre (10).
@@ -610,7 +614,7 @@ namespace FPSLAN
                 var mode = s_Modes[Mathf.Clamp(m_MModeSel, 0, s_Modes.Length - 1)];
                 if (m_MModeSel == DeathmatchModeIndex) DrawDeathmatchOptions(VL(83, 150 + ModeListCount * modeStep - 4, 324, 36), slide);
                 // Battle Royale: SOLO / DUOS / QUADS conforme o mapa (no mesmo sítio que SOLO/TEAMS do Deathmatch)
-                else if (MenuShowdownOnlineSetup && ShowdownRules.AllowedVariants(SelectedMapKey).Count > 0)
+                else if (MenuShowdownVariantsSetup && ShowdownRules.AllowedVariants(SelectedMapKey).Count > 0)
                     DrawShowdownVariants(VL(83, 150 + ModeListCount * modeStep - 4, 324, 36), slide);
                 else MText(VL(83, 150 + ModeListCount * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
             }
@@ -1044,7 +1048,7 @@ namespace FPSLAN
             m_MMapSel = i;
             Prefs.SetString(KeyMenuMap, s_Maps[i].key);
             // Quads num mapa de 10: pede para escolher Solo ou Duos (o botão de criar fica bloqueado até lá)
-            if (MenuShowdownOnlineSetup && ShowdownRules.HasShowdownOnline(s_Maps[i].key) &&
+            if (MenuShowdownVariantsSetup && ShowdownRules.HasShowdownOnline(s_Maps[i].key) &&
                 !ShowdownRules.IsAllowed(s_Maps[i].key, MatchManager.MenuShowdownVariant))
                 MenuNotice(ShowdownRules.ValidateCombination(s_Maps[i].key, MatchManager.MenuShowdownVariant));
         }
@@ -1170,7 +1174,8 @@ namespace FPSLAN
                 MenuNotice("This map is not available yet. Choose another.");
                 return;
             }
-            if (ctx == SetupContext.Online && MatchManager.MenuSelectedMode == GameMode.Showdown)
+            if (MatchManager.MenuSelectedMode == GameMode.Showdown &&
+                (ctx == SetupContext.Online || (ctx == SetupContext.LocalHost && ShowdownRules.HasShowdownOnline(SelectedMapKey))))
             {
                 string invalid = ShowdownRules.ValidateCombination(SelectedMapKey, MatchManager.MenuShowdownVariant);
                 if (invalid.Length > 0) { MenuNotice(invalid); return; }
