@@ -14,7 +14,7 @@ namespace FPSLAN
     /// <item>Quem entra a meio de uma ronda fica de fora (eliminado/espectador) até à ronda seguinte.</item>
     /// <item>Uma desconexão durante a ronda conta como eliminação.</item>
     /// </list>
-    /// No LAN o Showdown continua com as regras de sempre (ver <see cref="ShowdownRules"/>).
+    /// Vale online e no PLAY LOCAL nos mapas da tabela (<see cref="ShowdownRules"/>); na Pradaria (LAN) fica o Showdown clássico.
     /// </summary>
     public partial class MatchManager
     {
@@ -79,9 +79,12 @@ namespace FPSLAN
         /// </summary>
         bool ServerShowdownSetup()
         {
+            // Online e PLAY LOCAL: Solo/Duos/Quads nos mapas da tabela. Na LAN, os mapas sem variantes (Pradaria)
+            // ficam com o Showdown clássico de antes.
             bool online = ConnectionManager.Instance != null && ConnectionManager.Instance.IsOnline;
-            ShowdownOnline.Value = online;
-            if (!online)
+            bool variants = online || ShowdownRules.HasShowdownOnline(CurrentMapKey);
+            ShowdownOnline.Value = variants;
+            if (!variants)
             {
                 ShowdownVariantVar.Value = ShowdownVariant.Solo;
                 ShowdownWaiting.Value = false;
