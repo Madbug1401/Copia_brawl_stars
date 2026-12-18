@@ -47,6 +47,7 @@ namespace FPSLAN
             new SettingsTabInfo(SettingsTabController, "CONTROLLER", "PlayStation controller: sticks and buttons."),
             new SettingsTabInfo(SettingsTabAudio, "AUDIO", "Game volume and proximity voice chat."),
             new SettingsTabInfo(SettingsTabGraphics, "GRAPHICS", "Quality, resolution and what the HUD shows."),
+            new SettingsTabInfo(SettingsTabTouch, "TOUCH", "Phone controls: joystick, buttons, auto-fire and layout."),
         };
 
         /// <summary>O antigo separador GAMEPLAY faz agora parte de GENERAL.</summary>
@@ -105,6 +106,7 @@ namespace FPSLAN
             else if (tab == SettingsTabController) DrawControllerTab(s);
             else if (tab == SettingsTabAudio) DrawAudioSettings(s);
             else if (tab == SettingsTabGraphics) DrawGraphicsSettings(s);
+            else if (tab == SettingsTabTouch) DrawTouchTab(s);
             else DrawGeneralSettings(s);
             GUILayout.Space(10f * s);
             GUILayout.EndVertical();
@@ -115,7 +117,7 @@ namespace FPSLAN
             GUILayout.BeginHorizontal(GUILayout.Height(48f * s));
             GUILayout.Label(m_SettingsMessage ?? "Changes are saved automatically.", m_SetHint, GUILayout.ExpandWidth(true), GUILayout.Height(44f * s));
             string reset = tab == SettingsTabControls ? "RESET CONTROLS" : tab == SettingsTabController ? "RESET BUTTONS" :
-                tab == SettingsTabAudio ? "RESET AUDIO" : tab == SettingsTabGraphics ? null : "RESET SENSITIVITY";
+                tab == SettingsTabAudio ? "RESET AUDIO" : tab == SettingsTabGraphics ? null : tab == SettingsTabTouch ? "RESET LAYOUT" : "RESET SENSITIVITY";
             if (reset != null && LayoutButton(reset, new Color(0.75f, 0.45f, 0.2f), GUILayout.Width(230f * s), GUILayout.Height(44f * s)))
                 ResetSettingsTab(tab);
             GUILayout.EndHorizontal();
@@ -127,6 +129,12 @@ namespace FPSLAN
 
         void ResetSettingsTab(int tab)
         {
+            if (tab == SettingsTabTouch)
+            {
+                TouchControls.ResetLayout();
+                m_SettingsMessage = "Default touch layout restored.";
+                return;
+            }
             if (tab == SettingsTabControls)
             {
                 GameInputSettings.ResetBindings();
@@ -495,6 +503,48 @@ namespace FPSLAN
             bool fps = SetOnOff("Show FPS", GraphicsOptions.ShowFps, s);
             if (fps != GraphicsOptions.ShowFps) GraphicsOptions.ShowFps = fps;
             SetHint("Now: " + Screen.width + " × " + Screen.height + "  ·  " + Mathf.RoundToInt(GraphicsOptions.Fps) + " FPS  ·  " + names[current], s);
+        }
+
+        // ------------------------------------------------------------------ TOUCH (controlos táteis, telemóvel)
+
+        /// <summary>Aba TOUCH: ligar os controlos táteis, olhar, disparo, joystick, tamanho/opacidade e editor da disposição.</summary>
+        void DrawTouchTab(float s)
+        {
+            SetHint(TouchControls.Active ? "Touch controls are active." :
+                "Touch controls are off on this device (they turn on by themselves on phones). ON lets you test them with the mouse.", s);
+
+            SetSection("CONTROLS", s);
+            int mode = SetChoice("Touch controls", TouchControls.ControlMode == TouchControls.Mode.On ? 1 : TouchControls.ControlMode == TouchControls.Mode.Off ? 2 : 0, s, "AUTO", "ON", "OFF");
+            var picked = mode == 1 ? TouchControls.Mode.On : mode == 2 ? TouchControls.Mode.Off : TouchControls.Mode.Auto;
+            if (picked != TouchControls.ControlMode) TouchControls.ControlMode = picked;
+
+            SetSection("LOOK AND FIRE", s);
+            float look = SetSlider("Look sensitivity", TouchControls.LookSensitivity, 0.2f, 4f, 0.1f, TouchControls.LookSensitivity.ToString("0.00"), s);
+            if (!Mathf.Approximately(look, TouchControls.LookSensitivity)) TouchControls.LookSensitivity = look;
+            bool inv = SetChoice("Vertical look", TouchControls.InvertY ? 1 : 0, s, "NORMAL", "INVERTED") == 1;
+            if (inv != TouchControls.InvertY) TouchControls.InvertY = inv;
+            bool auto = SetChoice("Fire mode", TouchControls.AutoFire ? 1 : 0, s, "MANUAL", "AUTO-FIRE") == 1;
+            if (auto != TouchControls.AutoFire) TouchControls.AutoFire = auto;
+            SetHint("Auto-fire shoots by itself while the crosshair is on an enemy in range. The FIRE buttons still work.", s);
+            bool aim = SetChoice("Aim button (ADS)", GameSession.AimToggle ? 1 : 0, s, "HOLD", "TOGGLE") == 1;
+            if (aim != GameSession.AimToggle) GameSession.AimToggle = aim;
+
+            SetSection("BUTTONS", s);
+            bool floating = SetChoice("Joystick", TouchControls.FloatingStick ? 1 : 0, s, "FIXED", "FLOATING") == 1;
+            if (floating != TouchControls.FloatingStick) TouchControls.FloatingStick = floating;
+            SetHint("Push the joystick past its top edge to sprint. Crouch while sprinting to slide.", s);
+            float size = SetSlider("Button size", TouchControls.GlobalScale, 0.6f, 1.6f, 0.05f, Mathf.RoundToInt(TouchControls.GlobalScale * 100f) + "%", s);
+            if (!Mathf.Approximately(size, TouchControls.GlobalScale)) TouchControls.GlobalScale = size;
+            float alpha = SetSlider("Button opacity", TouchControls.Opacity, 0.2f, 1f, 0.05f, Mathf.RoundToInt(TouchControls.Opacity * 100f) + "%", s);
+            if (!Mathf.Approximately(alpha, TouchControls.Opacity)) TouchControls.Opacity = alpha;
+
+            GUILayout.Space(10f * s);
+            if (LayoutButton("EDIT LAYOUT", SetOn, GUILayout.Height(44f * s)))
+            {
+                // o editor ocupa o ecrã inteiro; ao sair volta a esta aba
+                m_SettingsOpen = false;
+                TouchControls.BeginEditing(() => { OpenSettings(); m_SettingsTab = SettingsTabTouch; });
+            }
         }
     }
 }

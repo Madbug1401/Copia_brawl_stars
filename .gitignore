@@ -53,3 +53,5 @@ crashlytics-build.properties
 # Trailer da História (255 MB: passa do limite de 100 MB do GitHub; fica só local e entra na build)
 Assets/StreamingAssets/Trailers/
 Assets/StreamingAssets/Trailers.meta
+# APK Android (gerado por FPS-LAN ▸ Build Android APK)
+/build android/

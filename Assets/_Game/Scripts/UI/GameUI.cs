@@ -19,6 +19,7 @@ namespace FPSLAN
         const int SettingsTabProfile = 3;
         const int SettingsTabGraphics = 4;
         const int SettingsTabController = 5;
+        const int SettingsTabTouch = 6;
 
         // captura de botões do comando (aba CONTROLLER)
         bool m_CapturingPad;
@@ -26,7 +27,7 @@ namespace FPSLAN
         int m_PadCaptureFrame;
 
         public static bool GameplayInputAllowed => s_Instance != null && s_Instance.m_InGame &&
-            !s_Instance.m_Paused && !s_Instance.m_SettingsOpen && !ProgressionUI.IsOpen;
+            !s_Instance.m_Paused && !s_Instance.m_SettingsOpen && !ProgressionUI.IsOpen && !TouchControls.Editing;
 
         bool m_InGame;
         bool m_Paused;
@@ -303,7 +304,8 @@ namespace FPSLAN
                     m_Paused = !m_Paused;
             }
 
-            bool lockCursor = GameplayInputAllowed && Application.isFocused;
+            // com os controlos táteis (telemóvel, ou forçados no PC para testar) o cursor fica livre
+            bool lockCursor = GameplayInputAllowed && Application.isFocused && !TouchControls.Active;
             Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockCursor;
             useGUILayout = NeedsGuiLayout;
@@ -544,6 +546,8 @@ namespace FPSLAN
         {
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
+            // Editor da disposição tátil: ecrã inteiro, por cima de tudo (menu ou partida)
+            if (TouchControls.Editing) { TouchControls.DrawEditor(); return; }
             // Se as definições abriram a meio deste evento (clique na pausa), este evento não teve Layout:
             // desenhá-las com GUILayout agora daria erro. Ficam para o evento seguinte (imperceptível).
             bool layoutReady = useGUILayout;
@@ -562,6 +566,7 @@ namespace FPSLAN
             if (IsGameplayOverlayVisible) DrawOverheadBars();
             if (!m_Paused && !m_SettingsOpen && !ProgressionUI.IsOpen) DrawHud();
             if (IsGameplayOverlayVisible) DrawNotifications();
+            TouchControls.DrawOverlay();
 
             var match = MatchManager.Instance;
             if (match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Ended)
@@ -1069,10 +1074,11 @@ namespace FPSLAN
             // HUD limpo: mira, vida/munição, Super, tempo, rede/voz, dica do placar e as mensagens de aviso.
             // Sem placar do topo nem feed de abates.
             DrawHudVitals(me, s);
-            DrawSuperButton(me, s);
+            if (!TouchControls.Active) DrawSuperButton(me, s);   // no telemóvel o botão SUPER tátil mostra a carga
             if (!matchOver) DrawHudTimer(me, s);
             DrawHudNetwork(s);
             DrawHudVoice(me, s);
+            if (!TouchControls.Active)
             HudLabel(new Rect(22 * s, 16 * s, 360 * s, 22 * s),
                 GameInputSettings.BindingLabel(GameAction.Scoreboard) + " · SCOREBOARD    " +
                 GameInputSettings.BindingLabel(GameAction.Pause) + " · MENU", m_HudSmall, new Color(1, 1, 1, 0.65f));
@@ -1442,7 +1448,7 @@ namespace FPSLAN
         {
             m_SettingsOpen = true;
             useGUILayout = true;   // o evento atual já começou sem Layout; as definições aparecem no seguinte
-            m_SettingsTab = UseNewMenu && !m_InGame ? SettingsTabProfile : SettingsTabControls;
+            m_SettingsTab = UseNewMenu && !m_InGame ? SettingsTabProfile : TouchControls.Active ? SettingsTabTouch : SettingsTabControls;
             m_Name = GameSession.LocalName;
             m_CapturingBinding = false;
             m_SettingsMessage = null;

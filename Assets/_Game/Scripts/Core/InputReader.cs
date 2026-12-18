@@ -61,11 +61,11 @@ namespace FPSLAN
                       (GameInputSettings.IsHeld(GameAction.MoveLeft) ? 1f : 0f);
             float y = (GameInputSettings.IsHeld(GameAction.MoveForward) ? 1f : 0f) -
                       (GameInputSettings.IsHeld(GameAction.MoveBackward) ? 1f : 0f);
-            return Vector2.ClampMagnitude(new Vector2(x, y) + GamepadInput.MoveStick, 1f);
+            return Vector2.ClampMagnitude(new Vector2(x, y) + GamepadInput.MoveStick + TouchControls.Move, 1f);
         }
 
         // Escala igual ao "Mouse X/Y" do Input Manager antigo (0.1 por pixel).
-        static Vector2 ReadLook() => (M == null ? Vector2.zero : M.delta.ReadValue() * 0.1f) + GamepadInput.LookDelta(Time.deltaTime);
+        static Vector2 ReadLook() => (M == null || TouchControls.Active ? Vector2.zero : M.delta.ReadValue() * 0.1f) + GamepadInput.LookDelta(Time.deltaTime) + TouchControls.LookAsMouse;
         static bool ReadSprint() => GameInputSettings.IsHeld(GameAction.Sprint);
         static bool ReadJumpPressed() => GameInputSettings.WasPressedThisFrame(GameAction.Jump);
         static bool ReadFire() => GameInputSettings.IsHeld(GameAction.Fire);
@@ -84,10 +84,12 @@ namespace FPSLAN
                       (GameInputSettings.IsHeld(GameAction.MoveLeft) ? 1f : 0f);
             float y = (GameInputSettings.IsHeld(GameAction.MoveForward) ? 1f : 0f) -
                       (GameInputSettings.IsHeld(GameAction.MoveBackward) ? 1f : 0f);
-            return Vector2.ClampMagnitude(new Vector2(x, y) + GamepadInput.MoveStick, 1f);
+            return Vector2.ClampMagnitude(new Vector2(x, y) + GamepadInput.MoveStick + TouchControls.Move, 1f);
         }
 
-        static Vector2 ReadLook() => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) + GamepadInput.LookDelta(Time.deltaTime);
+        // Com os controlos táteis o "Mouse X/Y" também mexe com os toques: o olhar vem só do TouchControls
+        static Vector2 ReadLook() => (TouchControls.Active ? Vector2.zero : new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"))) +
+            GamepadInput.LookDelta(Time.deltaTime) + TouchControls.LookAsMouse;
         static bool ReadSprint() => GameInputSettings.IsHeld(GameAction.Sprint);
         static bool ReadJumpPressed() => GameInputSettings.WasPressedThisFrame(GameAction.Jump);
         static bool ReadFire() => GameInputSettings.IsHeld(GameAction.Fire);
