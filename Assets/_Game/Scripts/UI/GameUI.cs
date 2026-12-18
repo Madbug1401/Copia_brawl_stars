@@ -537,8 +537,7 @@ namespace FPSLAN
             }
 
             DrawVignettes();
-            if (IsGameplayOverlayVisible) DrawOverheadBars();
-            if (IsGameplayOverlayVisible) DrawDamageNumbers();
+            // HUD limpo: sem barras por cima das cabeças nem números de dano.
             if (!m_Paused && !m_SettingsOpen && !ProgressionUI.IsOpen) DrawHud();
             if (IsGameplayOverlayVisible) DrawNotifications();
 
@@ -1042,10 +1041,9 @@ namespace FPSLAN
             bool matchOver = MatchManager.IsMatchOver;
             if (me.Health.IsDead) { if (!matchOver) DrawDeathOverlay(me); }
             else if (!matchOver) DrawCrosshair(me, Screen.width / 2f, Screen.height / 2f, s);
-            DrawHudVitals(me, s);
-            DrawSuperButton(me, s);
-            if (!matchOver) DrawHudHeader(me, s);
-            DrawHudFeed(s);
+            // HUD limpo: só mira, tempo, rede/voz, dica do placar e as mensagens de aviso (DrawNotifications).
+            // Sem vida/munição, Super, placar do topo nem feed de abates.
+            if (!matchOver) DrawHudTimer(me, s);
             DrawHudNetwork(s);
             DrawHudVoice(me, s);
             HudLabel(new Rect(22 * s, 16 * s, 360 * s, 22 * s),

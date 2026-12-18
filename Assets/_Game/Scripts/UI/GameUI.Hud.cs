@@ -190,6 +190,21 @@ namespace FPSLAN
             HudLabel(new Rect(top.x - 15 * s, y + 37 * s, top.width + 30 * s, 20 * s), detail, m_HudSmall, Color.white);
         }
 
+        /// <summary>HUD limpo: só o tempo da partida no topo, sem painel (o modo cooperativo mantém as indicações da missão).</summary>
+        void DrawHudTimer(PlayerNetwork me, float s)
+        {
+            var match = MatchManager.Instance;
+            if (match == null || !match.IsSpawned) return;
+            float remaining = Mathf.Max(0, match.TimeRemaining);
+            string timer = match.Phase.Value == MatchPhase.Playing ? $"{(int)(remaining / 60)}:{(int)(remaining % 60):00}" : "";
+            if (match.IsCoop)
+                timer = match.Phase.Value == MatchPhase.Playing && match.IsRoundIntermission.Value ? $"0:{Mathf.CeilToInt(remaining):00}" : "";
+            var top = new Rect(Screen.width / 2f - 80 * s, 14 * s, 160 * s, 32 * s);
+            if (timer.Length > 0)
+                HudLabel(top, timer, m_HudNumber, remaining <= 30 && !match.IsCoop ? new Color(1f, 0.56f, 0.4f) : Color.white);
+            if (match.IsCoop) DrawCoopHud(me, match, new Rect(top.x, top.y, top.width, 40 * s), s);
+        }
+
         void DrawHudStat(Rect rect, int icon, string value, Color tint, float s)
         {
             Tex(new Rect(rect.x, rect.y, 30 * s, 30 * s), HudIcon(icon), tint);
