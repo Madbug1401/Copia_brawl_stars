@@ -318,7 +318,7 @@ namespace FPSLAN
         {
             var nm = NetworkManager.Singleton;
             int players = nm != null && nm.IsServer ? nm.ConnectedClientsIds.Count : 0;
-            int max = MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo ? 2 : ConnectionManager.MaxPlayers;
+            int max = ConnectionManager.HumanLimit();   // 2 no cooperativo, 10/20 no Showdown, 10 nos outros modos
             ushort port = ConnectionManager.Instance != null ? ConnectionManager.Instance.HostPort : ConnectionManager.DefaultPort;
             string name = Clean(GameSession.LocalName, 16);
             if (name.Length == 0) name = Clean(Environment.MachineName, 16);

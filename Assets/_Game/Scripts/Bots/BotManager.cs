@@ -12,14 +12,14 @@ namespace FPSLAN
         public static BotDifficulty Difficulty = BotDifficulty.Normal;
 
         /// <summary>
-        /// Máximo de participantes (humanos + bots). Showdown Online: a lotação do mapa (10 ou 20) também é o total;
-        /// os outros modos e o LAN mantêm <see cref="MaxTotalPlayers"/>.
+        /// Máximo de participantes (humanos + bots). Showdown (online e LAN): a lotação do mapa (10 ou 20);
+        /// os outros modos mantêm <see cref="MaxTotalPlayers"/>.
         /// </summary>
         public static int MaxTotal
         {
             get
             {
-                int showdown = ConnectionManager.ShowdownOnlineCapacity();
+                int showdown = ConnectionManager.ShowdownCapacity();
                 return showdown > 0 ? showdown : MaxTotalPlayers;
             }
         }

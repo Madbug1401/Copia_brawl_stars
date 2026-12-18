@@ -13,7 +13,7 @@ namespace FPSLAN
         public int team = -1;
         [Tooltip("Só é usado no Deathmatch, onde o respawn passa a ser aleatório entre estes pontos.")]
         public bool deathmatchOnly = false;
-        [Tooltip("Ponto extra do Showdown Online (até 20 jogadores): ignorado em todos os outros modos e no LAN.")]
+        [Tooltip("Ponto extra do Showdown (até 20 jogadores, online e LAN): ignorado em todos os outros modos.")]
         public bool showdownOnly = false;
 
         static readonly List<SpawnPoint> s_All = new List<SpawnPoint>();
@@ -86,9 +86,10 @@ namespace FPSLAN
                 foreach (var sp in s_All)
                     if (!sp.deathmatchOnly && sp.team == myTeam) { teamSpawns = true; break; }
 
-            // Showdown Online (até 20 jogadores): usa todos os pontos do mapa e conta os pontos acabados de reservar,
+            // Showdown (até 20 jogadores, online e LAN): usa todos os pontos do mapa e conta os pontos acabados de reservar,
             // porque no início da ronda todos nascem no mesmo instante (as posições no servidor ainda são as antigas).
-            bool sdAll = sdMatch != null && sdMatch.IsSpawned && sdMatch.IsShowdownOnline;
+            bool sdAll = sdMatch != null && sdMatch.IsSpawned && sdMatch.Mode.Value == GameMode.Showdown &&
+                ShowdownRules.Capacity(MatchManager.CurrentMapKey) > 0;   // Showdown online e LAN (até 20)
             s_Scored.Clear();
             foreach (var sp in s_All)
             {

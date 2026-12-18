@@ -164,6 +164,19 @@ namespace FPSLAN
             MatchManager.MenuSelectedMode == GameMode.Deathmatch || MatchManager.MenuSelectedMode == GameMode.Wipeout);
         /// <summary>Criar sala online em BATTLE ROYALE (Showdown): Solo/Duos/Quads conforme o mapa (ShowdownRules).</summary>
         bool MenuShowdownOnlineSetup => m_MSetupCtx == SetupContext.Online && MatchManager.MenuSelectedMode == GameMode.Showdown;
+        /// <summary>
+        /// Total de jogadores (humanos + bots) para o botão de bots: no SHOWDOWN (online e LAN) a lotação do mapa
+        /// (20 em NOS Zona, 10 no Pelourinho, Buracona e Fogo); nos outros casos o limite de sempre (10).
+        /// </summary>
+        int MenuBotLimit
+        {
+            get
+            {
+                int cap = MatchManager.MenuSelectedMode == GameMode.Showdown ? ShowdownRules.Capacity(SelectedMapKey) : 0;
+                return cap > 0 ? cap : BotManager.MaxTotalPlayers;
+            }
+        }
+
         /// <summary>Mapas que o modo escolhido não permite: os cartões ficam bloqueados.
         /// A História só tem missão em Santiago; Gem Rush e Deathmatch não vão a NOS Zona;
         /// o Battle Royale online só nos mapas com regras de Showdown (ShowdownRules).</summary>
@@ -1127,7 +1140,8 @@ namespace FPSLAN
                 m_MenuBots = Mathf.Max(0, m_MenuBots - 1);
             MText(new Rect(x + 96 * K, y, 34 * K, 34 * K), m_MenuBots.ToString(), m_MT20, MWhite);
             if (MenuButton(new Rect(x + 132 * K, y, 34 * K, 34 * K), "+", 5002, MBtn.Normal, false, m_MT20) == MClick.Clicked)
-                m_MenuBots = Mathf.Min((MenuShowdownOnlineSetup ? Mathf.Max(2, ShowdownRules.Capacity(SelectedMapKey)) : BotManager.MaxTotalPlayers) - 1, m_MenuBots + 1);
+                m_MenuBots = Mathf.Min(MenuBotLimit - 1, m_MenuBots + 1);
+            m_MenuBots = Mathf.Min(m_MenuBots, MenuBotLimit - 1);   // ao trocar para um mapa/modo com menos lugares
             if (MenuButton(new Rect(x + 176 * K, y, w - 176 * K, 34 * K), BotManager.DifficultyLabel(BotManager.Difficulty).ToUpperInvariant(), 5003, MBtn.Normal, false, m_MT14) == MClick.Clicked)
             {
                 BotManager.Difficulty = (BotDifficulty)(((int)BotManager.Difficulty + 1) % 3);
