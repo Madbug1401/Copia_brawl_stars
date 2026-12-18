@@ -87,7 +87,8 @@ namespace FPSLAN
             {
                 // Trocar de personagem não pode servir para curar nem recarregar: mantém a fração de vida,
                 // a munição é limitada em PlayerCombat.OnBrawlerChanged e a carga do super fica como estava.
-                int oldMax = Mathf.Max(1, MaxHealth);
+                // O HeroId já mudou: o máximo antigo calcula-se com o personagem anterior
+                int oldMax = Mathf.Max(1, StatResolver.MaxHealth(BrawlerRegistry.Get(previous), m_Player.Effective.Value));
                 float fraction = Mathf.Clamp01(Health.Value / (float)oldMax);
                 m_Player.ServerRefreshEffectiveStats();
                 Health.Value = HeroSwapHealth(fraction, MaxHealth);
