@@ -517,6 +517,7 @@ namespace FPSLAN
         {
             if (!m_Player.IsLocalHuman) return;
             GameUI.ShowHitMarker(headshot, killed);
+            GameUI.NoteHitOn(victimPosition);
             GameUI.AddDamageNumber(victimPosition + Vector3.up * 2.1f, damage, headshot, killed);
             if (executed)
             {

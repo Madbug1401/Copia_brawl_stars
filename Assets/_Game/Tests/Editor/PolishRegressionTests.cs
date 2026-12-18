@@ -31,6 +31,16 @@ namespace FPSLAN.Tests
             Assert.AreEqual(72f, PlayerVisuals.ViewModelFov(72f), "a mira continua a aproximar as mãos");
         }
 
+        [Test]
+        public void EnemyHealthBar_ShowsOnlyForFourSecondsAfterYourLastHit()
+        {
+            Assert.IsFalse(GameUI.ShowsEnemyBar(-1f, 10f), "nunca atingido: sem barra");
+            Assert.IsTrue(GameUI.ShowsEnemyBar(10f, 10f), "acabou de levar dano");
+            Assert.IsTrue(GameUI.ShowsEnemyBar(10f, 13.9f));
+            Assert.IsFalse(GameUI.ShowsEnemyBar(10f, 14.1f), "4 s depois do último dano desaparece");
+            Assert.IsTrue(GameUI.ShowsEnemyBar(13f, 16.5f), "novo dano renova os 4 s");
+        }
+
         // ------------------------------------------------------------------ notificações do HUD
 
         static readonly UnityEngine.Color C = UnityEngine.Color.white;

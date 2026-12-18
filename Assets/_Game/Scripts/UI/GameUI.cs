@@ -117,6 +117,26 @@ namespace FPSLAN
         /// <summary>Acertos confirmados pelo host neste PC (testes de rede).</summary>
         public static int HitConfirmCount;
 
+        /// <summary>Segundos em que a barra de vida de um inimigo fica visível depois do último dano que lhe fizeste.</summary>
+        public const float EnemyBarSeconds = 4f;
+        public static bool ShowsEnemyBar(float lastHitTime, float now) => lastHitTime >= 0f && now - lastHitTime <= EnemyBarSeconds;
+        readonly Dictionary<ulong, float> m_LastHitOn = new Dictionary<ulong, float>();
+
+        /// <summary>Confirmação de acerto: o inimigo mais perto do ponto de impacto passa a mostrar a barra de vida.</summary>
+        public static void NoteHitOn(Vector3 victimPosition)
+        {
+            if (s_Instance == null) return;
+            var me = PlayerNetwork.Local;
+            PlayerNetwork best = null; float bestD = 2.5f * 2.5f;
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null || p == me || !p.IsSpawned) continue;
+                float d = (p.transform.position - victimPosition).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            if (best != null) s_Instance.m_LastHitOn[best.Id] = Time.time;
+        }
+
         public static void ShowHitMarker(bool headshot, bool killed)
         {
             HitConfirmCount++;
@@ -537,7 +557,8 @@ namespace FPSLAN
             }
 
             DrawVignettes();
-            // HUD limpo: sem barras por cima das cabeças nem números de dano.
+            // HUD limpo: barras só dos inimigos que atingiste nos últimos 4 s; sem números de dano.
+            if (IsGameplayOverlayVisible) DrawOverheadBars();
             if (!m_Paused && !m_SettingsOpen && !ProgressionUI.IsOpen) DrawHud();
             if (IsGameplayOverlayVisible) DrawNotifications();
 
@@ -942,6 +963,7 @@ namespace FPSLAN
                 if (p == null || p == me || !p.IsSpawned || p.Health.IsDead) continue;
                 if (!m_Visible.TryGetValue(p.Id, out bool vis) || !vis) continue;
                 if (p.Visuals != null && p.Visuals.IsConcealedForLocal) continue;
+                if (!m_LastHitOn.TryGetValue(p.Id, out float lastHit) || !ShowsEnemyBar(lastHit, Time.time)) continue;
 
                 var head = p.Visuals != null ? p.Visuals.HeadPosition : p.transform.position + Vector3.up * 1.6f;
                 if (CombatSystem.SmokeBlocks(cam.transform.position, head)) continue; // no fumo: sem nome nem barra
@@ -1041,8 +1063,10 @@ namespace FPSLAN
             bool matchOver = MatchManager.IsMatchOver;
             if (me.Health.IsDead) { if (!matchOver) DrawDeathOverlay(me); }
             else if (!matchOver) DrawCrosshair(me, Screen.width / 2f, Screen.height / 2f, s);
-            // HUD limpo: só mira, tempo, rede/voz, dica do placar e as mensagens de aviso (DrawNotifications).
-            // Sem vida/munição, Super, placar do topo nem feed de abates.
+            // HUD limpo: mira, vida/munição, Super, tempo, rede/voz, dica do placar e as mensagens de aviso.
+            // Sem placar do topo nem feed de abates.
+            DrawHudVitals(me, s);
+            DrawSuperButton(me, s);
             if (!matchOver) DrawHudTimer(me, s);
             DrawHudNetwork(s);
             DrawHudVoice(me, s);
