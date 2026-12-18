@@ -1060,8 +1060,18 @@ namespace FPSLAN
             var ink = new Color(0f, 0f, 0f, 0.6f);
             var brawler = me.Brawler;
             bool sniper = brawler != null && brawler.firstPerson.rig == RigStyle.Sniper;
+            bool shotgun = brawler != null && brawler.firstPerson.rig == RigStyle.Shotgun;
             bool armed = me.Combat.InSuperMode;
-            if (sniper)
+            if (shotgun)
+            {
+                // Riot: mira em círculo (lê-se como a dispersão da espingarda) com ponto central
+                float d = 44 * s;
+                Tex(new Rect(cx - d / 2f - 1.5f, cy - d / 2f - 1.5f, d + 3, d + 3), m_Ring, ink);
+                Tex(new Rect(cx - d / 2f, cy - d / 2f, d, d), m_Ring, cc);
+                Tex(new Rect(cx - 3.5f * s, cy - 3.5f * s, 7 * s, 7 * s), m_Circle, ink);
+                Tex(new Rect(cx - 2.5f * s, cy - 2.5f * s, 5 * s, 5 * s), m_Circle, cc);
+            }
+            else if (sniper)
             {
                 // Mira própria da sniper: anel fino com ponto central (vermelha com o tiro fatal armado)
                 var rc = armed ? new Color(1f, 0.25f, 0.2f, 0.95f) : cc;
