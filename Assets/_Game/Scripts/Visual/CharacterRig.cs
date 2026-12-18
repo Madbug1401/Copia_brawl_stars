@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -41,6 +41,9 @@ namespace FPSLAN
         float m_NextEffect;
         bool m_SuperMode;
         WeaponModel m_Minigun;
+        SlidePose m_Slide;
+        /// <summary>Pose de deslize do modelo (null nos bonecos de primitivas).</summary>
+        public SlidePose Slide => m_Slide;
         readonly List<Renderer> m_MinigunRenderers = new List<Renderer>();
         float m_MinigunSpin;
 
@@ -157,9 +160,26 @@ namespace FPSLAN
             if (m_Anim.isHuman)
             {
                 m_Holder = m_Anim.gameObject.AddComponent<ModelWeaponHolder>();
+                // Deslize: pose visual por cima do Animator (lida pela CrouchPose no jogo).
+                m_Slide = m_Anim.gameObject.AddComponent<SlidePose>();
                 m_Holder.Setup(m_Anim, Root, m_SocketR, m_SocketL, Style);
+                m_Holder.dualActor = (b.brawlerId == "sprayer" && Style == RigStyle.DualSprayCans)
+                    || (b.brawlerId == "gunslinger" && Style == RigStyle.DualSMG);
+                if (m_Holder.dualActor && b.brawlerId=="sprayer") m_Holder.SetupSpray();
+                if (m_Holder.dualActor && b.brawlerId=="gunslinger") m_Holder.SetupEkko(StylizedHands.For(b,m_Look));
+                if (b.brawlerId == "shotgunner" && Style == RigStyle.Shotgun) m_Holder.ConfigureRiot(b);
+                else m_Holder.elenco = ElencoPose.Create(b, m_Anim, Root, m_SocketR, m_SocketL, m_WeaponR, m_WeaponL);
+                // Riot, Mr.S e Ekko: contacto com o chão na morte (os outros três usam o ElencoFeet).
+                if (m_Holder.elenco == null)
+                {
+                    var floor = m_Anim.gameObject.AddComponent<DeathFloor>();
+                    floor.Setup(m_Anim, Root, m_Holder);
+                    floor.soles = b.brawlerId == "sprayer" || b.brawlerId == "gunslinger";
+                    floor.UseSoles(b.brawlerId, Root.Find("Model")?.GetComponentInChildren<SkinnedMeshRenderer>(), m_Slide);
+                }
             }
 
+            if (m_Slide != null) m_Slide.Setup(m_Anim, Root);
             foreach (var r in Root.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = shadows;
@@ -192,6 +212,18 @@ namespace FPSLAN
             {
                 m_Holder.pitch = f.pitch;
                 m_Holder.holding = !m_Dead;
+                if (m_Holder.dualActor)
+                {
+                    m_Holder.DualTick(dt, f.grounded, m_Slide.Weight, m_SuperMode, m_Hurt);
+                    if (m_Minigun != null)
+                    {
+                        SetWeaponVisible(m_WeaponR, m_Holder.ShowPair);
+                        SetWeaponVisible(m_WeaponL, m_Holder.ShowPair);
+                        SetWeaponVisible(m_Minigun, m_Holder.ShowSpecial);
+                    }
+                }
+                if (m_Holder.riotRun) m_Holder.RiotTick(dt, f.grounded);
+                m_Holder.elenco?.Tick(dt, f.grounded, m_SuperMode, m_Minigun);
             }
 
             if (m_Dead)
@@ -226,6 +258,12 @@ namespace FPSLAN
 
             // explosivos e arco: a arma "na mão" desaparece por instantes depois de lançar
             // (dinamite: só a mão que lançou fica vazia)
+            if (Style == RigStyle.DualExplosives && m_Holder != null && m_Holder.elenco != null)
+            {
+                SetHeldVisible(m_WeaponR, m_Holder.elenco.TossVisible(false));
+                SetHeldVisible(m_WeaponL, m_Holder.elenco.TossVisible(true));
+                return;
+            }
             bool held = Time.time >= m_HideHeldUntil;
             bool tnt = Style == RigStyle.DualExplosives;
             SetHeldVisible(m_WeaponR, held || (tnt && m_ThrowSide != 0));
@@ -517,7 +555,8 @@ namespace FPSLAN
 
         public Vector3 GetMuzzle(int shotIndex)
         {
-            if (m_SuperMode && m_Minigun != null) return m_Minigun.Muzzle(0);
+            if (m_Minigun != null && (m_Holder != null && m_Holder.dualActor ? m_Holder.ShowSpecial : m_SuperMode))
+                return m_Minigun.Muzzle(0);
             bool dual = m_WeaponL != null && m_WeaponR != null;
             WeaponModel w;
             // dinamite: o 1.º disparo sai antes de OnAttack, por isso usa a mão "seguinte"
@@ -537,8 +576,15 @@ namespace FPSLAN
         {
             if (m_IsModel && m_Anim != null)
             {
-                if (super && HasAnimParam(AnimSuper)) m_Anim.SetTrigger(AnimSuper);
-                else if (HasAnimParam(AnimAttack)) m_Anim.SetTrigger(AnimAttack);
+                // A pose do Lince já conduz o gesto. O clip de UpperBody também
+                // rodava a cabeça durante a recarga.
+                if (m_Holder == null || m_Holder.elenco?.LinceRig != true)
+                {
+                    if (super && HasAnimParam(AnimSuper)) m_Anim.SetTrigger(AnimSuper);
+                    else if (HasAnimParam(AnimAttack)) m_Anim.SetTrigger(AnimAttack);
+                }
+                if (m_Holder != null && m_Holder.dualActor) m_Holder.DualAction(super, duration);
+                if (m_Holder != null && m_Holder.riotRun) m_Holder.RiotAttack(super,duration);
                 if (m_Holder != null) m_Holder.Kick(super ? 1.6f : 1f, -1);
             }
             m_AttackT = 0f;
@@ -549,7 +595,7 @@ namespace FPSLAN
             {
                 case RigStyle.Bow:
                     m_Draw = 0f;
-                    m_HideHeldUntil = Time.time + 0.35f;
+                    m_HideHeldUntil = Time.time + ElencoHands.CageArrowDelay;
                     break;
                 case RigStyle.DualExplosives:
                     m_HideHeldUntil = Time.time + 0.7f;
@@ -562,6 +608,7 @@ namespace FPSLAN
                     m_Pump = 0f;
                     break;
             }
+            if (m_Holder != null) m_Holder.elenco?.Attack(super, duration, m_ThrowSide);
         }
 
         /// <summary>Cada disparo de uma rajada (alterna as mãos nos estilos duplos).</summary>
@@ -576,6 +623,7 @@ namespace FPSLAN
             bool leftShot = m_WeaponL != null && m_WeaponR != null && Mathf.Abs(shotIndex) % 2 == 1;
             if (leftShot) m_KickL = 1f;
             else m_KickR = 1f;
+            if (m_Holder != null && m_Holder.riotRun) m_Holder.RiotPrimaryFlash();
             if (m_Holder != null) m_Holder.Kick(0.8f, leftShot ? 1 : 0);
             if (Style == RigStyle.Shotgun || Style == RigStyle.Sniper) m_BodyKick = 1f;
         }
@@ -592,6 +640,7 @@ namespace FPSLAN
             {
                 if (on)
                 {
+                    if (m_Holder != null && m_Holder.dualActor && m_Minigun != null) return;
                     m_Minigun = WeaponModels.BuildMinigun(m_SocketR, m_Accent, m_Shadows);
                     m_Minigun.root.localPosition = new Vector3(0.06f, 0.02f, 0.05f);
                     m_Minigun.root.localScale = Vector3.one * 0.85f;
@@ -605,7 +654,17 @@ namespace FPSLAN
                     m_Renderers.AddRange(m_MinigunRenderers);
                     m_SuperPose = 1f;
                 }
-                else if (m_Minigun != null)
+                // No Ekko humanoide, conserva a instância sob a raiz para permitir inverter a troca a meio.
+                if (m_Holder != null && m_Holder.dualActor)
+                {
+                    if (on)
+                    {
+                        m_Holder.minigun = m_Minigun.root;
+                        SetWeaponVisible(m_Minigun, false);
+                    }
+                    return;
+                }
+                if (!on && m_Minigun != null)
                 {
                     foreach (var r in m_MinigunRenderers) m_Renderers.Remove(r);
                     m_MinigunRenderers.Clear();
@@ -614,6 +673,7 @@ namespace FPSLAN
                 }
                 SetWeaponVisible(m_WeaponL, !on);
                 SetWeaponVisible(m_WeaponR, !on);
+                if (m_Holder != null) m_Holder.minigun = m_Minigun != null ? m_Minigun.root : null;
             }
             else if (Style == RigStyle.Sniper && m_WeaponR != null)
             {
@@ -628,6 +688,8 @@ namespace FPSLAN
 
         public void OnHurt()
         {
+            if (m_Holder != null && m_Holder.riotRun) m_Holder.RiotDamage();
+            if (m_Holder != null) m_Holder.elenco?.Hurt();
             m_Hurt = 1f;
             m_Flash = 1f;
             if (m_IsModel && m_Anim != null && HasAnimParam(AnimHurt)) m_Anim.SetTrigger(AnimHurt);
@@ -651,7 +713,11 @@ namespace FPSLAN
                     m_Anim.Update(0f);
                 }
             }
-            if (m_Holder != null) m_Holder.holding = !dead;
+            if (m_Holder != null)
+            {
+                m_Holder.holding = !dead;
+                m_Holder.elenco?.Death(dead);
+            }
         }
 
         public void SetVisible(bool visible)

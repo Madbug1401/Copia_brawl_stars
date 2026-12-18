@@ -7,8 +7,12 @@ namespace FPSLAN
     public static class SprayCanBranding
     {
         static Mesh s_Label;
+        /// <summary>Rótulo SITA nas latas do Mr.S: retirado (já não é necessário).</summary>
+        public static bool Enabled = false;
+
         public static void AddTo(Transform can)
         {
+            if (!Enabled) return;
             var material = Resources.Load<Material>("Branding/SitaSprayLabel");
             if (material == null) return;
             if (s_Label == null) s_Label = MakeLabel();

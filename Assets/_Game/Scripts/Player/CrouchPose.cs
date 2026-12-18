@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace FPSLAN
 {
@@ -13,6 +13,7 @@ namespace FPSLAN
         PlayerMotor m_Motor;
         Transform m_Rig;
         float m_Lean;
+        float m_Posed;
         float m_NextDust;
         Vector3 m_BaseScale = Vector3.one, m_SetScale = new Vector3(-1f, -1f, -1f);
         Quaternion m_BaseRot = Quaternion.identity, m_SetRot = new Quaternion(0f, 0f, 0f, 0f);
@@ -24,6 +25,11 @@ namespace FPSLAN
             if (m_Motor == null) return;
             float blend = m_Motor.CrouchBlend;
             bool sliding = m_Motor.IsSliding;
+            // Modelos com pose de deslize: o corpo deita-se de verdade e deixa de ser achatado no deslize.
+            if (m_Rig == null || m_Rig.parent != transform) m_Rig = FindRig();
+            var pose = m_Rig != null ? m_Rig.GetComponentInChildren<SlidePose>() : null;
+            if (pose != null) pose.sliding = sliding;
+            m_Posed = Mathf.MoveTowards(m_Posed, pose != null && sliding ? 1f : 0f, Time.deltaTime / 0.2f);
             m_Lean = Mathf.MoveTowards(m_Lean, sliding ? 1f : 0f, Time.deltaTime * 8f);
             if (blend <= 0.001f && m_Lean <= 0.001f)
             {
@@ -40,10 +46,10 @@ namespace FPSLAN
                 var baseRot = m_Rig.localRotation == m_SetRot ? m_BaseRot : m_Rig.localRotation;
                 m_BaseScale = baseScale;
                 m_BaseRot = baseRot;
-                float k = m_Motor.CrouchScale;
-                float widen = Mathf.Lerp(1f, 1.08f, blend);
+                float k = Mathf.Lerp(m_Motor.CrouchScale, 1f, m_Posed);
+                float widen = Mathf.Lerp(1f, Mathf.Lerp(1.08f, 1f, m_Posed), blend);
                 m_SetScale = new Vector3(baseScale.x * widen, baseScale.y * k, baseScale.z * widen);
-                m_SetRot = baseRot * Quaternion.Euler(-14f * m_Lean, 0f, 0f);
+                m_SetRot = baseRot * Quaternion.Euler(-14f * m_Lean * (1f - m_Posed), 0f, 0f);
                 m_Rig.localScale = m_SetScale;
                 m_Rig.localRotation = m_SetRot;
             }

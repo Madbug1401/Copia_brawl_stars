@@ -73,6 +73,20 @@ float toon_hash(float2 p)
 float4 toon_albedo(toon_v2f i, float3 n)
 {
     float4 albedo = tex2D(_MainTex, i.uv) * _Color * i.color;
+    #if defined(LINCE_AGENT)
+    // O mapa pintado serve de máscara para três acabamentos acromáticos.
+    float3 paint = albedo.rgb;
+    float peak = max(paint.r,max(paint.g,paint.b));
+    float3 hue = paint / max(peak,0.001);
+    float satin = smoothstep(0.19,0.57,hue.g-hue.b)*smoothstep(0.45,0.86,hue.r);
+    float trim = smoothstep(0.45,0.83,hue.g)*smoothstep(0.23,0.63,hue.b-hue.r);
+    float graphite = smoothstep(0.08,0.47,hue.b-hue.r);
+    float steel = max(satin,trim);
+    float tone = lerp(lerp(0.16,0.285,graphite),0.43,steel);
+    float bevel = smoothstep(0.52,0.98,min(hue.r,min(hue.g,hue.b)));
+    albedo.rgb = (peak * lerp(tone,0.52,bevel)).xxx;
+    albedo.a *= lerp(0.32,0.72,steel);
+    #endif
     // Mosaico em espaço do mundo (chão de relva/areia em quadrados)
     if (_Checker > 0.001)
     {
