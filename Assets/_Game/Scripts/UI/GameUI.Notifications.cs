@@ -36,7 +36,7 @@ namespace FPSLAN
         public static void ClearNotifications() => s_Notices.Clear();
 
         /// <summary>Topo das notificações: abaixo do placar e dos painéis de objetivo, longe da mira.</summary>
-        public static float NoticeTop(float s) => 236 * s;
+        public static float NoticeTop(float s) => 244 * s;
 
         // ---------------- avisos que o próprio HUD deteta (sem RPC novo): ronda ganha/perdida no Knockout
         FixedString64Bytes m_NoticeMatch;
@@ -91,7 +91,12 @@ namespace FPSLAN
             float textWidth = m_NoticeStyle.CalcSize(s_NoticeMeasure).x;
             float maxWidth = Mathf.Min(640 * s, Screen.width * 0.86f);
             float width = Mathf.Clamp(textWidth + pad * 2 + (icon ? iconSize + 10 * s : 0f), 200 * s, maxWidth);
-            float y = NoticeTop(s) - slide * 14 * s;
+            float top = NoticeTop(s);
+            // Morto: o ecrã de eliminação ocupa o centro-alto; a notificação desce para baixo do «Respawning»
+            var me = PlayerNetwork.Local;
+            if (me != null && me.Health != null && me.Health.IsDead && !(MatchManager.IsCoopActive && !MatchManager.IsMatchOver))
+                top = Screen.height * 0.28f + 215 * s;
+            float y = top - slide * 14 * s;
             var r = new Rect(Mathf.Round(Screen.width * 0.5f - width * 0.5f), Mathf.Round(y), Mathf.Round(width), Mathf.Round(height));
 
             var edge = n.color;
