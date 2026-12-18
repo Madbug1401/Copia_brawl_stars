@@ -104,14 +104,14 @@ namespace FPSLAN
         }
 
         static Vector3 ReachCorrection(Animator anim, HumanBodyBones upper, HumanBodyBones lower,
-            HumanBodyBones hand, Vector3 target)
+            HumanBodyBones hand, Vector3 target, float extension = .97f)
         {
             var shoulder = anim.GetBoneTransform(upper);
             var elbow = anim.GetBoneTransform(lower);
             var wrist = anim.GetBoneTransform(hand);
             if (shoulder == null || elbow == null || wrist == null) return Vector3.zero;
             float reach = (Vector3.Distance(shoulder.position, elbow.position) +
-                Vector3.Distance(elbow.position, wrist.position)) * 0.97f;
+                Vector3.Distance(elbow.position, wrist.position)) * extension;
             var delta = target - shoulder.position;
             return shoulder.position + Vector3.ClampMagnitude(delta, reach) - target;
         }
@@ -485,9 +485,9 @@ namespace FPSLAN
             if (m_Transfer > 0f && minigun != null)
             {
                 // Os dois apoios movem-se em conjunto até ficarem ao alcance dos dois braços.
-                var position = body + yaw * (new Vector3(.105f, .275f + .45f * raise - .04f * drop,
-                    .195f - .036f * m_LiftR) * scale);
-                var rotation = aim * Quaternion.Euler(-5f + 12f * drop - 3f * m_LiftR, -21f, -4f);
+                var position = body + yaw * (new Vector3(.236f, .035f + .35f * raise - .04f * drop,
+                    .197f - .022f * m_LiftR) * scale);
+                var rotation = aim * Quaternion.Euler(-5f + 12f * drop - 3f * m_LiftR, -42f, -4f);
                 minigun.SetPositionAndRotation(position, rotation);
                 var rear = Wrist(minigun, MinigunGrip, false, false);
                 var front = Wrist(minigun, MinigunSupport, true, true);
@@ -495,7 +495,7 @@ namespace FPSLAN
                 for (int i = 0; i < 3; ++i)
                 {
                     correction += ReachCorrection(m_Anim, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm,
-                        HumanBodyBones.LeftHand, front + correction);
+                        HumanBodyBones.LeftHand, front + correction, ekkoSkin ? .79f : .97f);
                     correction += ReachCorrection(m_Anim, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm,
                         HumanBodyBones.RightHand, rear + correction);
                 }
@@ -512,7 +512,7 @@ namespace FPSLAN
             if (ekkoSkin)
             {
                 if (item == minigun)
-                    return item.TransformPoint(left ? MinigunSupport + SupportRotation * ekkoSupport
+                    return item.TransformPoint(left ? StylizedHands.TopBar + ekkoSupport
                         : MinigunGrip + RearRotation * ekkoR);
                 return item.TransformPoint(PairOffset + PairRotation * (left ? ekkoL : ekkoR));
             }
@@ -574,7 +574,7 @@ namespace FPSLAN
         internal static readonly Vector3 PairOffset = new Vector3(0f,.009f,-.019f);
         internal static readonly Quaternion PairRotation = Quaternion.Euler(15f,0,0);
         static readonly Quaternion RearRotation = Quaternion.Euler(10f,0,0);
-        static readonly Quaternion SupportRotation = Quaternion.LookRotation(new Vector3(.75f,.66f,0),Vector3.forward);
+        static readonly Quaternion SupportRotation = Quaternion.identity;
         static Vector3 Anchor(Transform hand)
         {
             return Vector3.Scale(hand.localScale,hand.Find("Wrist").localPosition);
@@ -590,7 +590,7 @@ namespace FPSLAN
             ekkoSleeves = jacket;
             ekkoRight = StylizedHands.BuildHand(m_Root,HandPose.Pistol,false,.028f,palette);
             ekkoLeft = StylizedHands.BuildHand(m_Root,HandPose.Pistol,true,.028f,palette);
-            ekkoFront = StylizedHands.BuildHand(m_Root,HandPose.Support,true,.043f,palette);
+            ekkoFront = StylizedHands.BuildBarHand(m_Root,palette);
             ekkoR = Anchor(ekkoRight);
             ekkoL = Anchor(ekkoLeft);
             ekkoSupport = Anchor(ekkoFront);
@@ -607,6 +607,24 @@ namespace FPSLAN
             ekkoFront.gameObject.SetActive(holding && t >= .5f);
             if (!holding) return;
 
+            // Rodar o plano do braço no eixo ombro-pulso mantém a pega e os comprimentos.
+            if (t > 0f)
+            {
+                var upper = m_Anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                var lower = m_Anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                var palm = m_Anim.GetBoneTransform(HumanBodyBones.LeftHand);
+                var axis = (palm.position - upper.position).normalized;
+                var bend = Vector3.ProjectOnPlane(lower.position - upper.position, axis);
+                var outward = Vector3.ProjectOnPlane(-m_Root.right - .92f * m_Root.up, axis);
+                if (bend.sqrMagnitude > 1e-6f && outward.sqrMagnitude > .01f)
+                {
+                    var keep = palm.rotation;
+                    float angle = Vector3.SignedAngle(bend, outward, axis);
+                    upper.rotation = Quaternion.AngleAxis(angle * Mathf.SmoothStep(0f,1f,t), axis) * upper.rotation;
+                    palm.rotation = keep;
+                }
+            }
+
             void Bind(Transform hand,Transform gun,bool left)
             {
                 var rot = gun.rotation * PairRotation;
@@ -617,7 +635,7 @@ namespace FPSLAN
                     scale = Mathf.Lerp(scale,minigun.lossyScale.x / m_Root.lossyScale.x,t);
                 }
                 var wrist = m_Anim.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
-                hand.localScale = new Vector3(left ? -scale : scale,scale,scale);
+                hand.localScale = new Vector3(left && hand != ekkoFront ? -scale : scale,scale,scale);
                 hand.rotation = rot;
                 var anchor = left ? (t < .5f ? ekkoL : ekkoSupport) : ekkoR;
                 hand.position = wrist.position - rot * (anchor * (scale * m_Root.lossyScale.x));

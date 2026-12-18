@@ -105,6 +105,39 @@ namespace FPSLAN
         /// </summary>
         /// <param name="indexTip">Pose Can: ponta do indicador (espaço da mão) — o dedo passa por cima do bocal até lá.</param>
         /// <param name="valveTop">Pose Can com indexTip: altura do topo do bocal (espaço da mão).</param>
+        // Fixed transverse handle on Ekko's Minigun. Coordinates relative to the bar, in mm.
+        internal static readonly Vector3 TopBar = new Vector3(0,.127f,.384f);
+        internal static Transform BuildBarHand(Transform parent, HandPalette palette)
+        {
+            var mesh = new OrganicMesh();
+            Vector3 P(float x,float y,float z) => new Vector3(x,y,z)*.001f;
+            Ring R(float x,float y,float z,float r,float h) => new Ring(P(x,y,z),r*.001f,h*.001f,palette.skin);
+            mesh.Tube(new[] {
+                R(-51,42,-82,31,26), R(-41,40,-64,34,26), R(-22,35,-39,42,23),
+                R(-9,34,-16,46,20), R(-3,34,3,45,17), R(-1,31,16,41,14)
+            },Vector3.right,true,true,18,3,.6f);
+            for(int i=0;i<4;i++)
+            {
+                float x=30-20*i, r=FingerRad[i]*1000, reach=FingerLen[i];
+                mesh.Tube(new[] {
+                    R(x-6,34,-9,r+1,r+2),R(x,32,13,r+1,r+2),
+                    R(x,24,26,r,r+1),R(x,6,32,r,r),
+                    R(x,-12,29,r*.94f,r),R(x,-23,19,r*.9f,r*.94f),
+                    R(x,-29,18-18*reach,r*.83f,r*.86f),
+                    R(x,-26,14-29*reach,r*.74f,r*.78f)
+                },Vector3.right,true,true,12);
+            }
+            mesh.Tube(new[] {
+                R(6,28,-39,19,18),R(21,19,-33,17,16),R(31,2,-31,14,14),
+                R(35,-13,-26,12,13),R(36,-23,-13,11,12),R(34,-26,2,10,10)
+            },Vector3.right,true,true,14);
+            var hand=mesh.Attach(parent,"BarHandL",false);
+            var wrist=new GameObject("Wrist").transform;
+            wrist.SetParent(hand,false);
+            wrist.localPosition=P(-51,42,-82);
+            return hand;
+        }
+
         public static Transform BuildHand(Transform parent, HandPose pose, bool left, float radius, HandPalette pal, float canTop = DefaultCanTop,
             Vector3? indexTip = null, float valveTop = 0f, float thumbDrop = 0f)
         {

@@ -105,8 +105,8 @@ namespace FPSLAN
         float m_Transform;          // 0 = armas normais, 1 = Minigun em posição
         WeaponModel m_Minigun;
         Transform m_MinigunHolder;
-        Vector3 m_MinigunRest = new Vector3(0.17f, -0.23f, 0.36f);
-        /// <summary>Onde as mãos agarram a Minigun (espaço do suporte): pega traseira e por baixo dos canos.</summary>
+        Vector3 m_MinigunRest = new Vector3(.155f, -.327f, .34f);
+        /// <summary>Onde as mãos agarram a Minigun (espaço do suporte): pega traseira e na alça superior.</summary>
         Vector3 m_MinigunGripR = new Vector3(0f, -0.13f, -0.06f), m_MinigunGripL = new Vector3(-0.02f, -0.06f, 0.3f);
         float m_MinigunSpin;
 
@@ -119,7 +119,8 @@ namespace FPSLAN
         float m_RiotSprint;
         bool m_DualActor;
         float m_DualSprint, m_DualAir, m_SprayBlend, m_BurstR, m_BurstL;
-        Transform m_PairHand, m_SupportHand;
+        Transform m_PairHand, m_SupportHand, m_BarForearm, m_BarUpper, m_BarWrist;
+        const float BarForearm = .29f, BarUpper = .335f;
         Transform m_Shell;
 
         static bool s_Prewarmed;
@@ -372,11 +373,18 @@ namespace FPSLAN
 
             if (m_DualActor && Style == RigStyle.DualSMG && m_HandL != null)
             {
-                // Ekko apoia o peso com a palma aberta. Pré-gerar para a troca nunca construir uma mão a meio do gesto.
+                // Ekko apoia o peso com a mão fechada na alça superior. Pré-gerar para a troca nunca construir uma mão a meio do gesto.
                 m_PairHand = m_HandL;
-                m_SupportHand = Hand(m_GunL, Vector3.zero, HandPose.Support, true, .043f, Vector3.zero);
+                m_SupportHand = StylizedHands.BuildBarHand(m_GunL,m_Palette);
                 m_SupportHand.name = "SupportHandL";
                 m_SupportHand.gameObject.SetActive(false);
+                m_BarWrist = m_SupportHand.Find("Wrist");
+                m_BarForearm = StylizedHands.BuildForearm(m_Sway, m_Palette, BarForearm);
+                m_BarForearm.name = "BarForearmL";
+                m_BarUpper = StylizedHands.BuildUpperArm(m_Sway, m_Palette, BarUpper);
+                m_BarUpper.name = "BarUpperL";
+                m_BarForearm.gameObject.SetActive(false);
+                m_BarUpper.gameObject.SetActive(false);
             }
             m_Elenco?.Adorn(m_ArmR, m_ArmL);
             m_Knife = new GameObject("MeleeKnife").transform;
@@ -1002,9 +1010,8 @@ namespace FPSLAN
                 if (m_Minigun.fromModel)
                 {
                     // modelo 3D: a origem já é a pega traseira; a mão esquerda vai ao marcador "Support"
-                    m_MinigunGripR = new Vector3(0f, -0.01f, 0f);
-                    foreach (var t in m_Minigun.root.GetComponentsInChildren<Transform>(true))
-                        if (t.name == "Support") { m_MinigunGripL = m_MinigunHolder.InverseTransformPoint(t.position); break; }
+                    m_MinigunGripR = new Vector3(0f, -.02f, -.02f);
+                    m_MinigunGripL = StylizedHands.TopBar;
                 }
                 foreach (var t in m_MinigunHolder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = m_Layer;
                 foreach (var r in m_MinigunHolder.GetComponentsInChildren<Renderer>(true))
@@ -1246,13 +1253,13 @@ namespace FPSLAN
                         float depth = m_DualActor ? .41f : .75f;
                         m_MinigunHolder.localPosition = m_MinigunRest + new Vector3(0f, -depth * (1f - up), -0.03f * recoilR) + shake;
                         // Enquanto está em baixo, os canos apontam para o chão para não espreitarem no ecrã sem as mãos.
-                        m_MinigunHolder.localRotation = Quaternion.Euler(40f * (1f - up) - 6f * up - 3f * recoilR, -16f, -4f);   // ligeiramente de lado: os canos ficam à vista
+                        m_MinigunHolder.localRotation = Quaternion.Euler(40f * (1f - up) - 6f * up - 3f * recoilR, -14f, -4f);   // ligeiramente de lado: os canos ficam à vista
                         if (m_Minigun.drum != null) m_Minigun.drum.localRotation *= Quaternion.Euler(0f, 0f, (240f + 2200f * m_MinigunSpin) * dt * up);
-                        // As mãos passam para a Minigun (pega de trás e por baixo dos canos)
+                        // As mãos passam para a Minigun (pega de trás e na alça superior)
                         if (shown && m_HandR != null && m_HandL != null)
                         {
                             m_HandR.SetPositionAndRotation(m_MinigunHolder.TransformPoint(m_MinigunGripR), m_MinigunHolder.rotation * Quaternion.Euler(10f, 0f, 0f));
-                            m_HandL.SetPositionAndRotation(m_MinigunHolder.TransformPoint(m_MinigunGripL), m_MinigunHolder.rotation * m_SupportRotMinigun);
+                            m_HandL.SetPositionAndRotation(m_MinigunHolder.TransformPoint(m_MinigunGripL), m_MinigunHolder.rotation * Quaternion.Euler(-16f, 0f, 0f));
                         }
                         else
                         {
@@ -1473,7 +1480,7 @@ namespace FPSLAN
 
             // ---------------- pulsos virados para os cotovelos, depois os antebraços (fora do ecrã)
             AimWrist(m_HandR, m_Sway.TransformPoint(m_ElbowR), m_AimR);
-            AimWrist(m_HandL, m_Sway.TransformPoint(m_ElbowL), m_AimL);
+            if (m_HandL != m_SupportHand) AimWrist(m_HandL, m_Sway.TransformPoint(m_ElbowL), m_AimL);
             if (m_UpperArmR != null && m_HandR != null)
             {
                 // arco: o cotovelo fica a um antebraço do pulso, na direção do ponto de referência — recua quando
@@ -1487,7 +1494,29 @@ namespace FPSLAN
                 if (m_UpperArmR.gameObject.activeSelf != m_HandR.gameObject.activeInHierarchy) m_UpperArmR.gameObject.SetActive(m_HandR.gameObject.activeInHierarchy);
             }
             else StylizedHands.PoseForearm(m_ArmR, m_HandR, m_Sway.TransformPoint(m_ElbowR));
-            StylizedHands.PoseForearm(m_ArmL, m_HandL, m_Sway.TransformPoint(m_ElbowL));
+            var leftElbow = m_Sway.TransformPoint(m_ElbowL);
+            bool carrying = m_BarWrist && m_HandL == m_SupportHand && m_SupportHand.gameObject.activeInHierarchy;
+            if (m_BarUpper && m_BarUpper.gameObject.activeSelf != carrying)
+            {
+                m_BarUpper.gameObject.SetActive(carrying);
+                m_BarForearm.gameObject.SetActive(carrying);
+            }
+            if (carrying)
+            {
+                if (m_ArmL.gameObject.activeSelf) m_ArmL.gameObject.SetActive(false);
+                // Mesmo plano da terceira pessoa. O pulso segue a barra e o cotovelo abre para fora.
+                var wrist = m_Sway.InverseTransformPoint(m_BarWrist.position);
+                var axis = new Vector3(-.435f, -.322f, .245f) - wrist;
+                float span = Mathf.Clamp(axis.magnitude, .12f, BarUpper + BarForearm - .012f);
+                axis.Normalize();
+                float along = (span * span + BarForearm * BarForearm - BarUpper * BarUpper) / (2f * span);
+                var pole = Vector3.ProjectOnPlane(new Vector3(-1f, -.62f, 0f), axis).normalized;
+                var elbow = wrist + axis * along + pole * Mathf.Sqrt(Mathf.Max(0f, BarForearm * BarForearm - along * along));
+                leftElbow = m_Sway.TransformPoint(elbow);
+                StylizedHands.PoseLimb(m_BarForearm, m_BarWrist.position, leftElbow, m_SupportHand.up);
+                StylizedHands.PoseLimb(m_BarUpper, leftElbow, m_Sway.TransformPoint(wrist + axis * span), m_Sway.up);
+            }
+            else StylizedHands.PoseForearm(m_ArmL, m_HandL, leftElbow);
             if(denimR){
                 FitDenim(denimR,canWristR,1f);
                 FitDenim(denimL,canWristL,-1f);
@@ -1495,7 +1524,7 @@ namespace FPSLAN
             if (m_Forearms != null)
             {
                 m_Forearms.elbowR = m_Sway.TransformPoint(m_ElbowR);
-                m_Forearms.elbowL = m_Sway.TransformPoint(m_ElbowL);
+                m_Forearms.elbowL = leftElbow;
             }
 
             // Riot: os ombros acompanham parte do movimento da arma (antes da animação deste fotograma)
@@ -1521,8 +1550,7 @@ namespace FPSLAN
             }
         }
 
-        /// <summary>Mão esquerda na Minigun: por baixo dos canos, palma para cima.</summary>
-        static readonly Quaternion m_SupportRotMinigun = Quaternion.LookRotation(new Vector3(0.75f, 0.66f, 0f), Vector3.forward);
+        /// <summary>Mão esquerda na Minigun: na alça superior, palma para cima.</summary>
 
         static readonly Vector3 HandBack = new Vector3(Mathf.Sin(18f * Mathf.Deg2Rad), 0f, -Mathf.Cos(18f * Mathf.Deg2Rad));
 
