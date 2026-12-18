@@ -310,6 +310,7 @@ namespace FPSLAN
             }
             if (m_MOnlineT > 0.001f)
                 DrawMenuOnlinePanel(new Rect(panel.xMax + 14 * K, panel.y, 350 * K, OnlinePanelHeight));
+            if (m_MPublicOpen) DrawPublicBrowser();
         }
 
         /// <summary>Índice do botão STORY no menu inicial.</summary>
@@ -466,7 +467,7 @@ namespace FPSLAN
 
         // ================================================================== PLAY ONLINE (Unity Relay)
 
-        float OnlinePanelHeight => 400f * K;
+        float OnlinePanelHeight => (400f + PublicSectionHeight) * K;   // + secção «PÚBLICO» (GameUI.PublicRooms.cs)
 
         /// <summary>PLAY ONLINE: criar uma sala na Internet (Relay) ou entrar com o código de um amigo.</summary>
         void DrawMenuOnlinePanel(Rect r)
@@ -507,6 +508,9 @@ namespace FPSLAN
             if (string.IsNullOrEmpty(status) && ConnectionManager.Instance != null) status = ConnectionManager.Instance.Status;
             if (!string.IsNullOrEmpty(status))
                 MText(new Rect(x - 6 * K, y, w + 12 * K, 40 * K), status, m_MT12, new Color(1f, 0.75f, 0.65f), TextAnchor.UpperCenter, true);
+            y += 44 * K;
+
+            DrawOnlinePublicSection(x, w, y);
 
             m_MAlpha = oldA;
         }
@@ -533,9 +537,13 @@ namespace FPSLAN
 
         // ================================================================== ecrã de configuração
 
-        void OpenSetup(SetupContext ctx)
+        /// <param name="publicRoom">Online: a sala criada também aparece em «Jogos públicos».</param>
+        /// <param name="publicJoinName">Entrada a partir da lista pública (nome da sala); vazio = entrada por código.</param>
+        void OpenSetup(SetupContext ctx, bool publicRoom = false, string publicJoinName = null)
         {
             m_MSetupCtx = ctx;
+            m_MCreatePublic = publicRoom && ctx == SetupContext.Online;
+            m_PublicJoinName = ctx == SetupContext.OnlineJoin ? (publicJoinName ?? "") : "";
             if (!IsJoinCtx(ctx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo)
                 SelectMode(m_MStoryEntry ? StoryModeIndex : DeathmatchModeIndex, false);
             m_MScreen = MenuScreen.Setup;
@@ -549,7 +557,8 @@ namespace FPSLAN
         void BackToMain()
         {
             m_MLocalOpen = m_MSetupCtx == SetupContext.LocalHost || m_MSetupCtx == SetupContext.LocalJoin;
-            m_MOnlineOpen = m_MSetupCtx == SetupContext.OnlineJoin;
+            m_MOnlineOpen = m_MSetupCtx == SetupContext.OnlineJoin && string.IsNullOrEmpty(m_PublicJoinName);
+            if (m_MSetupCtx == SetupContext.OnlineJoin && !string.IsNullOrEmpty(m_PublicJoinName)) m_MPublicOpen = true;   // volta à lista pública
             m_MScreen = MenuScreen.Main;
             m_MScreenT = 0f;
             GUI.FocusControl(null);
@@ -1038,7 +1047,9 @@ namespace FPSLAN
             if (IsJoinCtx(ctx))
             {
                 MText(new Rect(x, y, w, 20 * K), "READY TO JOIN", m_MT12, MMuted, TextAnchor.MiddleLeft);
-                MText(new Rect(x, y + 18 * K, w, 28 * K), ctx == SetupContext.OnlineJoin ? "Online room " + m_RoomCode : "Server " + m_Ip, m_MT17, MCyan, TextAnchor.MiddleLeft);
+                MText(new Rect(x, y + 18 * K, w, 28 * K), ctx == SetupContext.OnlineJoin
+                    ? (string.IsNullOrEmpty(m_PublicJoinName) ? "Online room " + m_RoomCode : "Sala pública · " + m_PublicJoinName)
+                    : "Server " + m_Ip, m_MT17, MCyan, TextAnchor.MiddleLeft);
                 y += 70 * K;
                 if (MenuButton(new Rect(x, y, w, 64 * K), "JOIN MATCH", 5000, MBtn.Coral, false, m_MT20) == MClick.Clicked)
                     JoinFromSetup();
@@ -1053,7 +1064,7 @@ namespace FPSLAN
             else
             {
                 MText(new Rect(x, y, w, 20 * K), "MATCH", m_MT12, MMuted, TextAnchor.MiddleLeft);
-                MText(new Rect(x, y + 16 * K, w, 26 * K), "Online room · code appears in game (Esc)", m_MT14, MCyan, TextAnchor.MiddleLeft);
+                MText(new Rect(x, y + 16 * K, w, 26 * K), m_MCreatePublic ? "Sala pública · aparece em «Jogos públicos»" : "Online room · code appears in game (Esc)", m_MT14, MCyan, TextAnchor.MiddleLeft);
             }
             y += 48 * K;
 
@@ -1081,7 +1092,7 @@ namespace FPSLAN
             y += 46 * K;
             }
 
-            string label = ctx == SetupContext.Online ? "CREATE ROOM" : "CREATE SERVER";
+            string label = ctx == SetupContext.Online ? (m_MCreatePublic ? "CRIAR SALA PÚBLICA" : "CREATE ROOM") : "CREATE SERVER";
             if (MenuButton(new Rect(x, y, w, 58 * K), label, 5004, MBtn.Primary, false, m_MT20) == MClick.Clicked)
                 TryStartFromSetup(ctx);
         }
@@ -1101,10 +1112,10 @@ namespace FPSLAN
                 return;
             }
             // Online: a partida corre neste PC (host) e os amigos entram pelo Unity Relay com o código da sala.
-            StartHost(m_MenuBots, ctx == SetupContext.Online);
+            StartHost(m_MenuBots, ctx == SetupContext.Online, ctx == SetupContext.Online && m_MCreatePublic);
         }
 
-        void StartHost(int bots, bool online = false)
+        void StartHost(int bots, bool online = false, bool publicRoom = false)
         {
             if (NM != null && NM.IsListening) return;
             if (ConnectionManager.Instance == null) { MenuNotice("Network system not found in this scene."); return; }
@@ -1126,7 +1137,7 @@ namespace FPSLAN
                 SelectMap(MapIndex(LostGemMapKey));
                 MatchManager.MenuSelectedCompetitive = false;
             }
-            if (ConnectionManager.Instance.HostMap(SelectedMapKey, ConnectionManager.DefaultPort, online)) m_PendingBots = bots;
+            if (ConnectionManager.Instance.HostMap(SelectedMapKey, ConnectionManager.DefaultPort, online, publicRoom)) m_PendingBots = bots;
             else MenuNotice(ConnectionManager.Instance.Status);
         }
 
@@ -1251,6 +1262,7 @@ namespace FPSLAN
             if (e.keyCode == KeyCode.Escape)
             {
                 if (m_MAudioOpen) m_MAudioOpen = false;
+                else if (m_MPublicOpen) ClosePublicBrowser();
                 else if (m_MScreen == MenuScreen.Setup) BackToMain();
                 else if (m_MLocalOpen) m_MLocalOpen = false;
                 else if (m_MOnlineOpen) m_MOnlineOpen = false;
