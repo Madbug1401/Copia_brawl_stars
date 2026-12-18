@@ -523,7 +523,6 @@ namespace FPSLAN
 
         void OnGUI()
         {
-            if (CutsceneDirector.Current != null) return; // cutscene em curso: só ela desenha
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
             // Se as definições abriram a meio deste evento (clique na pausa), este evento não teve Layout:

@@ -223,7 +223,6 @@ namespace FPSLAN
 
         void OnGUI()
         {
-            if (CutsceneDirector.Current != null) return;
             GUI.depth = -10;
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
