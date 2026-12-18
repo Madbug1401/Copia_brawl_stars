@@ -17,6 +17,20 @@ namespace FPSLAN.Tests
             Assert.LessOrEqual(PlayerHealth.HeroSwapHealth(0.25f, 200), 50);
         }
 
+        // ------------------------------------------------------------------ 1.ª pessoa: braços cortados
+
+        [Test]
+        public void ViewModelCamera_NeverWidensPastTheTunedFrame()
+        {
+            // O mundo abre no sprint (90), no lançamento (92) e no deslize (98); as mãos e a arma não,
+            // senão aparecem as pontas cortadas dos braços nos cantos (ex.: Riot a deslizar).
+            Assert.AreEqual(85f, PlayerVisuals.ViewModelFov(98f));
+            Assert.AreEqual(85f, PlayerVisuals.ViewModelFov(92f));
+            Assert.AreEqual(85f, PlayerVisuals.ViewModelFov(90f));
+            Assert.AreEqual(85f, PlayerVisuals.ViewModelFov(85f));
+            Assert.AreEqual(72f, PlayerVisuals.ViewModelFov(72f), "a mira continua a aproximar as mãos");
+        }
+
         // ------------------------------------------------------------------ notificações do HUD
 
         static readonly UnityEngine.Color C = UnityEngine.Color.white;

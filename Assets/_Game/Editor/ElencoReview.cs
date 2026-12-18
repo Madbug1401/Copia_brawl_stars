@@ -268,7 +268,7 @@ public static class ElencoReview
                 rig.Tick(Dt,new RigFrame{grounded=true,worldVelocity=Vector3.forward*speed,pitch=0});
                 view.Tick(Dt,new ViewFrame{speed=speed,grounded=true,sprinting=i<SlideIn,sliding=on});
                 cam.transform.localRotation=Quaternion.Euler(0,0,-4f*roll);
-                cam.fieldOfView=overlay.fieldOfView=Mathf.Lerp(cam.fieldOfView,on?98f:i<SlideIn?90f:85f,1-Mathf.Exp(-8*Dt));
+                cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,on?98f:i<SlideIn?90f:85f,1-Mathf.Exp(-8*Dt));overlay.fieldOfView=PlayerVisuals.ViewModelFov(cam.fieldOfView);
                 int before=Time.frameCount;
                 await Awaitable.NextFrameAsync();
                 if(Time.frameCount!=before+1)throw new Exception("Passo perdido "+i);
@@ -330,7 +330,7 @@ public static class ElencoReview
             rig.Tick(Dt,new RigFrame{grounded=!air,worldVelocity=Vector3.forward*speed,pitch=pitch,superReady=i>=520&&i<Mode});
             view.Tick(Dt,new ViewFrame{speed=speed,grounded=!air,sprinting=sprint,superReady=i>=520&&i<Mode});
             cam.transform.localRotation=Quaternion.Euler(CameraShake.Sample(Dt));
-            cam.fieldOfView=overlay.fieldOfView=Mathf.Lerp(cam.fieldOfView,sprint?90f:85f,1-Mathf.Exp(-8*Dt));
+            cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,sprint?90f:85f,1-Mathf.Exp(-8*Dt));overlay.fieldOfView=PlayerVisuals.ViewModelFov(cam.fieldOfView);
             int before=Time.frameCount;
             await Awaitable.NextFrameAsync();
             if(Time.frameCount!=before+1)throw new Exception("Passo perdido "+i);

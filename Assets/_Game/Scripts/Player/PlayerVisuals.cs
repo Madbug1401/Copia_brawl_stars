@@ -14,6 +14,13 @@ namespace FPSLAN
     public class PlayerVisuals : NetworkBehaviour
     {
         public const string ViewModelLayerName = "ViewModel";
+        /// <summary>
+        /// Campo de visão máximo da câmara das mãos/arma. O mundo abre no sprint, no lançamento e no deslize, mas os
+        /// braços e a arma mantêm o enquadramento afinado: com mais campo apareciam as pontas cortadas dos braços nos
+        /// cantos do ecrã (ex.: ombro da Riot a deslizar). A mira (campo mais estreito) continua a aproximá-los.
+        /// </summary>
+        public const float ViewModelMaxFov = 85f;
+        public static float ViewModelFov(float worldFov) => Mathf.Min(worldFov, ViewModelMaxFov);
 
         [Header("Referências (preenchidas pelo setup)")]
         public Renderer[] bodyRenderers;
@@ -335,7 +342,7 @@ namespace FPSLAN
                 m_ViewCamera.depth = m_Camera.depth + 1f;
                 m_ViewCamera.nearClipPlane = 0.01f;
                 m_ViewCamera.farClipPlane = 5f;
-                m_ViewCamera.fieldOfView = m_Camera.fieldOfView;
+                m_ViewCamera.fieldOfView = ViewModelFov(m_Camera.fieldOfView);
                 m_ViewCamera.allowHDR = m_Camera.allowHDR;
                 m_ViewCamera.allowMSAA = m_Camera.allowMSAA;
             }
@@ -749,7 +756,7 @@ namespace FPSLAN
                 // mira sem luneta: zoom ligeiro com o mesmo peso da pose (a Lince mantém a lógica da luneta à parte)
                 if (!scoped && !sniper) fov = Mathf.Lerp(fov, GameSession.AimFov, m_AimWeight);
                 m_Camera.fieldOfView = Mathf.Lerp(m_Camera.fieldOfView, fov, 1f - Mathf.Exp(-(scoped ? 14f : 8f) * dt));
-                if (m_ViewCamera != null) m_ViewCamera.fieldOfView = m_Camera.fieldOfView;
+                if (m_ViewCamera != null) m_ViewCamera.fieldOfView = ViewModelFov(m_Camera.fieldOfView);
             }
 
             UpdateTrajectory(dead);
