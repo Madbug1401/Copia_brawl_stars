@@ -35,6 +35,8 @@ namespace FPSLAN
         public bool IsOnline { get; private set; }
         /// <summary>Código da sala online (vazio na LAN). O host partilha-o; os outros escrevem-no em PLAY ONLINE.</summary>
         public string RoomCode { get; private set; } = "";
+        /// <summary>A sala online alojada neste PC foi criada como pública (anunciada em «Jogos públicos»).</summary>
+        public bool IsPublicRoom { get; private set; }
 
         float m_ConnectStartedAt;
         string m_ConnectTarget = "";
@@ -46,9 +48,10 @@ namespace FPSLAN
         static GameMode s_HostMode;
         static ushort s_HostPort;
         static bool s_HostOnline;
+        static bool s_HostPublic;   // sala online pública (só com s_HostOnline)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetPendingHost() { s_HostAfterLoad = false; s_HostOnline = false; s_SignIn = null; s_CommandLineJoinDone = false; }
+        static void ResetPendingHost() { s_HostAfterLoad = false; s_HostOnline = false; s_HostPublic = false; s_SignIn = null; s_CommandLineJoinDone = false; }
 
         void Awake()
         {
@@ -65,7 +68,11 @@ namespace FPSLAN
 
         public static bool SupportsGemGrab(string mapKey) => mapKey == "santiago" || mapKey == "sal" || mapKey == "fogo";
 
-        public bool HostMap(string mapKey, ushort port = DefaultPort, bool online = false)
+        /// <summary>
+        /// Cria a sala. publicRoom (só online): a mesma sala Relay, anunciada também na lista de jogos públicos
+        /// (<see cref="PublicRooms"/>). Sem publicRoom o comportamento é exatamente o da sala privada.
+        /// </summary>
+        public bool HostMap(string mapKey, ushort port = DefaultPort, bool online = false, bool publicRoom = false)
         {
             if (NM == null || NM.IsListening || IsConnecting) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) mapKey = "santiago";
@@ -86,7 +93,7 @@ namespace FPSLAN
                 return false;
             }
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == scene)
-                return Host(port, online);
+                return Host(port, online, publicRoom);
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {
                 Status = "Scene unavailable: " + scene;
@@ -95,6 +102,7 @@ namespace FPSLAN
             s_HostMode = MatchManager.MenuSelectedMode;
             s_HostPort = port;
             s_HostOnline = online;
+            s_HostPublic = online && publicRoom;
             s_HostAfterLoad = true;
             IsConnecting = true;
             UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
@@ -108,9 +116,9 @@ namespace FPSLAN
             s_HostAfterLoad = false;
             MatchManager.MenuSelectedMode = s_HostMode;
             IsConnecting = false;
-            bool online = s_HostOnline;
-            s_HostOnline = false;
-            if (!Host(s_HostPort, online)) GameUI.ClearPendingBots();
+            bool online = s_HostOnline, publicRoom = s_HostPublic;
+            s_HostOnline = false; s_HostPublic = false;
+            if (!Host(s_HostPort, online, publicRoom)) GameUI.ClearPendingBots();
         }
 
         void Start()
@@ -187,12 +195,12 @@ namespace FPSLAN
             }
         }
 
-        public bool Host(ushort port = DefaultPort, bool online = false)
+        public bool Host(ushort port = DefaultPort, bool online = false, bool publicRoom = false)
         {
             if (NM == null || NM.IsListening || m_RelayPending) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo &&
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "CidadeVelha")
-                return HostMap("santiago", port, online);
+                return HostMap("santiago", port, online, publicRoom);
             if (MatchManager.MenuSelectedMode == GameMode.GemGrab && GemGrabManager.Instance == null)
             {
                 Status = "GEM RUSH requires a map with a gem emitter (Santiago, Sal or Fogo).";
@@ -200,10 +208,11 @@ namespace FPSLAN
             }
             if (online)
             {
-                HostRelayAsync();
+                HostRelayAsync(publicRoom);
                 return true;
             }
             IsOnline = false;
+            IsPublicRoom = false;
             RoomCode = "";
 
             var utp = NM.GetComponent<UnityTransport>();
@@ -271,6 +280,8 @@ namespace FPSLAN
         public void Leave()
         {
             GameUI.ClearPendingBots();
+            if (IsPublicRoom) PublicRooms.EndHosting();   // sala pública fechada: sai da lista
+            IsPublicRoom = false;
             m_RelayPending = false;
             IsOnline = false;
             RoomCode = "";
@@ -282,9 +293,15 @@ namespace FPSLAN
             MenuCamera.SetActive(true);
         }
 
+        /// <summary>Máximo de humanos na sala (2 no cooperativo). Também mostrado na lista de jogos públicos.</summary>
+        public static int HumanLimit() => MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo ? 2 : MaxPlayers;
+
+        /// <summary>Mensagem para o menu online (ex.: a sala corre mas não foi anunciada).</summary>
+        public void SetNotice(string message) => Status = message ?? "";
+
         void ApproveConnection(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
-            int limit = MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo ? 2 : MaxPlayers;
+            int limit = HumanLimit();
             bool full = NM.ConnectedClientsIds.Count >= limit;
             // Arena cheia de bots? Um humano tem sempre prioridade sobre um bot.
             if (!full && PlayerNetwork.All.Count >= BotManager.MaxTotalPlayers) BotManager.RemoveBot();
@@ -353,11 +370,12 @@ namespace FPSLAN
             return true;
         }
 
-        async void HostRelayAsync()
+        async void HostRelayAsync(bool publicRoom = false)
         {
             m_RelayPending = true;
             IsConnecting = true;
             IsOnline = true;
+            IsPublicRoom = false;
             RoomCode = "";
             Status = "Creating online room...";
             try
@@ -382,6 +400,12 @@ namespace FPSLAN
                 Status = "";
                 GUIUtility.systemCopyBuffer = code;   // pronto a colar no chat dos amigos
                 Debug.Log("[Online] Room created: " + code + " (region " + allocation.Region + ")");
+                // Sala pública: a mesma sala, anunciada na lista (as privadas nunca chegam aqui).
+                if (publicRoom)
+                {
+                    IsPublicRoom = true;
+                    PublicRooms.BeginHosting(code);
+                }
             }
             catch (System.Exception e)
             {
@@ -452,6 +476,8 @@ namespace FPSLAN
 
         void FailOnline(string message)
         {
+            if (IsPublicRoom) PublicRooms.EndHosting();
+            IsPublicRoom = false;
             m_RelayPending = false;
             IsConnecting = false;
             IsOnline = false;
@@ -475,6 +501,9 @@ namespace FPSLAN
         }
 
         static Task s_SignIn;
+
+        /// <summary>Mesmo login dos serviços Unity usado pelo Relay (partilhado com <see cref="PublicRooms"/>).</summary>
+        public static Task EnsureServicesSignedInAsync() => EnsureSignedInAsync();
 
         /// <summary>Inicializa os serviços Unity e faz login anónimo (uma vez por execução).</summary>
         static Task EnsureSignedInAsync()
