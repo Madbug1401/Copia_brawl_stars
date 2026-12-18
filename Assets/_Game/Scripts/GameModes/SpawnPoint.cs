@@ -13,6 +13,8 @@ namespace FPSLAN
         public int team = -1;
         [Tooltip("Só é usado no Deathmatch, onde o respawn passa a ser aleatório entre estes pontos.")]
         public bool deathmatchOnly = false;
+        [Tooltip("Ponto extra do Showdown Online (até 20 jogadores): ignorado em todos os outros modos e no LAN.")]
+        public bool showdownOnly = false;
 
         static readonly List<SpawnPoint> s_All = new List<SpawnPoint>();
         static readonly List<KeyValuePair<float, SpawnPoint>> s_Scored = new List<KeyValuePair<float, SpawnPoint>>();
@@ -50,7 +52,7 @@ namespace FPSLAN
                     float best = float.MaxValue;
                     foreach (var sp in s_All)
                     {
-                        if (sp.deathmatchOnly) continue;
+                        if (sp.deathmatchOnly || sp.showdownOnly) continue;
                         float d = Vector3.Distance(sp.transform.position, mate.transform.position);
                         if (d < best) { best = d; nearest = sp; }
                     }
@@ -59,6 +61,21 @@ namespace FPSLAN
                     return;
                 }
             }
+            // Showdown Online em Duos/Quads: a equipa nasce junta (o primeiro escolhe o ponto, os outros ficam ao lado)
+            var sdMatch = MatchManager.Instance;
+            if (sdMatch != null && sdMatch.IsSpawned && sdMatch.ShowdownTeamsActive && sdMatch.ServerTryTeamAnchor(forPlayer, out var anchor))
+            {
+                position = ClearCoopPosition(anchor, forPlayer);
+                yaw = 0f;
+                float bestD = float.MaxValue;
+                foreach (var sp in s_All)
+                {
+                    float d = (sp.transform.position - anchor).sqrMagnitude;
+                    if (d < bestD) { bestD = d; yaw = sp.transform.eulerAngles.y; }
+                }
+                return;
+            }
+
             // Spawns da equipa do jogador (se o mapa os tiver e o modo for por equipas)
             int myTeam = -1;
             if (forPlayer != null && MatchManager.Instance != null && MatchManager.Instance.IsSpawned &&
@@ -69,12 +86,19 @@ namespace FPSLAN
                 foreach (var sp in s_All)
                     if (!sp.deathmatchOnly && sp.team == myTeam) { teamSpawns = true; break; }
 
+            // Showdown Online (até 20 jogadores): usa todos os pontos do mapa e conta os pontos acabados de reservar,
+            // porque no início da ronda todos nascem no mesmo instante (as posições no servidor ainda são as antigas).
+            bool sdAll = sdMatch != null && sdMatch.IsSpawned && sdMatch.IsShowdownOnline;
             s_Scored.Clear();
             foreach (var sp in s_All)
             {
-                if (sp.deathmatchOnly) continue;
+                if ((sp.deathmatchOnly || sp.showdownOnly) && !sdAll) continue;
                 if (teamSpawns && sp.team != myTeam) continue;
                 float minDist = 999f;
+                if (sdAll)
+                    foreach (var entry in s_Reserved)
+                        if (forPlayer != null && entry.Key != forPlayer.Id && Time.unscaledTime - s_ReservedAt[entry.Key] < 2f)
+                            minDist = Mathf.Min(minDist, Vector3.Distance(entry.Value, sp.transform.position));
                 foreach (var p in PlayerNetwork.All)
                 {
                     if (p == null || p == forPlayer || !p.IsSpawned || p.Health.IsDead) continue;
@@ -92,11 +116,13 @@ namespace FPSLAN
                 return;
             }
             s_Scored.Sort((a, b) => b.Key.CompareTo(a.Key));
-            int pickFrom = Mathf.Min(3, s_Scored.Count);
+            int pickFrom = Mathf.Min(sdAll ? 1 : 3, s_Scored.Count);
             var chosen = s_Scored[Random.Range(0, pickFrom)].Value;
 
             position = MatchManager.IsCoopActive && MatchManager.IsCoopTeam(forPlayer) ? ClearCoopPosition(chosen.transform.position, forPlayer) : chosen.transform.position;
             yaw = chosen.transform.eulerAngles.y;
+            if (sdAll && forPlayer != null) { s_Reserved[forPlayer.Id] = position; s_ReservedAt[forPlayer.Id] = Time.unscaledTime; }
+            if (sdMatch != null && sdMatch.IsSpawned && sdMatch.ShowdownTeamsActive) sdMatch.ServerSetTeamAnchor(forPlayer, position);
         }
 
         static readonly List<SpawnPoint> s_Candidates = new List<SpawnPoint>();
@@ -176,7 +202,7 @@ namespace FPSLAN
                     return candidate;
                 }
             foreach (var sp in s_All)
-                if (!sp.deathmatchOnly && ClearForPlayer(sp.transform.position, self)) return sp.transform.position;
+                if (!sp.deathmatchOnly && !sp.showdownOnly && ClearForPlayer(sp.transform.position, self)) return sp.transform.position;
             // No clear location: defer to the original map spawn, never stack vertically.
             return origin;
         }

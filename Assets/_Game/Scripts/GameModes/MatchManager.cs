@@ -68,7 +68,8 @@ namespace FPSLAN
 
         public static bool IsMatchOver => Instance != null && Instance.IsSpawned && Instance.Phase.Value == MatchPhase.Ended;
         public static bool IsCombatActive => Instance == null || !Instance.IsSpawned ||
-            (Instance.Phase.Value == MatchPhase.Playing && !Instance.IsRoundIntermission.Value && !Instance.LostGemPeaceful);
+            (Instance.Phase.Value == MatchPhase.Playing && !Instance.IsRoundIntermission.Value && !Instance.LostGemPeaceful &&
+             !Instance.ShowdownWaiting.Value);
 
         public static bool IsTeamMode(GameMode mode) =>
             mode == GameMode.Wipeout || mode == GameMode.Knockout || mode == GameMode.GemGrab || mode == GameMode.ItTakesTwo;
@@ -78,15 +79,15 @@ namespace FPSLAN
             if (first == null || second == null || first == second || Instance == null || !Instance.IsSpawned)
                 return false;
 
-            if (!IsTeamMode(Instance.Mode.Value))
+            if (!IsTeamMode(Instance.Mode.Value) && !Instance.ShowdownTeamsActive)
                 return false;
 
             int team = first.TeamId.Value;
             return team >= 0 && team == second.TeamId.Value;
         }
 
-        public bool CanRespawnDeadPlayers => Mode.Value != GameMode.Knockout && Mode.Value != GameMode.Showdown &&
-            Mode.Value != GameMode.ItTakesTwo;   // no cooperativo é o parceiro que levanta
+        public bool CanRespawnDeadPlayers => (Mode.Value != GameMode.Knockout && Mode.Value != GameMode.Showdown &&
+            Mode.Value != GameMode.ItTakesTwo) || (IsShowdownOnline && ShowdownWaiting.Value);   // no cooperativo é o parceiro que levanta
 
         public int AlivePlayerCount
         {
@@ -108,7 +109,11 @@ namespace FPSLAN
             }
         }
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            InitShowdownLists();
+        }
 
         public override void OnDestroy()
         {
@@ -141,6 +146,8 @@ namespace FPSLAN
 
             if (IsTeamMode(Mode.Value))
                 ServerAssignMissingTeams();
+
+            if (IsShowdownOnline) ServerShowdownUpdate();
 
             // Gema Perdida: pistas por tempo e deteção de quem chega à gema (pode terminar a partida)
             if (Mode.Value == GameMode.LostGem && Phase.Value == MatchPhase.Playing && ServerLostGemUpdate()) return;
@@ -204,7 +211,8 @@ namespace FPSLAN
             }
             else if (Mode.Value == GameMode.Showdown)
             {
-                ServerResolveShowdown();
+                if (IsShowdownOnline) ServerShowdownTimeout();
+                else ServerResolveShowdown();
             }
             else
             {
@@ -249,6 +257,16 @@ namespace FPSLAN
 
             if (IsTeamMode(Mode.Value))
                 ServerAssignMissingTeams();
+
+            if (Mode.Value == GameMode.Showdown)
+            {
+                if (ServerShowdownSetup()) return;   // online: Solo/Duos/Quads, espera e rondas
+            }
+            else
+            {
+                ShowdownOnline.Value = false;
+                ShowdownWaiting.Value = false;
+            }
 
             // Gemas e temporizadores do Pique-Gemas recomeçam do zero em cada partida
             if (GemGrabManager.Instance != null) GemGrabManager.Instance.ServerResetRound();
@@ -547,6 +565,7 @@ namespace FPSLAN
             // Gema Perdida: com o combate ligado, as eliminações só atrasam o adversário
             if (Mode.Value == GameMode.LostGem) return;
 
+            if (IsShowdownOnline) return;
             if (Mode.Value == GameMode.Showdown && Phase.Value == MatchPhase.Playing && !IsRoundIntermission.Value)
             {
                 if (AlivePlayerCount == 1) ServerEndMatch(LastAlivePlayer());

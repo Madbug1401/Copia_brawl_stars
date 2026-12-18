@@ -36,7 +36,8 @@ namespace FPSLAN
         {
             var match = MatchManager.Instance;
             var viewer = PlayerNetwork.Local;
-            bool visible = match != null && match.IsSpawned && MatchManager.IsTeamMode(match.Mode.Value) &&
+            bool visible = match != null && match.IsSpawned && (MatchManager.IsTeamMode(match.Mode.Value) ||
+                (match.ShowdownTeamsActive && MatchManager.AreTeammates(viewer, m_Player))) &&
                 m_Player != null && m_Player.IsSpawned && viewer != null && viewer != m_Player &&
                 !m_Player.Health.IsDead && (m_Player.Visuals == null || !m_Player.Visuals.IsConcealedForLocal);
             m_Ring.enabled = visible;
