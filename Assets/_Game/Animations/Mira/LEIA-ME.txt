@@ -1,0 +1,5 @@
+Estudos de mira • 30 fps • cerca de 3,2 s (Lupus Marinus 6,4 s, direita e esquerda)
+FP — primeira pessoa, raiz ViewModel_<estilo>.
+TP — terceira pessoa, raiz CharacterRig.Root.
+Os clipes contêm curvas locais de transformação gravadas no Unity com as hierarquias de apresentação já montadas. A variante Minigun usa a arma já equipada.
+São estudos de pose para as hierarquias originais. Não incluem os modelos, o controlador de animações, os controlos, zoom, disparo ou lógica de jogo. A integração com a animação humanoide, a cinemática inversa e a rede fica para outra etapa.

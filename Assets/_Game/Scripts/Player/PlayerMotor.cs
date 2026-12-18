@@ -10,13 +10,14 @@ namespace FPSLAN
         public Vector3 Position;
         public float Yaw;
         public float Pitch;
-        public byte Flags; // bit0: no chão, bit1: a mover, bit2: agachado, bit3: a deslizar (slide)
+        public byte Flags; // bit0: no chão, bit1: a mover, bit2: agachado, bit3: a deslizar (slide), bit4: a mirar
         public sbyte Lean; // inclinar (Q/E): −127 esquerda … 0 … 127 direita
 
         public bool Grounded => (Flags & 1) != 0;
         public bool Moving => (Flags & 2) != 0;
         public bool Crouched => (Flags & 4) != 0;
         public bool Sliding => (Flags & 8) != 0;
+        public bool Aiming => (Flags & 16) != 0;
     }
 
     /// <summary>
@@ -201,6 +202,7 @@ namespace FPSLAN
 
             // Agachar / slide (PlayerMotor.Crouch.cs): pode reduzir a velocidade alvo e controla a velocidade no slide
             UpdateCrouchSlide(cmd, wish, ref speed, grounded, alive, rooted, dt);
+            UpdateAim(cmd, alive);
             UpdateLean(leanDir, dt);
 
             // Plataformas de salto
@@ -279,6 +281,7 @@ namespace FPSLAN
             if (m_Controller.enabled && m_Controller.isGrounded) f |= 1;
             if (m_HorizontalVelocity.sqrMagnitude > 0.5f) f |= 2;
             f |= CrouchFlags();
+            f |= AimFlags();
 
             m_Latest = new MotorState
             {
@@ -399,6 +402,7 @@ namespace FPSLAN
             if (aimPivot != null) aimPivot.localRotation = Quaternion.Euler(s.Pitch, 0f, 0f);
             ApplyRemoteCrouch(s.Crouched, s.Sliding, Time.deltaTime);
             ApplyRemoteLean(s.Lean);
+            ApplyRemoteAim(s.Aiming);
         }
 
         /// <summary>Estado interpolado na hora 't' (na escala dos snapshots). Extrapola pouco e nunca atravessa teleportes.</summary>

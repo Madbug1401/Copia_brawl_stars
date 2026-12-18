@@ -22,16 +22,19 @@ namespace FPSLAN
         public bool interact;
         public bool leanLeft, leanRight;              // teclas de inclinar premidas
         public bool leanLeftPressed, leanRightPressed;
+        public bool aim;                              // botão direito: mirar (todas as personagens; só visual + zoom)
         public bool leanToggle;                       // modo alternar (definição do jogador); falso = manter premido
 
         public static PlayerCommands FromHuman(bool allowed)
         {
             if (!allowed) return default;
             var local = PlayerNetwork.Local;
-            bool aiming = InputReader.AimHeld && local != null && local.Brawler != null &&
-                local.Brawler.firstPerson.rig == RigStyle.Sniper;
-            // a mirar: sensibilidade da luneta, mais baixa quanto maior o zoom (o mesmo gesto move o mesmo no ecrã)
-            float sensitivity = aiming ? GameSession.AimSensitivity * GameSession.ScopeFieldOfView / GameSession.ScopeDefaultFov : 1f;
+            bool aimHeld = InputReader.AimHeld && local != null && local.Brawler != null;
+            bool aiming = aimHeld && local.Brawler.firstPerson.rig == RigStyle.Sniper;
+            // a mirar: sensibilidade da luneta, mais baixa quanto maior o zoom (o mesmo gesto move o mesmo no ecrã);
+            // as outras personagens têm um zoom ligeiro e a sensibilidade baixa na mesma proporção
+            float sensitivity = aiming ? GameSession.AimSensitivity * GameSession.ScopeFieldOfView / GameSession.ScopeDefaultFov :
+                aimHeld && local.Motor != null && local.Motor.IsAiming ? GameSession.AimFov / GameSession.NormalFov : 1f;
             return new PlayerCommands
             {
                 move = InputReader.Move,
@@ -48,6 +51,7 @@ namespace FPSLAN
                 leanRight = InputReader.LeanRightHeld,
                 leanLeftPressed = InputReader.LeanLeftPressed,
                 leanRightPressed = InputReader.LeanRightPressed,
+                aim = aimHeld,
                 leanToggle = GameSession.LeanToggle,
             };
         }

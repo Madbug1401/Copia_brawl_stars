@@ -597,6 +597,20 @@ namespace FPSLAN
                 });
             }
 
+            // ---------------- mira (botão direito): peso suave partilhado pela 1.ª e 3.ª pessoa
+            UpdateAimWeight(dt, dead);
+            if (m_Rig != null && b != null)
+            {
+                var layer = AimPoseLayer.Ensure(m_Rig.Root, AimKey(b, m_Rig.SuperModeActive) + "_TP");
+                if (layer != null)
+                {
+                    m_AimFreeTP = Mathf.MoveTowards(m_AimFreeTP, m_Rig.AimBlocked ? 0f : 1f, dt / 0.12f);
+                    m_AimSideTP = Mathf.MoveTowards(m_AimSideTP, m_Rig.NextThrowSide, dt / 0.25f);
+                    layer.weight = m_AimWeight * m_AimFreeTP;
+                    layer.side = m_AimSideTP;
+                }
+            }
+
             // Brilho de Super pronto nos outros
             if (!local && !dead && !m_Concealed && m_Player.Combat.SuperReady && Time.time >= m_NextSuperSpark && m_Rig != null)
             {
@@ -653,6 +667,23 @@ namespace FPSLAN
             }
         }
 
+        // ---------------- mira
+        float m_AimLinear, m_AimWeight, m_AimFreeFP = 1f, m_AimFreeTP = 1f, m_AimSideFP, m_AimSideTP;
+
+        /// <summary>Peso 0..1 da pose de mira: entra em ~0,45 s com SmoothStep; sai a morrer, no ar ou a correr.</summary>
+        void UpdateAimWeight(float dt, bool dead)
+        {
+            var motor = m_Player.Motor;
+            bool sprinting = IsOwner && motor.IsSprinting && motor.IsMoving;
+            bool want = !dead && !m_Concealed && motor.IsAiming && motor.IsGrounded && !sprinting;
+            m_AimLinear = Mathf.MoveTowards(m_AimLinear, want ? 1f : 0f, dt / 0.45f);
+            m_AimWeight = Mathf.SmoothStep(0f, 1f, m_AimLinear);
+        }
+
+        /// <summary>Estudo de mira de cada personagem (Resources/Mira). O Ekko com a Minigun usa o clipe próprio.</summary>
+        static string AimKey(BrawlerDefinition b, bool superMode) =>
+            b.brawlerId == "gunslinger" && superMode ? "minigun" : b.brawlerId;
+
         void UpdateFirstPerson(float dt, bool dead)
         {
             var motor = m_Player.Motor;
@@ -674,6 +705,15 @@ namespace FPSLAN
                     cooldown01 = cooldown01,
                     sliding = motor.IsSliding,
                 });
+                var b = m_Player.Brawler;
+                var layer = b != null ? AimPoseLayer.Ensure(m_View.Root, AimKey(b, m_View.SuperModeActive) + "_FP") : null;
+                if (layer != null)
+                {
+                    m_AimFreeFP = Mathf.MoveTowards(m_AimFreeFP, m_View.AimBlocked ? 0f : 1f, dt / 0.12f);
+                    m_AimSideFP = Mathf.MoveTowards(m_AimSideFP, m_View.NextThrowSide, dt / 0.25f);
+                    layer.weight = m_AimWeight * m_AimFreeFP;
+                    layer.side = m_AimSideFP;
+                }
             }
 
             if (m_Camera != null)
@@ -687,7 +727,7 @@ namespace FPSLAN
 
                 // Abrandado: campo de visão mais fechado; sprint: ligeiramente mais aberto
                 bool sniper = m_Player.Brawler != null && m_Player.Brawler.firstPerson.rig == RigStyle.Sniper;
-                if (dead || !sniper) InputReader.ResetAimToggle(); // modo alternar: morrer ou trocar de personagem sai da luneta
+                if (dead) InputReader.ResetAimToggle(); // modo alternar: morrer sai da mira/luneta
                 bool scoped = !dead && GameUI.GameplayInputAllowed && sniper && InputReader.AimHeld;
                 // a mirar pela luneta: esconde a arma e as mãos (só se vê a mira no ecrã)
                 if (m_View != null) m_View.SetVisible(!dead && !scoped);
@@ -706,6 +746,8 @@ namespace FPSLAN
                     (m_Player.Health.IsSlowed ? 78f : (motor.IsSprinting && motor.IsMoving ? 90f : 85f));
                 if (motor.IsLaunched) fov = 92f;
                 if (motor.IsSliding && !scoped) fov = 98f; // slide: abre o campo de visão (sensação de velocidade)
+                // mira sem luneta: zoom ligeiro com o mesmo peso da pose (a Lince mantém a lógica da luneta à parte)
+                if (!scoped && !sniper) fov = Mathf.Lerp(fov, GameSession.AimFov, m_AimWeight);
                 m_Camera.fieldOfView = Mathf.Lerp(m_Camera.fieldOfView, fov, 1f - Mathf.Exp(-(scoped ? 14f : 8f) * dt));
                 if (m_ViewCamera != null) m_ViewCamera.fieldOfView = m_Camera.fieldOfView;
             }

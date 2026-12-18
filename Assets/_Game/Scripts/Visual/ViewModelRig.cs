@@ -25,6 +25,10 @@ namespace FPSLAN
     public class ViewModelRig
     {
         public Transform Root { get; private set; }
+        /// <summary>Mira (AimPoseLayer): Minigun ativa, mão que lança a seguir (Lupus) e gestos que cancelam a pose.</summary>
+        public bool SuperModeActive => m_SuperMode;
+        public int NextThrowSide => m_NextThrowSide;
+        public bool AimBlocked => m_Melee >= 0f || (Style == RigStyle.DualExplosives && m_Throw < 0.8f);
         float m_SlideFP;
         public RigStyle Style { get; private set; }
 

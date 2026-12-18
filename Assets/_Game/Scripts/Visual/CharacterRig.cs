@@ -24,6 +24,10 @@ namespace FPSLAN
         const float HipHeight = 0.5f;
 
         public Transform Root { get; private set; }
+        /// <summary>Mira (AimPoseLayer): Minigun ativa, mão que lança a seguir (Lupus) e lançamento em curso.</summary>
+        public bool SuperModeActive => m_SuperMode;
+        public int NextThrowSide => m_NextThrowSide;
+        public bool AimBlocked => Style == RigStyle.DualExplosives && Time.time < m_HideHeldUntil;
         public RigStyle Style { get; private set; }
 
         Transform m_Body, m_Hips, m_Spine, m_Head, m_LegL, m_LegR, m_ArmL, m_ArmR, m_SocketL, m_SocketR;
