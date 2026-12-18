@@ -1603,7 +1603,17 @@ namespace FPSLAN
             GUI.SetNextControlName(controlName);
             var v = GUI.TextField(inner, value ?? "", maxLength, m_MField);
             GUI.skin.settings.cursorColor = oldCursor;
-            if (string.IsNullOrEmpty(v) && !focused) MText(inner, placeholder, m_MPlaceholder, new Color(0.35f, 0.4f, 0.5f, 1f), TextAnchor.MiddleLeft);
+            if (string.IsNullOrEmpty(v) && !focused)
+            {
+                // Só o texto, sem a sombra do MText (com a sombra parecia escrito duas vezes, desencontrado)
+                var oldC = m_MPlaceholder.normal.textColor;
+                var oldA = m_MPlaceholder.alignment;
+                m_MPlaceholder.normal.textColor = new Color(0.35f, 0.4f, 0.5f, m_MAlpha);
+                m_MPlaceholder.alignment = TextAnchor.MiddleLeft;
+                GUI.Label(inner, placeholder, m_MPlaceholder);
+                m_MPlaceholder.normal.textColor = oldC;
+                m_MPlaceholder.alignment = oldA;
+            }
             return v;
         }
 
