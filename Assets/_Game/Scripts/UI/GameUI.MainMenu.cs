@@ -243,13 +243,18 @@ namespace FPSLAN
             if (!connecting) HandleMenuKeys(e);
 
             GUI.enabled = !connecting;
+            // O botão ⋮ e o painel dele ficam por cima de tudo: no IMGUI o clique vai para o primeiro controlo
+            // desenhado, por isso tratam o rato ANTES dos ecrãs e só se pintam DEPOIS (por cima, sem ficarem tapados
+            // pelo BACK ou pelos personagens).
+            bool repaint = e.type == EventType.Repaint;
+            if (!repaint) DrawMenuTopRight();
             float ease = EaseOut(m_MScreenT);
             m_MAlpha = ease;
             if (m_MScreen == MenuScreen.Main) DrawMenuMainScreen(ease);
             else DrawMenuSetupScreen(ease);
             m_MAlpha = 1f;
 
-            DrawMenuTopRight();
+            if (repaint) DrawMenuTopRight();
             GUI.enabled = true;
 
             DrawMenuNotice();
@@ -1097,7 +1102,8 @@ namespace FPSLAN
             float oldA = m_MAlpha;
             m_MAlpha = t;
 
-            var row = new Rect(Screen.width - 250 * K, 22 * K + (1f - t) * -10f * K, 186 * K, 52 * K);
+            // Por baixo do ⋮ (antes ficava à esquerda dele, em cima do botão BACK)
+            var row = new Rect(Screen.width - 250 * K, 80 * K + (1f - t) * -10f * K, 210 * K, 52 * K);
             DrawSolidPanel(row);
             bool muted = GameSession.Muted;
             if (MenuSpeakerButton(new Rect(row.x + 10 * K, row.y + 6 * K, 52 * K, 40 * K), true, muted, 6100))
@@ -1107,7 +1113,7 @@ namespace FPSLAN
             if (MenuSpeakerButton(new Rect(row.x + 122 * K, row.y + 6 * K, 52 * K, 40 * K), false, false, 6102, "+"))
                 SetMenuVolume(GameSession.MasterVolume + 0.1f);
 
-            var pill = new Rect(Screen.width - 104 * K, 96 * K + (1f - t) * -14f * K, 64 * K, 270 * K);
+            var pill = new Rect(Screen.width - 104 * K, 144 * K + (1f - t) * -14f * K, 64 * K, 270 * K);
             DrawSolidPanel(pill);
             var track = new Rect(pill.center.x - 14 * K, pill.y + 18 * K, 28 * K, pill.height - 90 * K);
             float v = muted ? 0f : GameSession.MasterVolume;
