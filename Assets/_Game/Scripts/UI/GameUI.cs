@@ -846,7 +846,7 @@ namespace FPSLAN
             if (LayoutButton("+", new Color(0.4f, 0.85f, 0.45f), GUILayout.Width(46 * s), GUILayout.Height(36 * s)))
             {
                 if (live) BotManager.AddBot();
-                else m_MenuBots = Mathf.Min(BotManager.MaxTotalPlayers - 1, m_MenuBots + 1);
+                else m_MenuBots = Mathf.Min(MenuBotLimit - 1, m_MenuBots + 1);
             }
             GUILayout.Space(10 * s);
             if (LayoutButton("Difficulty: " + BotManager.DifficultyLabel(BotManager.Difficulty), new Color(0.55f, 0.5f, 0.95f), GUILayout.Height(36 * s)))

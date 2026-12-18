@@ -304,17 +304,17 @@ namespace FPSLAN
         public static int HumanLimit()
         {
             if (MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) return 2;
-            int showdown = ShowdownOnlineCapacity();
+            int showdown = ShowdownCapacity();
             return showdown > 0 ? showdown : MaxPlayers;
         }
 
         /// <summary>
-        /// Lotação do Showdown Online no mapa atual (20 em NOS Zona, 10 no Pelourinho, Buracona e Fogo), ou 0 se a sala
-        /// não for um Showdown Online (LAN e outros modos mantêm os limites de sempre).
+        /// Lotação total do Showdown (humanos + bots) no mapa atual, online e LAN: 20 em NOS Zona, 10 no Pelourinho,
+        /// Buracona e Fogo. 0 nos outros mapas e modos, que mantêm os limites de sempre (4 humanos, 8 com bots).
         /// </summary>
-        public static int ShowdownOnlineCapacity()
+        public static int ShowdownCapacity()
         {
-            if (Instance == null || !Instance.IsOnline) return 0;
+            if (Instance == null) return 0;
             var mm = MatchManager.Instance;
             var mode = mm != null && mm.IsSpawned ? mm.Mode.Value : MatchManager.MenuSelectedMode;
             if (mode != GameMode.Showdown) return 0;
