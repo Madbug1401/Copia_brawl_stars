@@ -28,6 +28,12 @@ namespace FPSLAN
     /// </summary>
     public static class WeaponModels
     {
+        // Inclinar o topo para a palma e assentar a lata um pouco mais abaixo.
+        // A mão é esculpida no mesmo referencial, incluindo o botão do spray.
+        public static Matrix4x4 SpraySeat(bool left) => Matrix4x4.TRS(
+            new Vector3(left ? -.003f : .003f, -.005f, -.002f),
+            Quaternion.AngleAxis(left ? 7f : -7f, Vector3.forward), Vector3.one);
+
         static readonly Color Metal = new Color(0.32f, 0.35f, 0.42f);
         static readonly Color DarkMetal = new Color(0.18f, 0.19f, 0.24f);
         static readonly Color Wood = new Color(0.55f, 0.33f, 0.18f);
@@ -44,7 +50,7 @@ namespace FPSLAN
 
             // Modelo 3D da arma, se existir (Resources/Weapons/<estilo>): substitui a arma de primitivas,
             // tanto no personagem em 3.ª pessoa como na vista em 1.ª pessoa.
-            if (TryBuildFromPrefab(style, w, accent, shadows)) return w;
+            if (TryBuildFromPrefab(style, w, accent, shadows, hand)) return w;
 
             switch (style)
             {
@@ -71,8 +77,26 @@ namespace FPSLAN
         /// "Muzzle" (de onde saem os tiros), "Support" (onde pousa a outra mão), "FuseTip" (rastilho da dinamite),
         /// "Label" (rótulo da lata de spray), "BowTop"/"BowBottom"/"Nock" (corda animada do arco).
         /// </summary>
-        static bool TryBuildFromPrefab(RigStyle style, WeaponModel w, Color accent, ShadowCastingMode shadows)
+        static bool TryBuildFromPrefab(RigStyle style, WeaponModel w, Color accent, ShadowCastingMode shadows, int hand)
         {
+            if(style==RigStyle.DualSprayCans)
+            {
+                var can=ElencoHands.Load("sprayer","Can");
+                if(can)
+                {
+                    var body=OrganicMesh.AttachShared(w.root,"Model",can,true);
+                    var seat=SpraySeat(hand==1);
+                    body.SetLocalPositionAndRotation(seat.GetPosition(),seat.rotation);
+                    body.GetComponent<Renderer>().shadowCastingMode=shadows;
+                    var nozzle=new GameObject("Muzzle").transform;
+                    nozzle.SetParent(body,false);
+                    nozzle.localPosition=new Vector3(0,.09f,.017f);
+                    w.muzzles.Add(nozzle);
+                    w.scope=body;
+                    w.fromModel=true;
+                    return true;
+                }
+            }
             var prefab = Resources.Load<GameObject>(PrefabFolder + style);
             if (prefab == null) return false;
             var model = Object.Instantiate(prefab, w.root, false);

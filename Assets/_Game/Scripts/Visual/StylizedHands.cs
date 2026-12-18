@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Ring = FPSLAN.OrganicMesh.Ring;
@@ -21,6 +21,8 @@ namespace FPSLAN
         public Color skin, sleeve, cuff, glove, trim;
         public ArmWear wear;
         public bool fingerless;     // luva sem dedos (palma e 1.ª falange com a cor da luva)
+        public bool tailored;
+        public bool broadPalm;       // mão e pulso largos do Ekko
         public bool knucklePlates;  // placas nos nós dos dedos (luva tática)
         /// <summary>Constituição: 1 = normal, &gt;1 = antebraços mais musculados.</summary>
         public float build;
@@ -69,18 +71,18 @@ namespace FPSLAN
                 // Nota: o cel shading clareia bastante a cor base (~1.5-1.8x nas zonas iluminadas), por isso os tons
                 // de pele aqui são mais escuros do que parecem no ecrã. Referência: Mr.S (#5A3122) bate com o modelo.
                 case "gunslinger":  // Ekko: colete sem mangas, braços nus, o mais musculado e de pele mais escura
-                    p.skin = Hex("#45251A"); p.wear = ArmWear.Bare; p.build = 1.7f; break;
+                    p.skin = Hex("#45251A"); p.wear = ArmWear.Bare; p.build = 1.7f; p.broadPalm = true; break;
                 case "artillery":   // Lupus Marinus: camisa creme com as mangas arregaçadas
                     p.skin = Hex("#C58663"); p.sleeve = Hex("#EEE6D3"); p.cuff = Hex("#D8CCB2"); p.wear = ArmWear.Rolled; p.build = 1.42f; break;
                 case "trapper":     // N.Cage: camisola de alças, braços nus e musculados
                     p.skin = Hex("#5C3726"); p.wear = ArmWear.Bare; p.build = 1.6f; break;
-                case "sprayer":     // Mr.S: casaco de ganga azul-claro com botões dourados
-                    p.skin = Hex("#5A3122"); p.sleeve = Hex("#8CB6E4"); p.cuff = Hex("#6E9DD3"); p.trim = Hex("#E2B54A"); p.wear = ArmWear.Denim; break;
+                case "sprayer":     // Mr.S: casaco de ganga azul com botões dourados
+                    p.skin = Hex("#5A3122"); p.sleeve = Hex("#3A5F96"); p.cuff = Hex("#2F5084"); p.trim = Hex("#E2B54A"); p.wear = ArmWear.Denim; break;
                 case "shotgunner":  // Riot: fato tático preto, luvas sem dedos com placas nos nós
                     p.skin = Hex("#50301F"); p.sleeve = Hex("#2E2D34"); p.cuff = Hex("#45444D"); p.glove = Hex("#1C1B21"); p.trim = Hex("#6B6A75");
                     p.fingerless = true; p.knucklePlates = true; p.wear = ArmWear.Tactical; p.build = 1.38f; break;
                 case "sniper":      // Lince: fato azul-escuro, punho da camisa branco com botão de punho dourado
-                    p.skin = Hex("#7A4A31"); p.sleeve = Hex("#272C4E"); p.cuff = Hex("#F2F2F4"); p.trim = Hex("#E2B54A"); p.build = 1.42f; break;
+                    p.skin = Hex("#7A4A31"); p.sleeve = Hex("#272C4E"); p.cuff = Hex("#F2F2F4"); p.trim = Hex("#E2B54A"); p.build = 1.31f; p.tailored = true; break;
             }
             return p;
         }
@@ -111,6 +113,13 @@ namespace FPSLAN
             root.gameObject.layer = parent.gameObject.layer;
             if (left) root.localScale = new Vector3(-1f, 1f, 1f);
             float r = radius;
+            // pega descrita para a mão do próprio modelo (1.ª pessoa)
+            var grip = GripInfo.Add(root, radius, pose);
+            grip.hasTip = indexTip.HasValue;
+            grip.indexTip = indexTip ?? Vector3.zero;
+            grip.canTop = canTop;
+            grip.valveTop = valveTop;
+            grip.thumbDrop = thumbDrop;
             var palmCol = pal.fingerless ? pal.glove : pal.skin;
 
             // nós dos dedos à frente-direita do cilindro; pulso para trás, ao longo da tangente
@@ -136,13 +145,15 @@ namespace FPSLAN
             // palma / costas da mão: achatada, mais larga nos nós dos dedos do que no pulso
             {
                 var dir = (km - wrist).normalized;
-                var off = radial * 0.002f;
+                // Ekko: alarga o dorso para fora, conservando o contacto da palma do lado de dentro.
+                float bulk = pal.broadPalm ? .0065f : 0f;
+                var off = radial * (0.002f + bulk * .65f);
                 mesh.Tube(OrganicMesh.Smooth(new[]
                 {
-                    new Ring(wrist - dir * 0.004f + off, 0.026f, 0.0135f, palmCol),
-                    new Ring(Vector3.Lerp(wrist, km, 0.4f) + off, 0.037f, 0.0165f, palmCol),
-                    new Ring(Vector3.Lerp(wrist, km, 0.78f) + off, 0.0405f, 0.016f, palmCol),
-                    new Ring(km + dir * 0.006f + off - new Vector3(0f, 0.001f, 0f), 0.038f, 0.0125f, palmCol),
+                    new Ring(wrist - dir * 0.004f + off, 0.026f + bulk, 0.0135f + bulk * 2.3f, palmCol),
+                    new Ring(Vector3.Lerp(wrist, km, 0.4f) + off, 0.037f + bulk, 0.0165f + bulk * 1.7f, palmCol),
+                    new Ring(Vector3.Lerp(wrist, km, 0.78f) + off, 0.0405f + bulk, 0.016f + bulk * .8f, palmCol),
+                    new Ring(km + dir * 0.006f + off - new Vector3(0f, 0.001f, 0f), 0.038f + bulk * .5f, 0.0125f + bulk * .5f, palmCol),
                 }, 3), Vector3.up, true, true, 14, 3);
                 // base do polegar (eminência tenar), do lado de dentro
                 mesh.Ellipsoid(Vector3.Lerp(km, wrist, 0.62f) - radial * 0.008f + new Vector3(0f, 0.022f, 0f),
@@ -152,12 +163,19 @@ namespace FPSLAN
             // dedos
             for (int f = 0; f < 4; f++)
             {
-                float fr = FingerRad[f];
-                float y = FingerY[f];
+                float fr = pal.broadPalm ? FingerRad[f] * 1.035f : FingerRad[f];
+                float y = FingerY[f] * (pal.broadPalm ? 1.12f : 1f);
                 var k = radial * (rk - 0.002f) + new Vector3(0f, y, 0f);
                 Vector3 a, b2, c;
                 bool wraps = false;
-                if (f == 0 && pose == HandPose.Pistol)
+                if (f == 0 && pose == HandPose.Pistol && pal.broadPalm)
+                {
+                    // Ekko: keep the proximal phalanx beside the receiver. Curl only at the trigger.
+                    a = k + new Vector3(-.003f, .006f, .032f);
+                    b2 = a + new Vector3(-.016f, .001f, .014f);
+                    c = b2 + new Vector3(-.016f, -.006f, -.003f);
+                }
+                else if (f == 0 && pose == HandPose.Pistol)
                 {
                     // indicador ao longo da arma, a dobrar para o gatilho
                     a = k + new Vector3(-0.004f, 0.03f, 0.03f);
@@ -186,7 +204,7 @@ namespace FPSLAN
                 else
                 {
                     // dedo a envolver o cilindro (a curvatura ajusta-se ao raio)
-                    float rf = r + fr + 0.003f;
+                    float rf = r + fr + (pal.broadPalm && pose == HandPose.Pistol ? .0005f : .003f);
                     float total = 0f; foreach (var s in SegLen) total += s * FingerLen[f];
                     float maxSweep = (pose == HandPose.Support ? 150f : 205f) - knuckleAngle;
                     float k01 = Mathf.Min(1f, maxSweep * Mathf.Deg2Rad * rf / total);
@@ -215,7 +233,18 @@ namespace FPSLAN
                 float ang = -35f;
                 var ctrl = new List<Ring>();
                 var baseCol = pal.fingerless ? pal.glove : pal.skin;
-                if (pose == HandPose.Pistol)
+                if (pose == HandPose.Pistol && pal.broadPalm)
+                {
+                    // The web cups the backstrap, with the thumb pad resting against the inner side.
+                    ctrl.Add(new Ring(thenar,.021f,.016f,palmCol));
+                    ctrl.Add(new Ring(Point(-59f,.014f,r+.014f),.021f,.016f,palmCol));
+                    ctrl.Add(new Ring(Point(-91f,.018f,r+.014f),.019f,.015f,palmCol));
+                    ctrl.Add(new Ring(Point(-118f,.024f,rt+.003f),.016f,.014f,palmCol));
+                    ctrl.Add(new Ring(Point(-148f,.032f,rt),.014f,.013f,pal.skin));
+                    ctrl.Add(new Ring(Point(-177f,.034f,rt-.002f),.012f,.012f,pal.skin));
+                    ctrl.Add(new Ring(Point(-201f,.027f,rt-.003f),.010f,.010f,pal.skin));
+                }
+                else if (pose == HandPose.Pistol)
                 {
                     // a membrana entre o polegar e o indicador cobre as costas do punho; o polegar vai pelo lado
                     // esquerdo, a apontar para a frente (por cima do dedo médio)
@@ -233,9 +262,9 @@ namespace FPSLAN
                     // mão de apoio: polegar deitado ao longo do cano (+Y), do lado de dentro
                     ctrl.Add(new Ring(thenar, 0.018f, 0.016f, palmCol));
                     ctrl.Add(new Ring(t0, tr * 1.3f, tr * 1.2f, baseCol));
-                    ctrl.Add(new Ring(Point(-48f, 0.058f, rt), tr * 1.06f, tr * 1.02f, pal.skin));
-                    ctrl.Add(new Ring(Point(-55f, 0.083f, rt), tr * 0.97f, tr * 0.95f, pal.skin));
-                    ctrl.Add(new Ring(Point(-60f, 0.102f, rt - 0.002f), tr * 0.88f, tr * 0.85f, pal.skin));
+                    ctrl.Add(new Ring(Point(pal.broadPalm ? -39f : -48f, pal.broadPalm ? .042f : .058f, rt), tr * 1.06f, tr * 1.02f, pal.skin));
+                    ctrl.Add(new Ring(Point(pal.broadPalm ? -30f : -55f, pal.broadPalm ? .058f : .083f, rt), tr * 0.97f, tr * 0.95f, pal.skin));
+                    ctrl.Add(new Ring(Point(pal.broadPalm ? -14f : -60f, pal.broadPalm ? .069f : .102f, rt - .002f), tr * 0.88f, tr * 0.85f, pal.skin));
                 }
                 else
                 {
@@ -280,7 +309,7 @@ namespace FPSLAN
         static string PaletteKey(HandPalette p) =>
             ColorUtility.ToHtmlStringRGB(p.skin) + ColorUtility.ToHtmlStringRGB(p.sleeve) + ColorUtility.ToHtmlStringRGB(p.cuff) +
             ColorUtility.ToHtmlStringRGB(p.glove) + ColorUtility.ToHtmlStringRGB(p.trim) + (int)p.wear + (p.fingerless ? "f" : "") +
-            (p.knucklePlates ? "k" : "") + p.build.ToString("F3");
+            (p.knucklePlates ? "k" : "") + (p.broadPalm ? "b" : "") + p.build.ToString("F3");
 
         /// <summary>Se a malha já foi gerada, anexa-a (partilhada) e devolve true.</summary>
         static bool TryAttachCached(string key, Transform root, string mainName, string detailName)
@@ -393,7 +422,7 @@ namespace FPSLAN
             var mesh = new OrganicMesh();
             var detail = new OrganicMesh();
             float b = Mathf.Max(0.6f, pal.build);
-            string key = "F|" + PaletteKey(pal) + "|" + length.ToString("F3");
+            string key = (pal.tailored ? "Lince|" : "F|") + PaletteKey(pal) + "|" + length.ToString("F3");
             if (TryAttachCached(key, arm, "ForearmMesh", "ForearmDetail")) return arm;
 
             // pele: só o que fica à vista (o braço por baixo de uma manga comprida não é preciso)
@@ -407,6 +436,20 @@ namespace FPSLAN
                 {
                     float y = Mathf.Lerp(0f, skinEnd, i / (float)steps);
                     var s = ArmAt(y, b);
+                    if (pal.broadPalm)
+                    {
+                        // Volume do pulso a ligar a palma aos flexores do antebraço.
+                        // Flexors peak closer to the elbow than the thumb-side ridge.
+                        float belly = Gauss(y,.151f,.058f);
+                        float flexor = Gauss(y,.208f,.059f);
+                        s.x += .013f * belly + .004f * flexor;
+                        s.y += .009f * belly + .009f * flexor;
+                        s.z += .006f * belly;
+                        float ridge = Gauss(y, .037f, .029f);
+                        s.x += .006f * ridge;
+                        s.y += .005f * ridge;
+                        s.z -= .0018f * ridge;
+                    }
                     rings.Add(new Ring(new Vector3(s.z, y, 0f), s.x, s.y, pal.skin));
                 }
                 mesh.Tube(OrganicMesh.Smooth(rings, 1), Vector3.right, true, true, ArmSides, 3, 0.4f);
@@ -451,27 +494,59 @@ namespace FPSLAN
                         mesh.Tube(Hem(shirt), Vector3.right, true, false, ArmSides, 2, 0.05f);
                         var cl = ArmAt(0.012f, b);
                         detail.Ellipsoid(new Vector3(cl.z + cl.x + 0.004f, 0.012f, 0f), Quaternion.identity, new Vector3(0.003f, 0.0055f, 0.0055f), pal.trim, 8);
-                        Sleeve(mesh, 0.028f, length, b, 0.011f, pal.sleeve, 0f, Art.Darken(pal.sleeve, 0.8f));
+                        Sleeve(mesh, pal.tailored ? .034f : .028f, length, b, .011f, pal.sleeve, pal.tailored ? .65f : 0f, Art.Darken(pal.sleeve, .8f));
+                        if (pal.tailored)
+                        {
+                            // Três botões alinhados com o lado exterior da manga.
+                            for (int i = 0; i < 3; i++)
+                            {
+                                float y = .058f + i * .016f;
+                                var a = ArmAt(y, b);
+                                var center = new Vector3(a.z * .6f + a.x + .013f, y, 0f);
+                                detail.Ellipsoid(center, Quaternion.identity, new Vector3(.003f,.0058f,.0058f), pal.trim, 10);
+                            }
+                        }
                     }
                     break;
 
                 case ArmWear.Denim:
-                    // punho largo de ganga com botão dourado; a manga faz pregas
+                    // Mr.S: punho virado, dois pespontos e botão de latão rebaixado.
                     {
-                        var cuff = new List<Ring>();
-                        for (int i = 0; i <= 4; i++)
+                        var shade = Art.Darken(pal.cuff, .68f);
+                        var thread = Color.Lerp(pal.cuff, pal.trim, .48f);
+                        var cuff = new List<Ring>
                         {
-                            float y = Mathf.Lerp(0.004f, 0.05f, i / 4f);
+                            new Ring(new Vector3(0f, .008f, 0f), .041f, .034f, shade),
+                            new Ring(new Vector3(0f, .012f, 0f), .046f, .039f, pal.cuff),
+                            new Ring(new Vector3(0f, .016f, 0f), .046f, .039f, pal.cuff),
+                            new Ring(new Vector3(0f, .017f, 0f), .0465f, .0395f, thread),
+                            new Ring(new Vector3(0f, .019f, 0f), .046f, .039f, pal.cuff),
+                            new Ring(new Vector3(0f, .052f, 0f), .049f, .041f, pal.cuff),
+                            new Ring(new Vector3(0f, .054f, 0f), .0495f, .0415f, thread),
+                            new Ring(new Vector3(0f, .056f, 0f), .049f, .041f, pal.cuff),
+                            new Ring(new Vector3(0f, .060f, 0f), .048f, .040f, shade),
+                            new Ring(new Vector3(0f, .062f, 0f), .045f, .037f, shade)
+                        };
+                        mesh.Tube(Hem(cuff), Vector3.right, true, false, 24, 2, .05f);
+                        detail.Ellipsoid(new Vector3(.047f, .035f, 0f), Quaternion.identity,
+                            new Vector3(.003f, .010f, .010f), Art.Darken(pal.trim, .52f), 12);
+                        detail.Ellipsoid(new Vector3(.049f, .035f, 0f), Quaternion.identity,
+                            new Vector3(.003f, .008f, .008f), pal.trim, 12);
+                        // Plissado assimétrico. A manga começa dentro do punho e abre logo acima da costura.
+                        var folds = new List<Ring>();
+                        int steps = Mathf.Max(4, Mathf.CeilToInt((length - .05f) / .009f));
+                        for (int i = 0; i <= steps; ++i)
+                        {
+                            float y = Mathf.Lerp(.050f, length, i / (float)steps);
                             var s = ArmAt(y, b);
-                            // costura (linha mais escura) junto à manga
-                            var c = i == 4 ? Art.Darken(pal.cuff, 0.78f) : pal.cuff;
-                            cuff.Add(new Ring(new Vector3(s.z * 0.6f, y, 0f), s.x + 0.017f, s.y + 0.017f, c));
+                            float fold = .006f * Gauss(y, .085f, .013f) - .003f * Gauss(y, .108f, .010f)
+                                + .005f * Gauss(y, .14f, .019f) + .004f * Gauss(y, .21f, .025f);
+                            float ease = .009f + .009f * Mathf.SmoothStep(0f, 1f, (y - .055f) / .095f);
+                            folds.Add(new Ring(new Vector3(s.z + fold * .45f, y, fold * .3f),
+                                s.x + ease + fold, s.y + ease + fold * .65f,
+                                Color.Lerp(shade, pal.sleeve, .8f + fold * 55f)));
                         }
-                        mesh.Tube(Hem(cuff), Vector3.right, true, false, ArmSides, 2, 0.05f);
-                        var cb = ArmAt(0.027f, b);
-                        detail.Ellipsoid(new Vector3(cb.z * 0.6f + cb.x + 0.018f, 0.027f, 0f), Quaternion.identity, new Vector3(0.003f, 0.0065f, 0.0065f), pal.trim, 8);
-                        // a manga nasce por dentro do punho (mais estreita na entrada): sem bainhas sobrepostas
-                        Sleeve(mesh, 0.038f, length, b, 0.012f, pal.sleeve, 1f);
+                        mesh.Tube(folds, Vector3.right, false, true, ArmSides, 2, .05f);
                     }
                     break;
 

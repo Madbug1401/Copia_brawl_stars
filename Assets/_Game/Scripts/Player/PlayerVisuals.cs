@@ -1,4 +1,4 @@
-using Unity.Netcode;
+﻿using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -672,6 +672,7 @@ namespace FPSLAN
                     look = look,
                     superReady = m_Player.Combat.SuperReady,
                     cooldown01 = cooldown01,
+                    sliding = motor.IsSliding,
                 });
             }
 
