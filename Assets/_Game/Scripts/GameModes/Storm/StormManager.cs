@@ -28,7 +28,8 @@ namespace FPSLAN
     }
 
     /// <summary>
-    /// Tempestade de cinza (sobrevivência / Showdown), controlada pelo HOST. O estado replicado é só a hora de início
+    /// Tempestade do Showdown (areia; cinza no Fogo), controlada pelo HOST. Ritmo do Brawl Stars: ver
+    /// <see cref="brawlStarsSchedule"/>. O estado replicado é só a hora de início
     /// (<see cref="StartTime"/>) e se está ativa: raio, fase e contagens são calculados igual em todas as máquinas a
     /// partir das fases configuradas, por isso quem entra a meio vê o mesmo círculo. O host aplica o dano por segundo
     /// a quem estiver fora. A zona fecha por fases para o <see cref="center"/>; nas últimas fases (raio ≤
@@ -58,6 +59,11 @@ namespace FPSLAN
         [Tooltip("A tempestade só corre em sobrevivência (Showdown). Nos outros modos o mapa joga-se normalmente.")]
         public bool onlyInShowdown = true;
 
+        [Header("Ritmo Brawl Stars")]
+        [Tooltip("Substitui as fases pelo ritmo do Showdown do Brawl Stars: começa a fechar 20 s depois do início, 5 fases, " +
+                 "dano 10 HP/s na 1.ª fase a duplicar em cada fase. Mapas de 20 jogadores fecham mais devagar.")]
+        public bool brawlStarsSchedule = true;
+
         [Header("Bots")]
         public StormEntrance[] entrances = new StormEntrance[0];
         [Tooltip("Raio do interior do vulcão (para os bots saberem quando já estão dentro).")]
@@ -70,7 +76,41 @@ namespace FPSLAN
 
         float m_DamageTick;
 
-        void Awake() => Instance = this;
+        // Ritmo do Showdown do Brawl Stars (o gás aparece 20 s depois do início e vai fechando por etapas).
+        // Mapas de 10 jogadores fecham em ~2:45; o mapa de 20 (NOS Zona, maior) em ~3:40.
+        public const int FirstPhaseDps = 10;
+        static readonly float[] k_Wait10 = { 20f, 15f, 12f, 10f, 8f };
+        static readonly float[] k_Shrink10 = { 30f, 25f, 20f, 15f, 12f };
+        static readonly float[] k_Wait20 = { 20f, 20f, 15f, 12f, 10f };
+        static readonly float[] k_Shrink20 = { 40f, 35f, 30f, 20f, 15f };
+        static readonly float[] k_RadiusFraction = { 0.70f, 0.45f, 0.25f, 0.12f, 0.05f };
+
+        /// <summary>
+        /// Aplica o ritmo do Brawl Stars às fases. É determinístico (só depende do mapa), por isso dá o mesmo em todas
+        /// as máquinas. No Fogo mantêm-se os raios desenhados para a cratera (entradas e teto) e muda só o tempo e o dano.
+        /// </summary>
+        void ApplyBrawlStarsSchedule()
+        {
+            if (!brawlStarsSchedule) return;
+            string mapKey = ShowdownRules.MapKeyForScene(gameObject.scene.name);
+            bool big = ShowdownRules.Capacity(mapKey) >= ShowdownRules.BigMapCapacity;
+            bool keepRadii = entrances != null && entrances.Length > 0 && phases != null && phases.Length >= k_RadiusFraction.Length;
+            var wait = big ? k_Wait20 : k_Wait10;
+            var shrink = big ? k_Shrink20 : k_Shrink10;
+            var result = new StormPhase[k_RadiusFraction.Length];
+            for (int i = 0; i < result.Length; i++)
+            {
+                float radius = keepRadii ? phases[i].radius : Mathf.Max(4f, startRadius * k_RadiusFraction[i]);
+                result[i] = new StormPhase(wait[i], shrink[i], radius, FirstPhaseDps << i);   // 10, 20, 40, 80, 160
+            }
+            phases = result;
+        }
+
+        void Awake()
+        {
+            Instance = this;
+            ApplyBrawlStarsSchedule();
+        }
 
         public override void OnDestroy()
         {
@@ -88,6 +128,7 @@ namespace FPSLAN
         {
             var mm = MatchManager.Instance;
             if (mm == null || !mm.IsSpawned) return false;
+            if (mm.ShowdownWaiting.Value) return false;   // Showdown à espera de jogadores: a tempestade só começa com a ronda
             return !onlyInShowdown || mm.Mode.Value == GameMode.Showdown;
         }
 
@@ -134,8 +175,9 @@ namespace FPSLAN
                 local -= ph.shrink;
                 r = ph.radius;
             }
-            var last = phases.Length > 0 ? phases[phases.Length - 1] : new StormPhase(0, 0, startRadius, 10);
-            radius = r; target = r; untilNext = 0f; phase = phases.Length - 1; dps = last.damagePerSecond + 6;
+            var last = phases.Length > 0 ? phases[phases.Length - 1] : new StormPhase(0, 0, startRadius, FirstPhaseDps);
+            // zona final: o dano continua a duplicar (160 → 320 HP/s)
+            radius = r; target = r; untilNext = 0f; phase = phases.Length - 1; dps = last.damagePerSecond * 2;
         }
 
         public float CurrentRadius { get { Evaluate(Now, out _, out _, out float r, out _, out _, out _); return r; } }
