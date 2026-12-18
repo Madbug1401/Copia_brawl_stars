@@ -14,11 +14,14 @@ namespace FPSLAN
     /// escolhe alvo visível, aproxima-se até ao alcance preferido do personagem, faz strafe,
     /// aponta com erro e tempo de reação conforme a dificuldade, e usa o Super quando faz sentido.
     /// Navegação por steering com desvio de obstáculos (sem NavMesh), suficiente para arenas pequenas.
+    /// Objetivos e escolha de alvo por modo de jogo e por mapa: <see cref="BotTactics"/>.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class BotBrain : MonoBehaviour
     {
         public PlayerCommands Commands { get; private set; }
+        /// <summary>Alvo atual (os colegas de equipa usam-no para focar o mesmo inimigo).</summary>
+        public PlayerNetwork CurrentTarget => m_Target;
 
         PlayerNetwork m_Self;
         BotDifficulty m_Difficulty;
@@ -39,6 +42,8 @@ namespace FPSLAN
         Vector2 m_UnstickMove;
         float m_NoiseSeed;
         float m_EscapeUntil;
+        bool m_HasGoal;                // objetivo do modo de jogo (BotTactics)
+        BotTactics.Goal m_Goal;
         static readonly RaycastHit[] s_Hits = new RaycastHit[16];
 
         // Afinação por dificuldade
@@ -173,6 +178,15 @@ namespace FPSLAN
                 flat.y = 0f;
                 moveWorld = flat.magnitude > 1.2f ? flat.normalized : Vector3.zero;
             }
+            else if (m_HasGoal && (m_Goal.overrideCombat || m_Target == null || !m_TargetVisible))
+            {
+                // Objetivo do modo (gemas, zona de busca, equipa, centro do mapa); a pontaria continua no alvo
+                var flat = m_Goal.position - pos;
+                flat.y = 0f;
+                moveWorld = flat.magnitude > m_Goal.stop ? flat.normalized : Vector3.zero;
+                if (moveWorld == Vector3.zero && m_Target != null && m_TargetVisible)
+                    moveWorld = Vector3.Cross(Vector3.up, (m_Target.transform.position - pos).normalized) * m_StrafeDir * 0.6f;
+            }
             else if (m_Target != null)
             {
                 var flat = m_Target.transform.position - pos;
@@ -287,12 +301,12 @@ namespace FPSLAN
                 if (p == null || p == m_Self || !p.IsSpawned || p.Health.IsDead) continue;
                 if (MatchManager.AreTeammates(m_Self, p)) continue;
                 float d = Vector3.Distance(m_Self.transform.position, p.transform.position);
-                if (d > 45f) continue;
+                if (d > BotTactics.SightRange) continue;   // proporcional ao tamanho do mapa
                 // Escondido num arbusto (e não revelado): o bot não o vê
                 if (Bush.Conceals(p, m_Self.transform.position)) continue;
                 bool visible = CombatMath.HasLineOfSight(m_Self, p);
                 // Preferir alvos visíveis e próximos; manter o alvo atual (histerese)
-                float score = d + (visible ? 0f : 25f) + (p == m_Target ? -5f : 0f);
+                float score = d + (visible ? 0f : 25f) + (p == m_Target ? -5f : 0f) + BotTactics.TargetBias(m_Self, p);
                 if (score < bestScore)
                 {
                     bestScore = score;
@@ -305,6 +319,8 @@ namespace FPSLAN
             m_Target = best;
             m_TargetVisible = bestVisible;
             m_ReviveGoal = MatchManager.FindDownedTeammate(m_Self);
+            float targetDist = m_Target != null ? Vector3.Distance(m_Self.transform.position, m_Target.transform.position) : 999f;
+            m_HasGoal = BotTactics.TryGoal(m_Self, m_TargetVisible, targetDist, out m_Goal);
         }
 
         Vector3 AvoidObstacles(Vector3 pos, Vector3 dir, out bool wantJump)
@@ -354,6 +370,8 @@ namespace FPSLAN
 
         void PickWanderPoint()
         {
+            // Patrulha conforme o modo (zona da Gema Perdida, centro no Showdown/Deathmatch)
+            if (BotTactics.TryWanderPoint(out var modePoint)) { m_WanderPoint = modePoint; return; }
             // Pontos de patrulha do mapa (ou aleatórios), com tendência para o centro (onde há luta)
             if (Random.value < 0.3f)
             {
