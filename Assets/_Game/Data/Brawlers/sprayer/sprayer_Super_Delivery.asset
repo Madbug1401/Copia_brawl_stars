@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c35d026438d5304cbbc4286aa80ebef, type: 3}
   m_Name: sprayer_Super_Delivery
   m_EditorClassIdentifier: FPSLAN.Game::FPSLAN.ArcProjectileDelivery
-  count: 2
-  interval: 0.12
-  landingSpread: 2.2
-  speed: 16
-  range: 16
+  count: 1
+  interval: 0
+  landingSpread: 0
+  speed: 18
+  range: 18
   gravity: 22
   minFlightTime: 0.5
   maxFlightTime: 1

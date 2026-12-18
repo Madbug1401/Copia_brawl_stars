@@ -142,6 +142,9 @@ namespace FPSLAN
         public Color secondaryColor = new Color(0.75f, 0.45f, 1f);
         [Tooltip("Zonas do mesmo atacante não acumulam: no máximo um tick por intervalo, mesmo com várias sobrepostas.")]
         public bool nonStackingPerAttacker = true;
+        [Tooltip("Fumo (granada do Mr.S): nuvem 3D que tapa a visão de todos lá dentro e a de quem olha através dela; " +
+                 "só os inimigos levam dano (o dono e os aliados não).")]
+        public bool smoke;
     }
 
     public enum TrapKind

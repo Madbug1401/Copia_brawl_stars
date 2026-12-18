@@ -115,6 +115,10 @@ namespace FPSLAN
             return (delta - 0.5f * g * flightTime * flightTime) / flightTime;
         }
 
+        /// <summary>Consegue VER o outro (linha de vista e sem fumo pelo meio). Para bots e interface, não para tiros.</summary>
+        public static bool CanSee(PlayerNetwork from, PlayerNetwork to) =>
+            HasLineOfSight(from, to) && !CombatSystem.SmokeBlocks(from.Motor.EyePosition, to.transform.position + Vector3.up * 1.3f);
+
         public static bool HasLineOfSight(PlayerNetwork from, PlayerNetwork to)
         {
             var a = from.Motor.EyePosition;

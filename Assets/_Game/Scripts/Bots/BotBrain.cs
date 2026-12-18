@@ -290,7 +290,7 @@ namespace FPSLAN
                 if (d > 45f) continue;
                 // Escondido num arbusto (e não revelado): o bot não o vê
                 if (Bush.Conceals(p, m_Self.transform.position)) continue;
-                bool visible = CombatMath.HasLineOfSight(m_Self, p);
+                bool visible = CombatMath.CanSee(m_Self, p); // o fumo do Mr.S também tapa os bots
                 // Preferir alvos visíveis e próximos; manter o alvo atual (histerese)
                 float score = d + (visible ? 0f : 25f) + (p == m_Target ? -5f : 0f);
                 if (score < bestScore)

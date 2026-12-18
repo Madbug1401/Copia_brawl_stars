@@ -58,6 +58,8 @@ namespace FPSLAN
             public Vector3 position;
             public float timer, total;
             public ProjVisual visual;
+            public Transform warning;      // círculo vermelho no chão (só visual)
+            public Renderer warningR;
         }
 
         class Zone
@@ -68,6 +70,7 @@ namespace FPSLAN
             public PlayerNetwork follow;
             public float age, nextTick, nextPuff;
             public ZoneVisual visual;
+            public SmokeCloudVisual cloud;   // fumo: nuvem 3D (só visual)
         }
 
         class Trap
@@ -156,9 +159,13 @@ namespace FPSLAN
             m_Pending.Clear();
             foreach (var p in m_Projectiles) ReleaseProjectile(p);
             m_Projectiles.Clear();
-            foreach (var f in m_Fuses) ProjectileVisuals.Release(f.visual);
+            foreach (var f in m_Fuses)
+            {
+                ProjectileVisuals.Release(f.visual);
+                if (f.warning != null) Object.Destroy(f.warning.gameObject);
+            }
             m_Fuses.Clear();
-            foreach (var z in m_Zones) ReleaseZone(z.visual);
+            foreach (var z in m_Zones) { ReleaseZone(z.visual); SmokeCloudVisual.Release(z.cloud); }
             m_Zones.Clear();
             foreach (var t in m_Traps) ReleaseTrapVisual(t);
             m_Traps.Clear();
@@ -413,6 +420,7 @@ namespace FPSLAN
                 Art.SetColor(z.visual.edgeR, Art.WithAlpha(settings.color, 0.65f));
                 PoseZone(z, 0f);
                 Fx.Ring(position, settings.color, settings.radius * 2.2f, 0.35f);
+                if (settings.smoke) z.cloud = SmokeCloudVisual.Create(position, settings.radius, settings.duration, settings.color);
             }
             m_Zones.Add(z);
         }
@@ -722,8 +730,15 @@ namespace FPSLAN
                 f.timer -= dt;
                 try
                 {
-                    if (f.visual != null) ProjectileVisuals.Blink(f.visual, 1f - f.timer / Mathf.Max(0.01f, f.total));
+                    float k = 1f - f.timer / Mathf.Max(0.01f, f.total);
+                    if (f.visual != null) ProjectileVisuals.Blink(f.visual, k);
+                    if (f.warningR != null)
+                    {
+                        float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * Mathf.Lerp(8f, 26f, k)));
+                        Art.SetColor(f.warningR, new Color(1f, 0.15f, 0.1f, pulse));
+                    }
                     if (f.timer > 0f) continue;
+                    if (f.warning != null) { Object.Destroy(f.warning.gameObject); f.warning = null; }
                     bool rewound = f.ctx.authoritative && LagCompensation.Begin(f.ctx.shooter, f.ctx.lag);
                     try { Detonate(f.ctx, f.position + Vector3.up * 0.3f, true); }
                     finally { if (rewound) LagCompensation.End(); }
@@ -752,7 +767,7 @@ namespace FPSLAN
                 try { keep = StepZone(m_Zones[i], dt); }
                 catch (System.Exception e) { LogStepError(e); keep = false; }
                 if (keep) continue;
-                try { ReleaseZone(m_Zones[i].visual); } catch (System.Exception e) { LogStepError(e); }
+                try { ReleaseZone(m_Zones[i].visual); SmokeCloudVisual.Release(m_Zones[i].cloud); } catch (System.Exception e) { LogStepError(e); }
                 m_Zones.RemoveAt(i);
             }
 
@@ -898,6 +913,15 @@ namespace FPSLAN
                     ProjectileVisuals.Land(f.visual, f.position + Vector3.up * 0.12f);
                     Fx.Smoke(f.position + Vector3.up * 0.1f, Vector3.up * 0.3f, 0.5f, 0.5f, 0.45f);
                 }
+                if (!p.ctx.authoritative && p.ctx.attack.delivery is ArcProjectileDelivery arc && arc.groundWarning && p.ctx.attack.effect.HasSplash)
+                {
+                    // Aviso: círculo vermelho com o raio real da explosão, a piscar cada vez mais depressa
+                    f.warning = Art.FxQuad(null, Art.RingTexture, new Color(1f, 0.15f, 0.1f, 0.9f), true);
+                    f.warning.name = "FuseWarning";
+                    f.warning.position = f.position + Vector3.up * 0.06f;
+                    f.warning.localScale = Vector3.one * (p.ctx.attack.effect.splashRadius * 2f);
+                    f.warningR = f.warning.GetComponent<Renderer>();
+                }
                 m_Fuses.Add(f);
                 return;
             }
@@ -1028,6 +1052,7 @@ namespace FPSLAN
                 foreach (var pl in PlayerNetwork.All)
                 {
                     if (pl == null || !pl.IsSpawned || pl.Id == z.ctx.attackerId || pl.Health.IsDead) continue;
+                    if (s.smoke && MatchManager.AreTeammates(z.ctx.shooter, pl)) continue; // fumo: aliados não levam dano
                     if (!Within(z.position, pl.transform.position, s.radius)) continue;
                     EffectResolver.ZoneTick(z.ctx, pl.Health, s);
                 }
@@ -1198,6 +1223,56 @@ namespace FPSLAN
             z.edge.localPosition = Vector3.up * 0.01f;
             z.edgeR = z.edge.GetComponent<Renderer>();
             return z;
+        }
+
+        // ================================================================== fumo (visão)
+
+        /// <summary>Forma do fumo: elipsoide achatada sobre o ponto de impacto (raio da zona na horizontal, ~4 m de altura).</summary>
+        const float SmokeHeightScale = 0.55f, SmokeLift = 1.2f;
+
+        static float SmokeDensity(Zone z)
+        {
+            float d = z.settings.duration;
+            return Mathf.Min(Mathf.Clamp01(z.age / 0.5f), Mathf.Clamp01((d - z.age) / 0.8f));
+        }
+
+        static Vector3 SmokeLocal(Zone z, Vector3 p)
+        {
+            var v = p - (z.position + Vector3.up * SmokeLift);
+            v.y /= SmokeHeightScale;
+            return v;
+        }
+
+        /// <summary>Este ponto está dentro de fumo denso?</summary>
+        public static bool InSmoke(Vector3 p)
+        {
+            var cs = Instance;
+            if (cs == null) return false;
+            foreach (var z in cs.m_Zones)
+            {
+                if (z.settings == null || !z.settings.smoke || SmokeDensity(z) < 0.4f) continue;
+                if (SmokeLocal(z, p).sqrMagnitude <= z.settings.radius * z.settings.radius) return true;
+            }
+            return false;
+        }
+
+        /// <summary>O fumo tapa a visão entre a e b? (Só visão: bots, nomes e barras. Os tiros atravessam.)</summary>
+        public static bool SmokeBlocks(Vector3 a, Vector3 b)
+        {
+            var cs = Instance;
+            if (cs == null) return false;
+            foreach (var z in cs.m_Zones)
+            {
+                if (z.settings == null || !z.settings.smoke || SmokeDensity(z) < 0.4f) continue;
+                float r = z.settings.radius;
+                var la = SmokeLocal(z, a);
+                var lb = SmokeLocal(z, b);
+                // distância do centro ao segmento [la, lb]
+                var ab = lb - la;
+                float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(-Vector3.Dot(la, ab) / ab.sqrMagnitude) : 0f;
+                if ((la + ab * t).sqrMagnitude <= r * r * 0.81f) return true; // borda mais fina: deixa ver pelas pontas
+            }
+            return false;
         }
 
         void ReleaseZone(ZoneVisual v)

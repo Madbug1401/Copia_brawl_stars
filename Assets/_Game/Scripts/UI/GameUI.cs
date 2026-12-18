@@ -349,7 +349,7 @@ namespace FPSLAN
                     foreach (var p in PlayerNetwork.All)
                     {
                         if (p == null || p == me || !p.IsSpawned || p.Health.IsDead) continue;
-                        m_Visible[p.Id] = me != null && CombatMath.HasLineOfSight(me, p);
+                        m_Visible[p.Id] = me != null && CombatMath.CanSee(me, p);
                     }
                 }
             }
@@ -945,6 +945,7 @@ namespace FPSLAN
                 if (p.Visuals != null && p.Visuals.IsConcealedForLocal) continue;
 
                 var head = p.Visuals != null ? p.Visuals.HeadPosition : p.transform.position + Vector3.up * 1.6f;
+                if (CombatSystem.SmokeBlocks(cam.transform.position, head)) continue; // no fumo: sem nome nem barra
                 var world = head + Vector3.up * 0.95f;
                 var sp = cam.WorldToScreenPoint(world);
                 if (sp.z <= 0f || sp.z > 50f) continue;
@@ -1012,12 +1013,31 @@ namespace FPSLAN
             }
         }
 
+        float m_SmokeVeil;
+
+        /// <summary>Dentro do fumo do Mr.S (incluindo o próprio Mr.S): visão baixa, ecrã cinzento. A HUD fica por cima.</summary>
+        void DrawSmokeVeil(PlayerNetwork me)
+        {
+            var cam = me.Visuals != null ? me.Visuals.PlayerCamera : null;
+            bool inside = cam != null && !me.Health.IsDead && CombatSystem.InSmoke(cam.transform.position);
+            m_SmokeVeil = Mathf.MoveTowards(m_SmokeVeil, inside ? 1f : 0f, Time.unscaledDeltaTime / 0.35f);
+            if (m_SmokeVeil <= 0.001f || Event.current.type != EventType.Repaint) return;
+            var full = new Rect(0f, 0f, Screen.width, Screen.height);
+            var old = GUI.color;
+            GUI.color = new Color(0.5f, 0.55f, 0.48f, 0.78f * m_SmokeVeil);
+            GUI.DrawTexture(full, m_White);
+            GUI.color = new Color(0.25f, 0.28f, 0.22f, 0.6f * m_SmokeVeil);
+            if (m_Vignette != null) GUI.DrawTexture(full, m_Vignette);
+            GUI.color = old;
+        }
+
         void DrawHud()
         {
             var me = PlayerNetwork.Local;
             if (me == null) return;
             float s = Scale;
             EnsureHudStyles(s);
+            DrawSmokeVeil(me);
             // Fim de partida: o ecrã de resultados ocupa o centro; sem ecrã de eliminação nem placar do topo por baixo dele
             bool matchOver = MatchManager.IsMatchOver;
             if (me.Health.IsDead) { if (!matchOver) DrawDeathOverlay(me); }
