@@ -1020,11 +1020,13 @@ namespace FPSLAN
             if (me == null) return;
             float s = Scale;
             EnsureHudStyles(s);
-            if (me.Health.IsDead) DrawDeathOverlay(me);
-            else DrawCrosshair(me, Screen.width / 2f, Screen.height / 2f, s);
+            // Fim de partida: o ecrã de resultados ocupa o centro; sem ecrã de eliminação nem placar do topo por baixo dele
+            bool matchOver = MatchManager.IsMatchOver;
+            if (me.Health.IsDead) { if (!matchOver) DrawDeathOverlay(me); }
+            else if (!matchOver) DrawCrosshair(me, Screen.width / 2f, Screen.height / 2f, s);
             DrawHudVitals(me, s);
             DrawSuperButton(me, s);
-            DrawHudHeader(me, s);
+            if (!matchOver) DrawHudHeader(me, s);
             DrawHudFeed(s);
             DrawHudNetwork(s);
             DrawHudEmotes(me, s);
@@ -1176,7 +1178,14 @@ namespace FPSLAN
             Outlined(r, who, m_DeathOverlay, new Color(1f, 0.4f, 0.35f), 3f);
             if (killer != null && killer != me && killer.Brawler != null)
                 Outlined(new Rect(0, r.yMax, Screen.width, 30 * s), killer.Brawler.displayName + " · " + ShortRole(killer.Brawler), m_Center, Color.Lerp(killer.Brawler.Tint, Color.white, 0.4f), 1.5f);
-            if (!MatchManager.IsMatchOver)
+            var mm = MatchManager.Instance;
+            if (!MatchManager.IsMatchOver && mm != null && mm.IsSpawned && !mm.CanRespawnDeadPlayers)
+            {
+                // Knockout/Showdown não fazem respawn: não mostrar uma contagem falsa
+                string wait = mm.Mode.Value == GameMode.Knockout ? "Waiting for the next round" : "Spectating";
+                Outlined(new Rect(0, r.yMax + 60 * s, Screen.width, 30 * s), wait, m_Center, new Color(1f, 1f, 1f, 0.8f), 1.5f);
+            }
+            else if (!MatchManager.IsMatchOver)
             {
                 int secs = Mathf.CeilToInt(me.Health.RespawnRemaining);
                 Outlined(new Rect(0, r.yMax + 40 * s, Screen.width, 70 * s), secs > 0 ? secs.ToString() : "", m_Title, Color.white, 3f);
