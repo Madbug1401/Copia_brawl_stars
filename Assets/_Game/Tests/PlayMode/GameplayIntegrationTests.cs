@@ -299,52 +299,43 @@ namespace FPSLAN.Tests
             riot.Motor.enabled = false;
             Place(riot, F(15f, 15f), 0f);
 
-            // ---------------- L.M: cinco minas com sensor; aviso e explosão; destruídas por explosão/facada inimiga
-            Place(lm, F(-14f, 10f), 0f);
-            var minesCtx = Ctx(lm, true, F(-14f, 16f));
-            CombatSystem.Instance.StartAttack(minesCtx);
-            Assert.AreEqual(5, CombatSystem.Instance.TrapCount(lm.Id, true), "cinco minas");
-            yield return null;
-            Assert.AreEqual(5, CombatSystem.Instance.TrapCount(lm.Id, false), "visuais sincronizados pelo host");
-            var mines = (PlaceTrapsDelivery)lm.Brawler.super.attack.delivery;
-            yield return Wait(1.0f); // armam
-            var mine0 = mines.DesiredPosition(minesCtx, 0);
-            var outward = Flat(mine0 - minesCtx.target).normalized;
-            Place(mrs, mine0 + outward * 0.6f, 0f);
+            // ---------------- L.M: Mega TNT — cai onde se aponta, aviso de 0,8 s, 90 no centro
+            Place(lm, F(-14f, 4f), 0f);
+            Place(mrs, F(-14f, 16f), 0f);
             Ready(mrs);
             hp = mrs.Health.Health.Value;
-            yield return Wait(0.2f);
-            Assert.AreEqual(hp, mrs.Health.Health.Value, "aviso antes da explosão");
+            CombatSystem.Instance.StartAttack(Ctx(lm, true, F(-14f, 16f)));
             yield return Wait(0.5f);
-            Assert.Greater(Damage(mrs, hp), 0, "a mina explodiu");
-            Assert.AreEqual(4, CombatSystem.Instance.TrapCount(lm.Id, true), "as outras minas do mesmo dono ficam");
-            // Explosão de um inimigo (outro L.M) destrói minas no raio
-            Place(lm2, F(-20f, 16f), 90f);
-            Ready(lm2);
-            var boom = Ctx(lm2, false, mines.DesiredPosition(minesCtx, 2));
-            EffectResolver.Explosion(boom, mines.DesiredPosition(minesCtx, 2));
-            Assert.Less(CombatSystem.Instance.TrapCount(lm.Id, true), 4, "explosão inimiga destrói minas");
+            Assert.AreEqual(hp, mrs.Health.Health.Value, "ainda no ar / rastilho a arder");
+            yield return Wait(1.8f);
+            Assert.That(Damage(mrs, hp), Is.InRange(70, 90), "Mega TNT no centro");
             Place(mrs, F(15f, 15f), 0f);
+            Place(lm, F(15f, 15f), 0f);
 
-            // ---------------- Mr.S: granadas de veneno, zona de 12 s, sem acumulação do mesmo atacante
-            Place(mrs, F(10f, 8f), 0f);
+            // ---------------- Mr.S: granada de fumo tóxico — 12/s só a inimigos, 6 s, tapa a visão; o Mr.S não leva dano
+            Place(mrs, F(10f, 12f), 0f);
             Place(riot, F(10f, 14f), 0f);
             Ready(riot);
+            Ready(mrs);
             int victimHp = riot.Health.Health.Value;
+            int mrsHp = mrs.Health.Health.Value;
             CombatSystem.Instance.StartAttack(Ctx(mrs, true, F(10f, 14f)));
             yield return Wait(1.5f); // voo + aterrar + primeiro tick
+            Assert.IsTrue(CombatSystem.InSmoke(F(10f, 14f) + Vector3.up * 1.5f), "nuvem de fumo ativa");
+            Assert.IsTrue(CombatSystem.SmokeBlocks(F(10f, 2f) + Vector3.up * 1.5f, F(10f, 24f) + Vector3.up * 1.5f), "o fumo tapa a visão através dele");
             int afterLanding = riot.Health.Health.Value;
             yield return Wait(3f);
             int perThreeSeconds = afterLanding - riot.Health.Health.Value;
-            Assert.That(perThreeSeconds, Is.InRange(16, 32), "≈8/s mesmo com duas zonas sobrepostas (sem acumulação)");
-            Assert.IsTrue(riot.Status.HasDot.Value == false, "zona: dano por tick, não DoT");
-            yield return Wait(8.6f); // passa dos 12 s da zona
-            Assert.IsFalse(riot.Health.IsDead);
+            Assert.That(perThreeSeconds, Is.InRange(24, 48), "≈12/s");
+            Assert.AreEqual(mrsHp, mrs.Health.Health.Value, "o Mr.S é imune ao próprio fumo");
+            yield return Wait(3f); // passa dos 6 s
             int endHp = riot.Health.Health.Value;
             yield return Wait(1.3f);
-            Assert.AreEqual(endHp, riot.Health.Health.Value, "a zona desaparece aos 12 s");
-            Assert.Greater(victimHp - endHp, 48, "a zona durou mais de 6 ticks");
+            Assert.AreEqual(endHp, riot.Health.Health.Value, "o fumo desaparece aos 6 s");
+            Assert.IsFalse(CombatSystem.InSmoke(F(10f, 14f) + Vector3.up * 1.5f));
+            Assert.That(victimHp - endHp, Is.InRange(48, 84), "≈6 ticks de 12");
             Place(riot, F(15f, 15f), 0f);
+            Place(mrs, F(15f, 15f), 0f);
 
             // ---------------- Ekko: Minigun pelo mesmo caminho de um jogador (ativar → rajadas), máx. 200
             Prepare(ekko, F(-10f, -12f), 0f, true);

@@ -150,14 +150,19 @@ namespace FPSLAN.Tests
         static int e0(BrawlerDefinition b) => b.primary.attack.effect.damage;
 
         [Test]
-        public void MrSPoisonGrenadesLast12Seconds()
+        public void MrSToxicSmokeGrenade()
         {
             var b = Get("sprayer");
-            Assert.IsInstanceOf<ArcProjectileDelivery>(b.super.attack.delivery);
+            var d = b.super.attack.delivery as ArcProjectileDelivery;
+            Assert.IsNotNull(d);
+            Assert.AreEqual(1, d.ShotCount, "uma granada");
+            Assert.AreEqual(18f, d.range, 0.001f);
             var z = b.super.attack.effect.zoneOnImpact;
             Assert.IsTrue(z.enabled);
-            Assert.AreEqual(12f, z.duration);
-            Assert.Greater(z.tickDamage, 0);
+            Assert.IsTrue(z.smoke, "fumo que tapa a visão");
+            Assert.AreEqual(8f, z.radius, 0.001f);
+            Assert.AreEqual(6f, z.duration, 0.001f);
+            Assert.AreEqual(12f, z.tickDamage / z.tickInterval, 0.001f, "12 de dano por segundo");
             Assert.IsTrue(z.nonStackingPerAttacker, "regra de acumulação");
             Assert.AreEqual(ProjectileStyle.Grenade, b.super.attack.visuals.style);
         }
@@ -231,19 +236,24 @@ namespace FPSLAN.Tests
         }
 
         [Test]
-        public void LupusPlacesFiveProximityMines()
+        public void LupusMegaTntKillsAtTheCentreWithWarning()
         {
             var b = Get("artillery");
-            var d = b.super.attack.delivery as PlaceTrapsDelivery;
-            Assert.IsNotNull(d);
-            Assert.AreEqual(5, d.count);
-            Assert.AreEqual(TrapKind.Explosive, d.trap.kind);
-            Assert.Greater(d.trap.triggerRadius, 0f);
-            Assert.Greater(d.trap.warningTime, 0f);
-            Assert.Greater(d.trap.armTime, 0f);
-            Assert.Greater(d.trap.lifetime, 0f);
-            Assert.GreaterOrEqual(d.trap.maxActivePerOwner, 5);
-            Assert.Greater(b.super.attack.effect.splashDamage, 0);
+            var a = b.super.attack;
+            var d = a.delivery as ArcProjectileDelivery;
+            Assert.IsNotNull(d, "Mega TNT substitui as 5 minas");
+            Assert.AreEqual(22f, d.range, 0.001f);
+            Assert.AreEqual(0.8f, d.fuseDelay, 0.001f, "rebenta 0,8 s depois de cair");
+            Assert.IsTrue(d.groundWarning, "círculo vermelho de aviso");
+            Assert.IsFalse(d.hitsPlayers, "cai onde se aponta");
+            Assert.AreEqual(90, a.effect.SplashDamageAt(0f));
+            Assert.GreaterOrEqual(a.effect.SplashDamageAt(0f), Get("sniper").stats.maxHealth, "no centro pode matar a Lince");
+            Assert.AreEqual(6f, a.effect.splashRadius, 0.001f);
+            Assert.AreEqual(36, a.effect.SplashDamageAt(6f), 1, "40% na borda");
+            Assert.AreEqual(150, a.effect.coverDamage);
+            Assert.AreEqual(200, b.super.chargeRequired, 0.001f);
+            Assert.AreEqual(ProjectileStyle.Tnt, a.visuals.style);
+            Assert.Greater(a.visuals.scale, 1.5f, "barril maior");
         }
 
         // ------------------------------------------------------------------ N.Cage

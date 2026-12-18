@@ -6,15 +6,15 @@ namespace FPSLAN.Tests
     public class SprayVisualTests
     {
         [Test]
-        public void MsDamageAndDeliveryRemainUnchanged()
+        public void MsDamageAndDeliveryMatchTheBalancePass()
         {
             var attack = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackDefinition>("Assets/_Game/Data/Brawlers/sprayer/sprayer_Primary.asset");
             var delivery = attack.delivery as ConeVolumeDelivery;
             Assert.NotNull(delivery);
-            Assert.AreEqual(7.5f, delivery.range);
+            Assert.AreEqual(8.5f, delivery.range, 0.001f, "equilíbrio 2026-12-18: 7,5 → 8,5 m");
             Assert.AreEqual(36, delivery.angle);
             Assert.AreEqual(.6f, delivery.duration);
-            Assert.AreEqual(14, attack.effect.damage);
+            Assert.AreEqual(16, attack.effect.damage, "equilíbrio 2026-12-18: 14 → 16");
             Assert.AreEqual(4, delivery.ScheduledTicks);
         }
 

@@ -23,9 +23,9 @@ MonoBehaviour:
     headshotDamage: 0
     perShotDamage: 
     executeOnHeadshot: 0
-    splashRadius: 2.6
-    splashDamage: 55
-    splashFullRadiusFraction: 0.35
+    splashRadius: 6
+    splashDamage: 90
+    splashFullRadiusFraction: 0.15
     splashEdgeMultiplier: 0.4
     slowFactor: 1
     slowDuration: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
     rootImmunity: 2.5
     knockback: 5
     knockbackUp: 3
-    coverDamage: 40
+    coverDamage: 150
     zoneOnImpact:
       enabled: 0
       radius: 3
@@ -49,7 +49,7 @@ MonoBehaviour:
       nonStackingPerAttacker: 1
   visuals:
     color: {r: 1, g: 0.5, b: 0.25, a: 1}
-    scale: 1
-    style: 0
+    scale: 1.8
+    style: 8
     sound: 10
     impactSound: 13

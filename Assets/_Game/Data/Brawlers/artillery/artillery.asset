@@ -32,7 +32,7 @@ MonoBehaviour:
     cooldown: 0.55
   super:
     attack: {fileID: 11400000, guid: d43de597ca2ff1e4aa007e1a0538df10, type: 2}
-    chargeRequired: 160
+    chargeRequired: 200
     passiveChargePerSecond: 0
     activation: 0
     mode:

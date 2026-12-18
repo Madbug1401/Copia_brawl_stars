@@ -24,6 +24,8 @@ namespace FPSLAN
         public float fuseDelay = 0.5f;
         [Tooltip("Explode ao tocar num jogador em voo (acerto direto). false = passa por cima dos jogadores.")]
         public bool hitsPlayers = false;
+        [Tooltip("Enquanto o rastilho arde: círculo vermelho no chão com o raio da explosão (aviso para fugir).")]
+        public bool groundWarning = false;
 
         public override float Range => range;
         public override int ShotCount => Mathf.Max(1, count);
