@@ -70,6 +70,7 @@ namespace FPSLAN
             if (NM == null || NM.IsListening || IsConnecting) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) mapKey = "santiago";
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) mapKey = "noszona";   // Gema Perdida joga-se em NOS Zona
+            if (MatchManager.MenuSelectedMode == GameMode.Showdown) mapKey = "noszona";  // Battle Royale joga-se em NOS Zona
             string scene;
             switch (mapKey)
             {

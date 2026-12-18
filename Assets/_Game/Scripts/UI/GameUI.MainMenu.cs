@@ -129,6 +129,8 @@ namespace FPSLAN
 
         /// <summary>Mapa do modo LOST GEM (o único disponível quando esse modo está escolhido).</summary>
         const string LostGemMapKey = "noszona";
+        /// <summary>Mapa do Battle Royale (o único disponível quando esse modo está escolhido).</summary>
+        const string BattleRoyaleMapKey = "noszona";
 
         static int MapIndex(string key)
         {
@@ -159,8 +161,11 @@ namespace FPSLAN
         int m_MModeSel = -1;
         bool MenuCoopSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo;
         bool MenuLostGemSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.LostGem;
+        /// <summary>Battle Royale joga-se em NOS Zona (as regras próprias chegam noutro ramo).</summary>
+        bool MenuBattleRoyaleSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.Showdown;
         /// <summary>O modo escolhido só se joga num mapa: os outros cartões ficam bloqueados.</summary>
-        bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey);
+        bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey) ||
+            (MenuBattleRoyaleSetup && m.key != BattleRoyaleMapKey);
         int m_MMapSel;
         float m_MMapScroll, m_MMapScrollTarget;
         int m_MCharPrev = -1; float m_MCharT = 1f;
@@ -263,6 +268,7 @@ namespace FPSLAN
             if (MenuCharIndexForHero(m_Hero) < 0) SelectMenuCharacter(0, false);
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) SelectMode(m_MModeSel, false);
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) SelectMap(MapIndex(LostGemMapKey));
+            if (MatchManager.MenuSelectedMode == GameMode.Showdown) SelectMap(MapIndex(BattleRoyaleMapKey));
         }
 
         // ================================================================== ecrã principal
@@ -743,6 +749,14 @@ namespace FPSLAN
                     SelectMap(1);
                     if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero))) SelectMenuCharacter(0, false);
                 }
+                else if (gm == GameMode.Showdown)
+                {
+                    // Battle Royale: o mapa passa para NOS Zona e o cartão dele fica à vista
+                    int brMap = MapIndex(BattleRoyaleMapKey);
+                    SelectMap(brMap);
+                    RevealMapCard(brMap);
+                    if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(brMap);
+                }
                 else if (gm == GameMode.LostGem)
                 {
                     // LOST GEM joga-se em NOS Zona: escolhe o mapa e traz o cartão dele para a vista
@@ -911,13 +925,14 @@ namespace FPSLAN
             if (MapLockedByMode(m))
             {
                 MDraw9(m_MFill, frame, Fade(new Color(0f, 0f, 0f, 0.65f), 1f));
-                MText(frame, MenuCoopSetup ? "COMING SOON" : "FORA DO BLOCO 4", m_MT14, MMuted);
+                MText(frame, MenuCoopSetup ? "COMING SOON" : MenuBattleRoyaleSetup ? "NOS ZONA ONLY" : "FORA DO BLOCO 4", m_MT14, MMuted);
             }
 
             if (GUI.enabled && !blocked && PadNav.Hit(r))
             {
                 FocusMapIsland(i);   // a aproximação acontece sempre: mostra de que ilha se trata
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuBattleRoyaleSetup && m.key != BattleRoyaleMapKey) { MenuNotice("BATTLE ROYALE is played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("O passaporte do Bloco 4 joga-se na NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
@@ -1045,6 +1060,7 @@ namespace FPSLAN
                 if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero)))
                 { m_Hero = MatchManager.CoopHeroIndex("sniper"); GameSession.LocalHeroId = m_Hero; }
             }
+            if (MatchManager.MenuSelectedMode == GameMode.Showdown) SelectMap(MapIndex(BattleRoyaleMapKey));
             if (MatchManager.MenuSelectedMode == GameMode.LostGem)
             {
                 SelectMap(MapIndex(LostGemMapKey));
@@ -1222,6 +1238,7 @@ namespace FPSLAN
                 FocusMapIsland(next);
                 if (MenuCoopSetup) { SelectMap(1); FocusMapIsland(1); }
                 else if (MenuLostGemSetup) { int lostGemMap = MapIndex(LostGemMapKey); SelectMap(lostGemMap); FocusMapIsland(lostGemMap); }
+                else if (MenuBattleRoyaleSetup) { int brMap = MapIndex(BattleRoyaleMapKey); SelectMap(brMap); FocusMapIsland(brMap); }
                 else if (s_Maps[next].playable) SelectMap(next); else PeekUnavailableMap();
                 e.Use();
             }
