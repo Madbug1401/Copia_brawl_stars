@@ -800,7 +800,8 @@ namespace FPSLAN
                 Outlined(icon, FirstCharacterOrFallback(b.displayName).ToUpperInvariant(), m_Initial, Color.white, 1.5f);
 
                 Outlined(new Rect(icon.xMax + 8 * s, r.y + 10 * s, r.width - ic - 22 * s, 24 * s), b.ShortName, m_CardName, Color.white, 1.5f);
-                Outlined(new Rect(icon.xMax + 8 * s, r.y + 36 * s, r.width - ic - 22 * s, 20 * s), ShortRole(b), m_CardRole, new Color(1f, 1f, 1f, 0.9f), 1f);
+                var cls = BrawlerClasses.Of(b);
+                Outlined(new Rect(icon.xMax + 8 * s, r.y + 36 * s, r.width - ic - 22 * s, 20 * s), BrawlerClasses.Name(cls) + " · " + ShortRole(b), m_CardRole, Color.Lerp(BrawlerClasses.ColorOf(cls), Color.white, 0.25f), 1f);
 
                 // Nível da personagem (progressão individual)
                 int charLevel = GameExperience.Current.Progression.CharacterLevel(b.brawlerId);
@@ -1319,7 +1320,7 @@ namespace FPSLAN
                 var bg = p == PlayerNetwork.Local ? new Color(1f, 0.8f, 0.3f, 0.28f) : new Color(1f, 1f, 1f, 0.06f);
                 var name = hunt ? p.DisplayName : (rank++) + ". " + (p.IsBot ? p.DisplayName + " (bot)" : p.DisplayName);
                 var tint = p.Brawler != null ? Color.Lerp(p.Brawler.Tint, Color.white, 0.35f) : Color.white;
-                DrawRow(area.x, y, w, name, p.Brawler != null ? p.Brawler.displayName : "?", hunt ? MatchManager.DiscoveryCount(p.DiscoveryMask.Value) + "/5" : p.Kills.Value.ToString(), hunt ? "" : p.Assists.Value.ToString(),
+                DrawRow(area.x, y, w, name, p.Brawler != null ? p.Brawler.displayName + " · " + ClassTag(p.Brawler) : "?", hunt ? MatchManager.DiscoveryCount(p.DiscoveryMask.Value) + "/5" : p.Kills.Value.ToString(), hunt ? "" : p.Assists.Value.ToString(),
                     hunt ? "" : p.Deaths.Value.ToString(), m_Label, bg, tint, PingLabel(p));
                 y += rowH;
             }

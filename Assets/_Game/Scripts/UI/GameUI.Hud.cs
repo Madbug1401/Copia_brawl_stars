@@ -131,8 +131,11 @@ namespace FPSLAN
                     me.UpraStatus, m_HudSmall, me.UpraActive ? HudLime : HudCyan);
             DrawHudAmmo(me, new Rect(portrait.xMax + 14 * s, portrait.yMax - 27 * s,
                 Mathf.Max(1, health.xMax - portrait.xMax - 28 * s), 16 * s), s);
-            HudLabel(new Rect(portrait.xMax + 14 * s, portrait.y + 13 * s,
-                Mathf.Max(1, health.xMax - portrait.xMax - 20 * s), 24 * s),
+            // Classe bem visível junto ao retrato (ícone + nome na cor da classe), seguida do papel
+            var chip = new Rect(portrait.xMax + 14 * s, portrait.y + 12 * s, 118 * s, 24 * s);
+            if (b != null) DrawClassChip(chip, BrawlerClasses.Of(b), 1f, m_HudSmall);
+            HudLabel(new Rect(chip.xMax + 8 * s, portrait.y + 13 * s,
+                Mathf.Max(1, health.xMax - chip.xMax - 14 * s), 24 * s),
                 b != null ? ShortRole(b) : "", m_HudSmall, new Color(0.8f, 0.89f, 0.94f, 0.85f));
         }
 

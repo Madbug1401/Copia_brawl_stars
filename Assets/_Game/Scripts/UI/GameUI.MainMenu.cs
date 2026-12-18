@@ -675,6 +675,19 @@ namespace FPSLAN
                 DrawCharacterArt(art, m_MCharPrev, 1f - t);
             DrawCharacterArt(new Rect(art.x, art.y + (1f - t) * 20f * K, art.width, art.height), selChar, t);
 
+            if (b != null)
+            {
+                // Classe: etiqueta com ícone e cor + uma frase que explica o papel
+                var cls = BrawlerClasses.Of(b);
+                var col = BrawlerClasses.ColorOf(cls);
+                float cw = 230 * K;
+                var chip = new Rect(stage.center.x - cw / 2f, stage.yMax - 152 * K, cw, 30 * K);
+                MFill(chip, new Color(col.r * 0.22f, col.g * 0.22f, col.b * 0.22f, 0.92f));
+                MFill(new Rect(chip.x, chip.yMax - 3 * K, chip.width, 3 * K), col);
+                MTex(new Rect(chip.x + 10 * K, chip.y + 4 * K, 22 * K, 22 * K), ClassIcon(cls), col, ScaleMode.ScaleToFit);
+                MText(new Rect(chip.x + 36 * K, chip.y, chip.width - 46 * K, chip.height), "CLASS · " + BrawlerClasses.Name(cls), m_MT14, col);
+                MText(new Rect(stage.x + 20 * K, stage.yMax - 120 * K, stage.width - 40 * K, 20 * K), BrawlerClasses.Explanation(cls), m_MT12, MWhite);
+            }
             MText(new Rect(stage.x, stage.yMax - 100 * K, stage.width, 42 * K), s_Roster[selChar].name, m_MT40, MWhite);
             if (b != null)
             {

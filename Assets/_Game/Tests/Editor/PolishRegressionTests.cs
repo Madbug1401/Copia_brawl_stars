@@ -102,6 +102,27 @@ namespace FPSLAN.Tests
             Assert.IsFalse(q.HasCurrent);
         }
 
+        // ------------------------------------------------------------------ classes
+
+        [Test]
+        public void Classes_EveryCharacterHasOne_AndNoClassHasMoreThanTwo()
+        {
+            var counts = new int[BrawlerClasses.Count];
+            foreach (var b in BrawlerRegistry.All)
+                if (b != null && b.available) counts[(int)BrawlerClasses.Of(b)]++;
+            for (int i = 0; i < counts.Length; i++)
+            {
+                Assert.LessOrEqual(counts[i], 2, BrawlerClasses.Name((BrawlerClass)i) + " tem no máximo 2 personagens");
+                Assert.IsFalse(string.IsNullOrEmpty(BrawlerClasses.Explanation((BrawlerClass)i)));
+            }
+            Assert.AreEqual(BrawlerClass.Tank, BrawlerClasses.Of("sprayer"));
+            Assert.AreEqual(BrawlerClass.Tank, BrawlerClasses.Of("shotgunner"));
+            Assert.AreEqual(BrawlerClass.Attack, BrawlerClasses.Of("gunslinger"));
+            Assert.AreEqual(BrawlerClass.Support, BrawlerClasses.Of("trapper"));
+            Assert.AreEqual(BrawlerClass.Precision, BrawlerClasses.Of("sniper"));
+            Assert.AreEqual(BrawlerClass.Precision, BrawlerClasses.Of("artillery"));
+        }
+
         // ------------------------------------------------------------------ upgrades (asset real)
 
         [Test]
