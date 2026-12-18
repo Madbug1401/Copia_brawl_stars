@@ -33,7 +33,7 @@ namespace FPSLAN
         void TickSpray()
         {
             if (!IsSpawned || !IsLocalHuman) return;
-            bool can = GameUI.GameplayInputAllowed && Health != null && !Health.IsDead && !IsFeedingAnim && !m_FeedPending;
+            bool can = GameFeatures.PetsAndSponsors && GameUI.GameplayInputAllowed && Health != null && !Health.IsDead && !IsFeedingAnim && !m_FeedPending;
             bool held = can && GameInputSettings.IsHeld(GameAction.Emote);
             if (!held) m_WheelLatched = false;
 

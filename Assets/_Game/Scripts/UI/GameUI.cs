@@ -312,7 +312,7 @@ namespace FPSLAN
                 int idx = m_InGame && PlayerNetwork.Local != null ? PlayerNetwork.Local.HeroId.Value : m_Hero;
                 var gx = GameExperience.Current;
                 var b = BrawlerRegistry.Get(idx);
-                var pet = gx.Pets.EquippedPet;
+                var pet = GameFeatures.PetsAndSponsors ? gx.Pets.EquippedPet : null;
                 m_Preview.Show(idx, b != null ? gx.Skins.EquippedSkinFor(SkinTarget.Brawler, b.brawlerId) : null,
                     pet, pet != null ? gx.PetProgression.Level(pet.petId) : 1, pet != null ? gx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId) : null);
                 m_Preview.Tick(dt);
@@ -868,7 +868,7 @@ namespace FPSLAN
             if (LayoutButtonSmall("SKINS", c, GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Skins);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (LayoutButtonSmall("PETS", new Color(0.35f, 0.55f, 0.35f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Pets);
+            if (GameFeatures.PetsAndSponsors && LayoutButtonSmall("PETS", new Color(0.35f, 0.55f, 0.35f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Pets);
             if (LayoutButtonSmall("QUESTS", new Color(0.55f, 0.45f, 0.2f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Quests);
             if (LayoutButtonSmall("REWARDS", new Color(0.6f, 0.4f, 0.2f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Rewards);
             if (includeSettings && LayoutButtonSmall("SETTINGS", new Color(0.35f, 0.38f, 0.48f), GUILayout.Height(32 * s))) OpenSettings();
@@ -1511,6 +1511,7 @@ namespace FPSLAN
             };
             foreach (var action in actions)
             {
+                if (!GameFeatures.PetsAndSponsors && (action == GameAction.FeedPet || action == GameAction.Emote)) continue;
                 GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
                 GUILayout.Label(ActionLabel(action), m_Label, GUILayout.ExpandWidth(true));
                 string label = m_CapturingBinding && m_CapturingAction == action
@@ -1598,6 +1599,7 @@ namespace FPSLAN
             m_SettingsScroll = GUILayout.BeginScrollView(m_SettingsScroll, false, true, GUILayout.ExpandHeight(true));
             foreach (var id in GamepadInput.BindableIds)
             {
+                if (!GameFeatures.PetsAndSponsors && (id == nameof(GameAction.FeedPet) || id == nameof(GameAction.Emote))) continue;
                 bool capturing = m_CapturingPad && m_CapturingPadId == id;
                 GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
                 GUILayout.Label(PadActionLabel(id), m_Label, GUILayout.ExpandWidth(true));

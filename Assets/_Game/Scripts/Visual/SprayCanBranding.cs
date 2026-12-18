@@ -9,6 +9,7 @@ namespace FPSLAN
         static Mesh s_Label;
         public static void AddTo(Transform can)
         {
+            if (!GameFeatures.PetsAndSponsors) return;   // logótipo SITA nas latas desligado nesta build
             var material = Resources.Load<Material>("Branding/SitaSprayLabel");
             if (material == null) return;
             if (s_Label == null) s_Label = MakeLabel();

@@ -136,7 +136,8 @@ namespace FPSLAN.Tests
             try
             {
                 SprayCanBranding.AddTo(root.transform);
-                Assert.AreEqual(3, root.GetComponentsInChildren<MeshRenderer>().Length);
+                // Patrocinadores desligados nesta build (GameFeatures): a lata fica sem logótipo
+                Assert.AreEqual(GameFeatures.PetsAndSponsors ? 3 : 0, root.GetComponentsInChildren<MeshRenderer>().Length);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>().Length);
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
                     Assert.Greater(filter.sharedMesh.vertexCount, 20);

@@ -277,6 +277,7 @@ namespace FPSLAN
         static PlayerLoadout BotLoadout()
         {
             var l = new PlayerLoadout { characterLevel = 1 };
+            if (!GameFeatures.PetsAndSponsors) return l;
             var pets = GameExperience.Current.PetCatalog.pets;
             if (pets.Count > 0 && Random.value < 0.75f)
             {

@@ -225,7 +225,12 @@ namespace FPSLAN
         }
 
         /// <summary>Loadout de rede do jogador local para uma personagem (skin, pet, níveis e melhorias).</summary>
-        public static PlayerLoadout BuildLoadout(string brawlerId) => BuildLoadoutFor(Current, brawlerId);
+        public static PlayerLoadout BuildLoadout(string brawlerId)
+        {
+            var l = BuildLoadoutFor(Current, brawlerId);
+            if (!GameFeatures.PetsAndSponsors) { l.petHash = 0; l.petLevel = 0; l.petSkinHash = 0; }   // pets desligados nesta build
+            return l;
+        }
 
         public static PlayerLoadout BuildLoadoutFor(GameExperienceContext ctx, string brawlerId)
         {

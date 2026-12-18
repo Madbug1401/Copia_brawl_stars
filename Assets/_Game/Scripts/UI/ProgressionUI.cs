@@ -245,10 +245,14 @@ namespace FPSLAN
             if (Btn(new Rect(area.xMax - 140 * s, area.y + 12 * s, 122 * s, 40 * s), "BACK", new Color(0.4f, 0.46f, 0.6f))) Close();
 
             // Separadores (com contadores de recompensas por reclamar)
-            float tabW = (area.width - 40 * s - 6 * 6 * s) / Tabs.Length;
+            // Pets desligados nesta build: o separador PETS não aparece
+            int visibleTabs = GameFeatures.PetsAndSponsors ? Tabs.Length : Tabs.Length - 1;
+            float tabW = (area.width - 40 * s - 6 * (visibleTabs - 1) * s) / visibleTabs;
+            int col = 0;
             for (int i = 0; i < Tabs.Length; i++)
             {
-                var r = new Rect(area.x + 20 * s + i * (tabW + 6 * s), area.y + 62 * s, tabW, 38 * s);
+                if (!GameFeatures.PetsAndSponsors && Tabs[i] == ProgressionScreen.Pets) continue;
+                var r = new Rect(area.x + 20 * s + col++ * (tabW + 6 * s), area.y + 62 * s, tabW, 38 * s);
                 bool sel = m_Screen == Tabs[i];
                 if (Btn(r, TabLabels[i], sel ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall)) Open(Tabs[i]);
                 int badge = TabBadge(Tabs[i]);
@@ -451,7 +455,7 @@ namespace FPSLAN
             var skin = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, id);
             var pet = ctx.Pets.EquippedPet;
             Outlined(new Rect(pv.x + 10 * s, pv.yMax - 140 * s, pv.width - 20 * s, 20 * s), "Skin: " + (skin != null ? skin.displayName : "Original"), Small, Color.white, 1f);
-            Outlined(new Rect(pv.x + 10 * s, pv.yMax - 118 * s, pv.width - 20 * s, 20 * s), "Pet: " + (pet != null ? pet.displayName + " (lv " + ctx.PetProgression.Level(pet.petId) + ")" : "none"), Small, Color.white, 1f);
+            if (GameFeatures.PetsAndSponsors) Outlined(new Rect(pv.x + 10 * s, pv.yMax - 118 * s, pv.width - 20 * s, 20 * s), "Pet: " + (pet != null ? pet.displayName + " (lv " + ctx.PetProgression.Level(pet.petId) + ")" : "none"), Small, Color.white, 1f);
             var me = PlayerNetwork.Local;
             bool current = me != null ? me.HeroId.Value == selected : GameSession.LocalHeroId == selected;
             bool locked = me != null && MatchManager.Instance != null && (MatchManager.Instance.IsCoop || MatchManager.Instance.Mode.Value == GameMode.GemGrab);
@@ -612,7 +616,7 @@ namespace FPSLAN
                 m_SkinsForPets = false;
                 m_SkinTarget = "";
             }
-            if (Btn(new Rect(c.x + 208 * s, c.y, 200 * s, 34 * s), "PETS", m_SkinsForPets ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall))
+            if (GameFeatures.PetsAndSponsors && Btn(new Rect(c.x + 208 * s, c.y, 200 * s, 34 * s), "PETS", m_SkinsForPets ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall))
             {
                 m_SkinsForPets = true;
                 m_SkinTarget = "";
@@ -1156,7 +1160,7 @@ namespace FPSLAN
                 Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Pet: " + petText, Small, new Color(0.7f, 1f, 0.7f), 1f);
                 y += 26 * s;
             }
-            Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Coins: +" + rep.coins + "   ·   UPRA: +" + rep.upraFood, Small, Gold, 1f);
+            Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Coins: +" + rep.coins + (GameFeatures.PetsAndSponsors ? "   ·   UPRA: +" + rep.upraFood : ""), Small, Gold, 1f);
             y += 28 * s;
 
             // Estatísticas da partida

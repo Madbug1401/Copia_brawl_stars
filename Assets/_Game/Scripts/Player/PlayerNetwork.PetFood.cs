@@ -94,7 +94,7 @@ namespace FPSLAN
             }
             if (!IsLocalHuman) return;
             if (m_FeedPending && Time.unscaledTime - m_FeedRequestedAt > 5f) m_FeedPending = false;
-            if (GameUI.GameplayInputAllowed && GameInputSettings.WasPressedThisFrame(GameAction.FeedPet)) RequestPetFeeding();
+            if (GameFeatures.PetsAndSponsors && GameUI.GameplayInputAllowed && GameInputSettings.WasPressedThisFrame(GameAction.FeedPet)) RequestPetFeeding();
         }
 
         /// <summary>Host: fim da animação → começa o bónus (modificadores + efeitos instantâneos da espécie).</summary>
