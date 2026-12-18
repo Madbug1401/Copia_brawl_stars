@@ -77,7 +77,12 @@ namespace FPSLAN
             if (NM == null || NM.IsListening || IsConnecting) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) mapKey = "santiago";
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) mapKey = "noszona";   // Gema Perdida joga-se em NOS Zona
-            if (MatchManager.MenuSelectedMode == GameMode.Wipeout) mapKey = MatchManager.TeamDeathmatchMapKey;   // TEAM DEATHMATCH 5v5: Pelourinho
+            if (MatchManager.MenuSelectedMode == GameMode.Wipeout && !MatchManager.IsTeamDeathmatchMap(mapKey))
+            {
+                // TEAM DEATHMATCH 5v5: só no Pelourinho e no Fogo (validado no anfitrião, não só no menu)
+                Status = "TEAM DEATHMATCH 5v5 is played in Pelourinho and Fogo.";
+                return false;
+            }
             string scene;
             switch (mapKey)
             {

@@ -55,7 +55,7 @@ namespace FPSLAN
         {
             new MenuMode("IT TAKES TWO", "The Pelourinho Heist · Lince & Riot", null, "ItTakesTwo", "Coop"),
             new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
-            new MenuMode("TEAM DEATHMATCH", "5v5 · Pelourinho · first team to 25", null, "Wipeout"),
+            new MenuMode("TEAM DEATHMATCH", "5v5 · Pelourinho or Fogo · first team to 25", null, "Wipeout"),
             new MenuMode("GEM RUSH", "Collect and hold the gems", "GEM RUSH is coming soon.", "GemGrab", "GemRush", "PiqueGema"),
             new MenuMode("SHOWDOWN", "Last one standing · ash storm on Fogo", null, "Showdown"),
             new MenuMode("LOST GEM", "Find the hidden gem first · NOS Zona", null, "LostGem"),
@@ -143,7 +143,7 @@ namespace FPSLAN
 
         /// <summary>O modo escolhido só se joga num mapa: os outros cartões ficam bloqueados.</summary>
         bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey) ||
-            (MenuTdmSetup && m.key != MatchManager.TeamDeathmatchMapKey) ||
+            (MenuTdmSetup && m.playable && !MatchManager.IsTeamDeathmatchMap(m.key)) ||
             (MenuShowdownOnlineSetup && m.playable && !ShowdownRules.HasShowdownOnline(m.key));
         int m_MMapSel;
         float m_MMapScroll, m_MMapScrollTarget;
@@ -246,7 +246,8 @@ namespace FPSLAN
             if (MenuCharIndexForHero(m_Hero) < 0) SelectMenuCharacter(0, false);
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) SelectMode(m_MModeSel, false);
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) SelectMap(MapIndex(LostGemMapKey));
-            if (MatchManager.MenuSelectedMode == GameMode.Wipeout) SelectMap(MapIndex(MatchManager.TeamDeathmatchMapKey));
+            if (MatchManager.MenuSelectedMode == GameMode.Wipeout && !MatchManager.IsTeamDeathmatchMap(SelectedMapKey))
+                SelectMap(MapIndex(MatchManager.TeamDeathmatchMapKey));
         }
 
         // ================================================================== ecrã principal
@@ -641,8 +642,8 @@ namespace FPSLAN
                 else if (gm == GameMode.Showdown) EnsureShowdownOnlineMap();
                 else if (gm == GameMode.Wipeout)
                 {
-                    // TEAM DEATHMATCH 5v5 joga-se no Pelourinho
-                    int tdmMap = MapIndex(MatchManager.TeamDeathmatchMapKey);
+                    // TEAM DEATHMATCH 5v5: Pelourinho ou Fogo (mantém o mapa se já for um deles)
+                    int tdmMap = MatchManager.IsTeamDeathmatchMap(SelectedMapKey) ? m_MMapSel : MapIndex(MatchManager.TeamDeathmatchMapKey);
                     SelectMap(tdmMap);
                     RevealMapCard(tdmMap);
                     if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(tdmMap);
@@ -810,7 +811,7 @@ namespace FPSLAN
                 FocusMapIsland(i);   // a aproximação acontece sempre: mostra de que ilha se trata
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("LOST GEM is played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
-                if (MenuTdmSetup && m.key != MatchManager.TeamDeathmatchMapKey) { MenuNotice("TEAM DEATHMATCH 5v5 is played in Pelourinho."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuTdmSetup && m.playable && !MatchManager.IsTeamDeathmatchMap(m.key)) { MenuNotice("TEAM DEATHMATCH 5v5 is played in Pelourinho and Fogo."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuShowdownOnlineSetup && m.playable && !ShowdownRules.HasShowdownOnline(m.key)) { MenuNotice(ShowdownRules.ValidateCombination(m.key, MatchManager.MenuShowdownVariant)); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
@@ -1159,7 +1160,7 @@ namespace FPSLAN
                 FocusMapIsland(next);
                 if (MenuCoopSetup) { SelectMap(1); FocusMapIsland(1); }
                 else if (MenuLostGemSetup) { int lostGemMap = MapIndex(LostGemMapKey); SelectMap(lostGemMap); FocusMapIsland(lostGemMap); }
-                else if (MenuTdmSetup) { int tdmMap = MapIndex(MatchManager.TeamDeathmatchMapKey); SelectMap(tdmMap); FocusMapIsland(tdmMap); }
+                else if (MenuTdmSetup && !MatchManager.IsTeamDeathmatchMap(s_Maps[next].key)) PeekUnavailableMap();
                 else if (s_Maps[next].playable) SelectMap(next); else PeekUnavailableMap();
                 e.Use();
             }

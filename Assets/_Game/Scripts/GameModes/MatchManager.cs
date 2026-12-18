@@ -39,9 +39,12 @@ namespace FPSLAN
         public int wipeoutTeamKillLimit = 10;
         /// <summary>TEAM DEATHMATCH 5v5 (modo Wipeout): baixas da equipa para ganhar (o valor da cena era 10, curto para 5v5).</summary>
         public const int TeamDeathmatchKillLimit = 25;
-        /// <summary>TEAM DEATHMATCH: 5 contra 5, só no Pelourinho (Cidade Velha).</summary>
+        /// <summary>TEAM DEATHMATCH: 5 contra 5, no Pelourinho (Cidade Velha) e no Fogo.</summary>
         public const int TeamDeathmatchCapacity = 10;
+        /// <summary>Mapa por omissão do TEAM DEATHMATCH (Pelourinho).</summary>
         public const string TeamDeathmatchMapKey = "santiago";
+        static readonly string[] s_TeamDeathmatchMaps = { "santiago", "fogo" };
+        public static bool IsTeamDeathmatchMap(string mapKey) => System.Array.IndexOf(s_TeamDeathmatchMaps, mapKey) >= 0;
         public int TeamKillLimit => Mathf.Max(wipeoutTeamKillLimit, TeamDeathmatchKillLimit);
         public float knockoutRoundSeconds = 90f;
         public float knockoutIntermissionSeconds = 4f;
