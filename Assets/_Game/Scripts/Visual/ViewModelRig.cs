@@ -49,6 +49,11 @@ namespace FPSLAN
         Vector3 m_RiotArmsBase;
         /// <summary>Riot: quanto os ombros acompanham a arma quando ela sobe/recua (Super, recuo), para o braço não mostrar o corte.</summary>
         public static float RiotArmsFollow = 0.40f;
+        /// <summary>
+        /// Riot a deslizar: o balanço inclina (rolamento de 13°) e levantava o ombro esquerdo até ao canto do ecrã,
+        /// mostrando a ponta cortada do braço. Os ombros descem e recuam durante o deslize (espaço do balanço).
+        /// </summary>
+        public static Vector3 RiotSlideShoulders = new Vector3(0f, -0.06f, -0.05f);
 
         Transform m_Sway, m_HandR, m_HandL, m_ArmR, m_ArmL, m_GunR, m_GunL;
         Transform m_Knife, m_KnifeHand, m_KnifeArm, m_UpperArmR;
@@ -1531,7 +1536,8 @@ namespace FPSLAN
             if (m_RiotArmsRoot != null && m_GunR != null)
                 m_RiotArmsRoot.localPosition = m_RiotArmsBase + (m_GunR.localPosition - m_GunRRest) * RiotArmsFollow
                     // Na subida do Super, o ombro visual compensa a inclinação do balanço.
-                    + new Vector3(.226f, -.116f, .039f) * Mathf.SmoothStep(0f, 1f, m_Raise);
+                    + new Vector3(.226f, -.116f, .039f) * Mathf.SmoothStep(0f, 1f, m_Raise)
+                    + RiotSlideShoulders * slide;
             if (m_RiotArms != null) m_RiotArms.raise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(m_Raise));
 
             // ---------------- Super pronto: arma brilha a pulsar
