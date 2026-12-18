@@ -5,14 +5,19 @@ using UnityEngine.Rendering;
 namespace FPSLAN
 {
     /// <summary>
-    /// Apresentação da tempestade de cinza em cada máquina (não decide nada): parede de nuvem cilíndrica no limite
+    /// Apresentação da tempestade (areia; cinza no Fogo) em cada máquina (não decide nada): parede de nuvem cilíndrica no limite
     /// da zona, cinza a cair junto da parede, ecrã acinzentado e aviso quando o jogador local está fora, e um
     /// painel com a contagem ("fecha em 0:12" / "a fechar" / "zona final") e a distância à zona segura.
     /// </summary>
     [RequireComponent(typeof(StormManager))]
     public class StormVisual : MonoBehaviour
     {
+        public enum Look { Auto, Sand, Ash }
+        [Tooltip("Auto: cinza no Fogo (vulcão), areia em todos os outros mapas.")]
+        public Look look = Look.Auto;
         public Color wallColor = new Color(0.4f, 0.36f, 0.34f, 0.78f);
+        static readonly Color SandWall = new Color(0.86f, 0.71f, 0.45f, 0.82f);
+        bool m_Sand;
         public float wallBottom = -12f, wallHeight = 60f;
 
         StormManager m_Storm;
@@ -33,6 +38,8 @@ namespace FPSLAN
 
         void Start()
         {
+            m_Sand = look == Look.Sand || (look == Look.Auto && gameObject.scene.name != "Fogo");
+            if (m_Sand) wallColor = SandWall;
             m_AshTex = AshTexture();
             var shader = Shader.Find("FPSLAN/FxAlpha") ?? Shader.Find("Sprites/Default");
             var mat = new Material(shader) { mainTexture = m_AshTex, color = wallColor };
@@ -122,7 +129,9 @@ namespace FPSLAN
                     var side = new Vector3(-dir.z, 0f, dir.x);
                     var at = m_Storm.center + dir * r + side * Random.Range(-10f, 10f) + Vector3.up * Random.Range(0.5f, 4f);
                     at.y = p.y + Random.Range(0.3f, 3.5f);
-                    Fx.Smoke(at, new Vector3(Random.Range(-0.3f, 0.3f), -0.2f, Random.Range(-0.3f, 0.3f)), Random.Range(1.4f, 2.4f), 2.5f, 0.3f);
+                    // areia: rajadas laterais (vento); cinza: a cair
+                    var drift = m_Sand ? side * Random.Range(1.5f, 3f) + Vector3.down * 0.05f : new Vector3(Random.Range(-0.3f, 0.3f), -0.2f, Random.Range(-0.3f, 0.3f));
+                    Fx.Smoke(at, drift, Random.Range(1.4f, 2.4f), 2.5f, 0.3f);
                 }
             }
         }
@@ -147,16 +156,18 @@ namespace FPSLAN
             if (outside)
             {
                 var old = GUI.color;
-                GUI.color = new Color(0.35f, 0.3f, 0.28f, 0.28f + 0.06f * Mathf.Sin(Time.time * 4f));
+                GUI.color = m_Sand ? new Color(0.78f, 0.6f, 0.32f, 0.32f + 0.06f * Mathf.Sin(Time.time * 4f))
+                                   : new Color(0.35f, 0.3f, 0.28f, 0.28f + 0.06f * Mathf.Sin(Time.time * 4f));
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), m_White);
                 GUI.color = old;
             }
 
             string line;
             bool final = phase >= m_Storm.phases.Length - 1 && !shrinking;
-            if (final) line = "FINAL ZONE · INSIDE THE VOLCANO";
-            else if (shrinking) line = $"ASH STORM CLOSING IN · {Clock(until)}";
-            else line = $"ASH STORM CLOSES IN {Clock(until)}";
+            string name = m_Sand ? "SAND STORM" : "ASH STORM";
+            if (final) line = m_Sand ? "FINAL ZONE · " + name : "FINAL ZONE · INSIDE THE VOLCANO";
+            else if (shrinking) line = $"{name} CLOSING IN · {Clock(until)}";
+            else line = $"{name} CLOSES IN {Clock(until)}";
             float w = 560 * s, h = 30 * s;
             var rect = new Rect(Screen.width / 2f - w / 2f, 72 * s, w, h);
             var bg = GUI.color;

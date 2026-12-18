@@ -1222,6 +1222,126 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1536703408
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1536703410}
+  - component: {fileID: 1536703409}
+  - component: {fileID: 1536703412}
+  - component: {fileID: 1536703411}
+  m_Layer: 0
+  m_Name: Tempestade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1536703409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536703408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2111912477
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &1536703410
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536703408}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1536703411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536703408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b526b8a5e0f16a46a71fe5b94e10e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FPSLAN.Game::FPSLAN.StormVisual
+  look: 1
+  wallColor: {r: 0.4, g: 0.36, b: 0.34, a: 0.78}
+  wallBottom: -12
+  wallHeight: 60
+--- !u!114 &1536703412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536703408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d12cf153b27ecc84c89cb9420957d516, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FPSLAN.Game::FPSLAN.StormManager
+  ShowTopMostFoldoutHeaderGroup: 1
+  center: {x: -12.009762, y: 0.1, z: -32.96676}
+  startRadius: 220.7503
+  phases:
+  - wait: 40
+    shrink: 30
+    radius: 31
+    damagePerSecond: 4
+  - wait: 28
+    shrink: 26
+    radius: 21
+    damagePerSecond: 6
+  - wait: 24
+    shrink: 24
+    radius: 12.5
+    damagePerSecond: 9
+  - wait: 20
+    shrink: 18
+    radius: 7.5
+    damagePerSecond: 13
+  - wait: 16
+    shrink: 14
+    radius: 4.5
+    damagePerSecond: 18
+  ceiling: 3.6
+  ceilingFromRadius: 0
+  onlyInShowdown: 1
+  brawlStarsSchedule: 1
+  entrances: []
+  innerRadius: 13
+  footRadius: 22.5
 --- !u!1 &1563053817
 GameObject:
   m_ObjectHideFlags: 0
@@ -1518,3 +1638,4 @@ SceneRoots:
   - {fileID: 1926784643}
   - {fileID: 923711731}
   - {fileID: 1991033423}
+  - {fileID: 1536703410}
