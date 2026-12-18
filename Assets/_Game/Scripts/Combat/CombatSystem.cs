@@ -834,9 +834,10 @@ namespace FPSLAN
             {
                 var style = ctx.styleOverride != ProjectileStyle.Auto ? ctx.styleOverride : ProjectileVisuals.Resolve(ctx.attack);
                 float scale = ctx.attack.visuals.scale;
-                // Os estilos com modelo próprio já têm tamanho legível; a escala só exagera balas/orbes
-                if (style == ProjectileStyle.Dynamite || style == ProjectileStyle.Barrel || style == ProjectileStyle.Bomb ||
-                    style == ProjectileStyle.Arrow || style == ProjectileStyle.Tnt || style == ProjectileStyle.Grenade)
+                // Os estilos com modelo próprio já têm tamanho legível; a escala só exagera balas/orbes.
+                // Exceção: ataques que pedem um objeto claramente maior (≥ 1,5, ex.: Mega TNT do Lupus) usam a escala pedida.
+                if ((style == ProjectileStyle.Dynamite || style == ProjectileStyle.Barrel || style == ProjectileStyle.Bomb ||
+                     style == ProjectileStyle.Arrow || style == ProjectileStyle.Tnt || style == ProjectileStyle.Grenade) && scale < 1.5f)
                     scale = 1f;
                 p.visual = ProjectileVisuals.Take(style, ctx.VisualColor, scale, start, velocity);
             }

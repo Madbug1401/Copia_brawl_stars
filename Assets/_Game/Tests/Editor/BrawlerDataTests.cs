@@ -253,7 +253,8 @@ namespace FPSLAN.Tests
             Assert.AreEqual(150, a.effect.coverDamage);
             Assert.AreEqual(200, b.super.chargeRequired, 0.001f);
             Assert.AreEqual(ProjectileStyle.Tnt, a.visuals.style);
-            Assert.Greater(a.visuals.scale, 1.5f, "barril maior");
+            Assert.GreaterOrEqual(a.visuals.scale, 2.5f, "Mega TNT visivelmente maior que a TNT normal");
+            Assert.AreEqual(1f, b.primary.attack.visuals.scale, 0.001f, "a TNT normal fica do tamanho de sempre");
         }
 
         // ------------------------------------------------------------------ N.Cage
