@@ -58,7 +58,7 @@ namespace FPSLAN
             new MenuMode("GEM RUSH", "Collect and hold the gems", "GEM RUSH is coming soon.", "GemGrab", "GemRush", "PiqueGema"),
             new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
             new MenuMode("BATTLE ROYALE", "Last one standing · the storm closes in", null, "Showdown"),
-            new MenuMode("HISTÓRIA", "The Pelourinho Heist · Lince & Riot", null, "ItTakesTwo", "Coop"),
+            new MenuMode("STORY", "The Pelourinho Heist · Lince & Riot", null, "ItTakesTwo", "Coop"),
         };
         /// <summary>Modos na lista do menu (os primeiros de <see cref="s_Modes"/>).</summary>
         const int ModeListCount = 3;
@@ -117,7 +117,6 @@ namespace FPSLAN
         /// </summary>
         static readonly MenuMap[] s_Maps =
         {
-            new MenuMap("pradaria", true, new Vector2(0.19f, 0.845f), 2.5f, "17°04'N  25°10'W"),
             new MenuMap("santiago", true, new Vector2(0.606f, 0.306f), 2.2f, "15°05'N  23°37'W"),
             new MenuMap("sal", true, new Vector2(0.775f, 0.772f), 2.7f, "16°45'N  22°57'W"),
             new MenuMap("boavista", false, new Vector2(0.8125f, 0.502f), 2.5f, "16°06'N  22°49'W"),
@@ -129,8 +128,7 @@ namespace FPSLAN
 
         /// <summary>Mapa do modo LOST GEM (o único disponível quando esse modo está escolhido).</summary>
         const string LostGemMapKey = "noszona";
-        /// <summary>Mapa do Battle Royale (o único disponível quando esse modo está escolhido).</summary>
-        const string BattleRoyaleMapKey = "noszona";
+        const string NosZonaMapKey = "noszona";
 
         static int MapIndex(string key)
         {
@@ -141,7 +139,7 @@ namespace FPSLAN
         const string KeyMenuMap = "fpslan.map";
 
         /// <summary>Mapa escolhido no menu (chave). Fica guardado para quando houver mais do que um mapa jogável.</summary>
-        public static string SelectedMapKey => Prefs.GetString(KeyMenuMap, "pradaria");
+        public static string SelectedMapKey => Prefs.GetString(KeyMenuMap, "santiago");
 
         // ================================================================== estado
 
@@ -161,11 +159,13 @@ namespace FPSLAN
         int m_MModeSel = -1;
         bool MenuCoopSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo;
         bool MenuLostGemSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.LostGem;
-        /// <summary>Battle Royale joga-se em NOS Zona (as regras próprias chegam noutro ramo).</summary>
-        bool MenuBattleRoyaleSetup => !IsJoinCtx(m_MSetupCtx) && MatchManager.MenuSelectedMode == GameMode.Showdown;
-        /// <summary>O modo escolhido só se joga num mapa: os outros cartões ficam bloqueados.</summary>
+        /// <summary>Gem Rush e Deathmatch (solo e equipas) não se jogam em NOS Zona.</summary>
+        bool MenuNoNosZonaSetup => !IsJoinCtx(m_MSetupCtx) && (MatchManager.MenuSelectedMode == GameMode.GemGrab ||
+            MatchManager.MenuSelectedMode == GameMode.Deathmatch || MatchManager.MenuSelectedMode == GameMode.Wipeout);
+        /// <summary>Mapas que o modo escolhido não permite: os cartões ficam bloqueados.
+        /// A História só tem missão em Santiago; Gem Rush e Deathmatch não vão a NOS Zona.</summary>
         bool MapLockedByMode(MenuMap m) => (MenuCoopSetup && m.key != "santiago") || (MenuLostGemSetup && m.key != LostGemMapKey) ||
-            (MenuBattleRoyaleSetup && m.key != BattleRoyaleMapKey);
+            (MenuNoNosZonaSetup && m.key == NosZonaMapKey);
         int m_MMapSel;
         float m_MMapScroll, m_MMapScrollTarget;
         int m_MCharPrev = -1; float m_MCharT = 1f;
@@ -231,6 +231,7 @@ namespace FPSLAN
             MenuInit();
 
             bool connecting = NM != null && NM.IsListening;   // a ligar/criar (ainda sem jogador local)
+            if (m_TrailerStart >= 0f && !connecting) { DrawStoryTrailer(); return; }
             DrawMenuBackground();
 
             if (m_SettingsOpen)
@@ -268,7 +269,6 @@ namespace FPSLAN
             if (MenuCharIndexForHero(m_Hero) < 0) SelectMenuCharacter(0, false);
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) SelectMode(m_MModeSel, false);
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) SelectMap(MapIndex(LostGemMapKey));
-            if (MatchManager.MenuSelectedMode == GameMode.Showdown) SelectMap(MapIndex(BattleRoyaleMapKey));
         }
 
         // ================================================================== ecrã principal
@@ -276,18 +276,18 @@ namespace FPSLAN
         void DrawMenuMainScreen(float ease)
         {
             float slide = (1f - ease) * -40f * K;
-            var panel = V(82, 94, 484, 514);   // 3 botões (a história é contada dentro do IT TAKES TWO)
+            var panel = V(82, 94, 484, 514);   // 4 botões: PLAY ONLINE, PLAY LOCAL, STORY (trailer + modo História), QUIT
             panel.x += slide;
             DrawTechPanel(panel, true);
 
             MText(new Rect(panel.x, panel.y + 30 * K, panel.width, 56 * K), "MENU", m_MT40, MWhite);
 
-            string[] labels = { "PLAY ONLINE", "PLAY LOCAL", "QUIT" };
+            string[] labels = { "PLAY ONLINE", "PLAY LOCAL", "STORY", "QUIT" };
             for (int i = 0; i < labels.Length; i++)
             {
-                var r = new Rect(panel.x + 48 * K, panel.y + 112 * K + i * 108 * K, panel.width - 96 * K, 86 * K);
+                var r = new Rect(panel.x + 48 * K, panel.y + 104 * K + i * 92 * K, panel.width - 96 * K, 76 * K);
                 bool selected = (i == 1 && m_MLocalOpen) || (i == 0 && m_MOnlineOpen) || (m_MFocus == i && !m_MLocalOpen && !m_MOnlineOpen && GUI.enabled);
-                var res = MenuButton(r, labels[i], 1000 + i, MBtn.Normal, selected, m_MT30);
+                var res = MenuButton(r, labels[i], 1000 + i, i == MainStoryItem ? MBtn.Coral : MBtn.Normal, selected, m_MT30);
                 if (GUI.enabled && Event.current.type == EventType.Repaint && r.Contains(Event.current.mousePosition)) m_MFocus = i;
                 if (res == MClick.Clicked) ActivateMainItem(i);
             }
@@ -307,6 +307,10 @@ namespace FPSLAN
                 DrawMenuOnlinePanel(new Rect(panel.xMax + 14 * K, panel.y, 350 * K, OnlinePanelHeight));
         }
 
+        /// <summary>Índice do botão STORY no menu inicial.</summary>
+        const int MainStoryItem = 2;
+        const int MainItemCount = 4;
+
         void ActivateMainItem(int i)
         {
             switch (i)
@@ -321,7 +325,11 @@ namespace FPSLAN
                     m_MLocalOpen = !m_MLocalOpen;
                     m_MLocalError = null;
                     break;
-                case 2: QuitGame(); break;
+                case MainStoryItem:
+                    m_MOnlineOpen = m_MLocalOpen = false;
+                    StartStoryTrailer();
+                    break;
+                case 3: QuitGame(); break;
             }
         }
 
@@ -524,7 +532,7 @@ namespace FPSLAN
         {
             m_MSetupCtx = ctx;
             if (!IsJoinCtx(ctx) && MatchManager.MenuSelectedMode == GameMode.ItTakesTwo)
-                SelectMode(Mathf.Max(0, m_MModeSel), false);
+                SelectMode(m_MStoryEntry ? StoryModeIndex : DeathmatchModeIndex, false);
             m_MScreen = MenuScreen.Setup;
             m_MScreenT = 0f;
             m_MAudioOpen = false;
@@ -545,7 +553,6 @@ namespace FPSLAN
 
         void DrawMenuSetupScreen(float ease)
         {
-            if (m_TrailerStart >= 0f) { DrawStoryTrailer(); return; }
             var ctx = m_MSetupCtx;
             bool online = !IsJoinCtx(ctx);   // online e criar servidor local: modo · mapa · personagem
             bool join = IsJoinCtx(ctx);
@@ -584,26 +591,8 @@ namespace FPSLAN
                     "The host selects the mode and map. Choose your character here.", m_MT12, MMuted, TextAnchor.UpperLeft, true);
             }
 
-            if (!join && MenuLostGemSetup) DrawLostGemOptions();
-            else if (!join)
-            {
-                bool competitive = MatchManager.MenuSelectedCompetitive && !MenuCoopSetup;
-                var ranked = VL(83, 406, 324, 40);
-                if (MenuButton(ranked, competitive ? "COMPETITIVE" : "CASUAL", 2098, MBtn.Normal, competitive, m_MT14) == MClick.Clicked && !MenuCoopSetup)
-                {
-                    MatchManager.MenuSelectedCompetitive = !competitive;
-                    Prefs.SetInt("fpslan.competitive", !competitive ? 1 : 0);
-                }
-            }
-
-            // ---------------- História: botão à parte; mostra o trailer e depois escolhe o modo
-            if (!join)
-            {
-                var story = VL(83, 458, 324, 52);
-                story.x -= slide;
-                if (MenuButton(story, "▶  HISTÓRIA", 2950, MBtn.Coral, m_MModeSel == StoryModeIndex, m_MT20) == MClick.Clicked)
-                    StartStoryTrailer();
-            }
+            // Partidas sempre casuais: a escolha CASUAL/COMPETITIVE saiu do menu.
+            MatchManager.MenuSelectedCompetitive = false;
 
             // ---------------- personagens (direita)
             var charPanel = VR(1051, 64, 367, 472);
@@ -682,7 +671,11 @@ namespace FPSLAN
         {
             m_TrailerStart = -1f;
             SelectMode(StoryModeIndex, true);
+            m_MStoryEntry = true;
+            OpenSetup(SetupContext.LocalHost);
+            m_MStoryEntry = false;
         }
+        bool m_MStoryEntry;
 
         void DrawStoryTrailer()
         {
@@ -701,7 +694,7 @@ namespace FPSLAN
                 float z = 1.05f + 0.08f * t / 5f;
                 var r = new Rect(screen.center.x - screen.width * z / 2f, screen.center.y - screen.height * z / 2f, screen.width * z, screen.height * z);
                 if (map != null) MTex(r, map, new Color(0.75f, 0.75f, 0.8f, a1), ScaleMode.ScaleAndCrop);
-                MText(new Rect(0, screen.height * 0.38f, screen.width, 60 * K), "HISTÓRIA", m_MT40, new Color(1f, 1f, 1f, a1));
+                MText(new Rect(0, screen.height * 0.38f, screen.width, 60 * K), "STORY", m_MT40, new Color(1f, 1f, 1f, a1));
                 MText(new Rect(0, screen.height * 0.38f + 58 * K, screen.width, 30 * K), "Cidade Velha · Santiago", m_MT20, Fade(MCyan, a1));
             }
             // 2. Lince e Riot
@@ -722,9 +715,9 @@ namespace FPSLAN
                 float ls = Mathf.Min(screen.width, screen.height) * 0.36f;
                 if (logo != null) MTex(new Rect(screen.center.x - ls / 2f, screen.height * 0.12f, ls, ls), logo, new Color(1f, 1f, 1f, a3), ScaleMode.ScaleToFit);
                 MText(new Rect(0, screen.height * 0.12f + ls + 16 * K, screen.width, 50 * K), MatchManager.CoopMissionTitle, m_MT40, Fade(MCoral, a3));
-                MText(new Rect(0, screen.height * 0.12f + ls + 66 * K, screen.width, 26 * K), "2 jogadores · cooperativo", m_MT17, new Color(1f, 1f, 1f, a3));
+                MText(new Rect(0, screen.height * 0.12f + ls + 66 * K, screen.width, 26 * K), "2 players · co-op", m_MT17, new Color(1f, 1f, 1f, a3));
             }
-            if (MenuButton(new Rect(Screen.width - 200 * K, Screen.height - 74 * K, 160 * K, 44 * K), "SALTAR  ›", 2951, MBtn.Normal, false, m_MT17) == MClick.Clicked)
+            if (MenuButton(new Rect(Screen.width - 200 * K, Screen.height - 74 * K, 160 * K, 44 * K), "SKIP  ›", 2951, MBtn.Normal, false, m_MT17) == MClick.Clicked)
                 skip = true;
             if (skip) { if (e.type == EventType.KeyDown) e.Use(); EndStoryTrailer(); }
             else if (t >= TrailerLength) EndStoryTrailer();
@@ -746,16 +739,16 @@ namespace FPSLAN
                 Prefs.SetInt("fpslan.mode", (int)gm);
                 if (gm == GameMode.ItTakesTwo)
                 {
-                    SelectMap(1);
+                    SelectMap(MapIndex("santiago"));
                     if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero))) SelectMenuCharacter(0, false);
                 }
-                else if (gm == GameMode.Showdown)
+                else if ((gm == GameMode.GemGrab || gm == GameMode.Deathmatch || gm == GameMode.Wipeout) && s_Maps[m_MMapSel].key == NosZonaMapKey)
                 {
-                    // Battle Royale: o mapa passa para NOS Zona e o cartão dele fica à vista
-                    int brMap = MapIndex(BattleRoyaleMapKey);
-                    SelectMap(brMap);
-                    RevealMapCard(brMap);
-                    if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(brMap);
+                    // Gem Rush e Deathmatch não vão a NOS Zona: volta para Santiago
+                    int santiago = MapIndex("santiago");
+                    SelectMap(santiago);
+                    RevealMapCard(santiago);
+                    if (m_MScreen == MenuScreen.Setup && !IsJoinCtx(m_MSetupCtx)) FocusMapIsland(santiago);
                 }
                 else if (gm == GameMode.LostGem)
                 {
@@ -925,14 +918,14 @@ namespace FPSLAN
             if (MapLockedByMode(m))
             {
                 MDraw9(m_MFill, frame, Fade(new Color(0f, 0f, 0f, 0.65f), 1f));
-                MText(frame, MenuCoopSetup ? "COMING SOON" : MenuBattleRoyaleSetup ? "NOS ZONA ONLY" : "FORA DO BLOCO 4", m_MT14, MMuted);
+                MText(frame, MenuCoopSetup ? "COMING SOON" : MenuNoNosZonaSetup ? "NOT IN THIS MODE" : "FORA DO BLOCO 4", m_MT14, MMuted);
             }
 
             if (GUI.enabled && !blocked && PadNav.Hit(r))
             {
                 FocusMapIsland(i);   // a aproximação acontece sempre: mostra de que ilha se trata
                 if (MenuCoopSetup && m.key != "santiago") { MenuNotice("First mission: The Pelourinho Heist. More missions are coming later."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
-                if (MenuBattleRoyaleSetup && m.key != BattleRoyaleMapKey) { MenuNotice("BATTLE ROYALE is played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
+                if (MenuNoNosZonaSetup && m.key == NosZonaMapKey) { MenuNotice("GEM RUSH and DEATHMATCH are not played in NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (MenuLostGemSetup && m.key != LostGemMapKey) { MenuNotice("O passaporte do Bloco 4 joga-se na NOS Zona."); m_BgReturnAt = Time.unscaledTime + BgTravelTime + 1.6f; return false; }
                 if (!m.playable) { PeekUnavailableMap(); return false; }
                 return true;
@@ -1055,12 +1048,13 @@ namespace FPSLAN
             SaveMenuPrefs();
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo)
             {
-                SelectMap(1);
+                SelectMap(MapIndex("santiago"));
                 bots = 0;
                 if (!MatchManager.IsCoopStoryHero(BrawlerRegistry.Get(m_Hero)))
                 { m_Hero = MatchManager.CoopHeroIndex("sniper"); GameSession.LocalHeroId = m_Hero; }
             }
-            if (MatchManager.MenuSelectedMode == GameMode.Showdown) SelectMap(MapIndex(BattleRoyaleMapKey));
+            if (MenuNoNosZonaSetup && SelectedMapKey == NosZonaMapKey)
+            { MenuNotice("GEM RUSH and DEATHMATCH are not played in NOS Zona. Choose another island."); return; }
             if (MatchManager.MenuSelectedMode == GameMode.LostGem)
             {
                 SelectMap(MapIndex(LostGemMapKey));
@@ -1218,8 +1212,8 @@ namespace FPSLAN
             if (typing) return;
             if (m_MScreen == MenuScreen.Main)
             {
-                if (e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.S) { m_MFocus = (m_MFocus + 1) % 3; e.Use(); }
-                else if (e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.W) { m_MFocus = (m_MFocus + 2) % 3; e.Use(); }
+                if (e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.S) { m_MFocus = (m_MFocus + 1) % MainItemCount; e.Use(); }
+                else if (e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.W) { m_MFocus = (m_MFocus + MainItemCount - 1) % MainItemCount; e.Use(); }
                 return;
             }
 
@@ -1236,9 +1230,9 @@ namespace FPSLAN
             {
                 int n = s_Maps.Length, next = (m_MMapSel + (e.keyCode == KeyCode.E ? 1 : n - 1)) % n;
                 FocusMapIsland(next);
-                if (MenuCoopSetup) { SelectMap(1); FocusMapIsland(1); }
+                if (MenuCoopSetup) { int s = MapIndex("santiago"); SelectMap(s); FocusMapIsland(s); }
                 else if (MenuLostGemSetup) { int lostGemMap = MapIndex(LostGemMapKey); SelectMap(lostGemMap); FocusMapIsland(lostGemMap); }
-                else if (MenuBattleRoyaleSetup) { int brMap = MapIndex(BattleRoyaleMapKey); SelectMap(brMap); FocusMapIsland(brMap); }
+                else if (MapLockedByMode(s_Maps[next])) MenuNotice("GEM RUSH and DEATHMATCH are not played in NOS Zona.");
                 else if (s_Maps[next].playable) SelectMap(next); else PeekUnavailableMap();
                 e.Use();
             }

@@ -159,7 +159,7 @@ namespace FPSLAN.Tests
             Assert.AreEqual(BrawlerClass.Attack, BrawlerClasses.Of("gunslinger"));
             Assert.AreEqual(BrawlerClass.Support, BrawlerClasses.Of("trapper"));
             Assert.AreEqual(BrawlerClass.Precision, BrawlerClasses.Of("sniper"));
-            Assert.AreEqual(BrawlerClass.Precision, BrawlerClasses.Of("artillery"));
+            Assert.AreEqual(BrawlerClass.Attack, BrawlerClasses.Of("artillery"), "Lupus Marinus passou para Ataque");
         }
 
         // ------------------------------------------------------------------ upgrades (asset real)

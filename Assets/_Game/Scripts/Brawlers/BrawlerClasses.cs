@@ -21,11 +21,11 @@ namespace FPSLAN
                 case "shotgunner": // Riot
                     return BrawlerClass.Tank;
                 case "gunslinger": // Ekko
+                case "artillery":  // Lupus Marinus
                     return BrawlerClass.Attack;
                 case "trapper":    // N.Cage
                     return BrawlerClass.Support;
                 case "sniper":     // Lince
-                case "artillery":  // Lupus Marinus
                     return BrawlerClass.Precision;
                 default:
                     return BrawlerClass.Attack;
