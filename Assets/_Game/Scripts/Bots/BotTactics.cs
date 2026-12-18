@@ -12,7 +12,9 @@ namespace FPSLAN
     /// <item>GEMA PERDIDA: patrulhar a zona de busca do minimapa (os bots não podem apanhar a gema; servem de oposição).</item>
     /// <item>SHOWDOWN: preferir alvos com pouca vida; em Duos/Quads não se afastar da equipa; com o tempo, fechar
     ///   para o centro do mapa nos mapas sem tempestade (20 jogadores não ficam a vaguear).</item>
-    /// <item>Modos de equipa (Knockout, Wipeout, Pique-Gemas): reagrupar com a equipa e focar o mesmo alvo.</item>
+    /// <item>TEAM DEATHMATCH 5v5 (Wipeout): jogar em esquadra — recuar para junto da equipa com pouca vida,
+    ///   reagrupar, focar o alvo do colega e avançar juntos para o meio do Pelourinho quando não há inimigo à vista.</item>
+    /// <item>Modos de equipa (Knockout, Pique-Gemas): reagrupar com a equipa e focar o mesmo alvo.</item>
     /// <item>Mapas: alcance de visão proporcional ao tamanho do mapa (NOS Zona é maior) e centro calculado
     ///   pelos waypoints de cada mapa.</item>
     /// </list>
@@ -125,8 +127,10 @@ namespace FPSLAN
                     if (TryRegroup(self, pos, enemyVisible, 12f, out goal)) return true;
                     if (!enemyVisible && TryShowdownClose(mm, pos, out goal)) return true;
                     break;
-                case GameMode.Knockout:
                 case GameMode.Wipeout:
+                    if (TryTeamDeathmatchGoal(self, pos, enemyVisible, enemyDistance, out goal)) return true;
+                    break;
+                case GameMode.Knockout:
                     if (TryRegroup(self, pos, enemyVisible, 10f, out goal)) return true;
                     break;
             }
@@ -183,6 +187,44 @@ namespace FPSLAN
                 return true;
             }
             return false;
+        }
+
+        // ------------------------------------------------------------------ TEAM DEATHMATCH 5v5
+
+        static bool TryTeamDeathmatchGoal(PlayerNetwork self, Vector3 pos, bool enemyVisible, float enemyDistance, out Goal goal)
+        {
+            goal = default;
+            // Pouca vida a meio de um combate: recuar para o colega mais próximo (a disparar) em vez de morrer sozinho
+            if (enemyVisible && enemyDistance < 25f && HealthFraction(self) < 0.35f && TryNearestMate(self, pos, out var mate, out var mateDist) && mateDist > 4f)
+            {
+                goal = new Goal { position = mate.transform.position, stop = 3f, overrideCombat = true, reason = "recuar para a equipa" };
+                return true;
+            }
+            // Longe da esquadra: reagrupar
+            if (TryRegroup(self, pos, enemyVisible, 10f, out goal)) return true;
+            // Sem inimigo à vista: a esquadra avança junta para o meio do mapa (onde as equipas se encontram)
+            if (!enemyVisible)
+            {
+                var center = MapCenter;
+                if (new Vector2(pos.x - center.x, pos.z - center.z).magnitude > 8f)
+                {
+                    goal = new Goal { position = center, stop = 6f, reason = "avançar com a equipa" };
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool TryNearestMate(PlayerNetwork self, Vector3 pos, out PlayerNetwork mate, out float dist)
+        {
+            mate = null; dist = float.MaxValue;
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null || p == self || !p.IsSpawned || p.Health.IsDead || !MatchManager.AreTeammates(self, p)) continue;
+                float d = Vector3.Distance(pos, p.transform.position);
+                if (d < dist) { dist = d; mate = p; }
+            }
+            return mate != null;
         }
 
         // ------------------------------------------------------------------ Gema Perdida

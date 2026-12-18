@@ -165,7 +165,7 @@ namespace FPSLAN
             HudPlate(top, new Color(0.13f, 0.27f, 0.4f, 0.68f), HudCyan, 4 * s);
             string mode = match.IsCoop ? "IT TAKES TWO" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
                 match.Mode.Value == GameMode.LostGem ? "LOST GEM" :
-                match.Mode.Value == GameMode.Wipeout ? "WIPEOUT" : match.Mode.Value == GameMode.Knockout ?
+                match.Mode.Value == GameMode.Wipeout ? "TEAM DEATHMATCH 5v5" : match.Mode.Value == GameMode.Knockout ?
                 "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ?
                 (match.IsShowdownOnline ? "SHOWDOWN · " + ShowdownRules.Label(match.ShowdownVariantVar.Value) : "SHOWDOWN") : "DEATHMATCH";
             float remaining = Mathf.Max(0, match.TimeRemaining);
@@ -197,7 +197,9 @@ namespace FPSLAN
             string detail = match.Mode.Value == GameMode.Deathmatch ? "TARGET " + match.killLimit +
                 (leader != null && leader.Kills.Value > 0 ? " · LEADER " + leader.DisplayName : "") :
                 match.Mode.Value == GameMode.Showdown ? (match.IsShowdownOnline ? match.ShowdownHudDetail() : "ALIVE " + match.AlivePlayerCount) :
-                match.Mode.Value == GameMode.GemGrab ? "" : $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED";
+                match.Mode.Value == GameMode.GemGrab ? "" :
+                match.Mode.Value == GameMode.Wipeout ? $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED · FIRST TO {match.TeamKillLimit}" :
+                $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED";
             HudLabel(new Rect(top.x - 15 * s, y + 37 * s, top.width + 30 * s, 20 * s), detail, m_HudSmall, Color.white);
         }
 

@@ -285,7 +285,7 @@ namespace FPSLAN
                 }
                 case GameMode.LostGem: return "Lost Gem";
                 case GameMode.Knockout: return "Knockout";
-                case GameMode.Wipeout: return "Wipeout";
+                case GameMode.Wipeout: return "Team Deathmatch 5v5";
                 default: return "Deathmatch";
             }
         }

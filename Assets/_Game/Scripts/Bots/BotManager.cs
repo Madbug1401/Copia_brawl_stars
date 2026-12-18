@@ -19,8 +19,8 @@ namespace FPSLAN
         {
             get
             {
-                int showdown = ConnectionManager.ShowdownCapacity();
-                return showdown > 0 ? showdown : MaxTotalPlayers;
+                int cap = ConnectionManager.ModeCapacity();   // Showdown 10/20, TEAM DEATHMATCH 10
+                return cap > 0 ? cap : MaxTotalPlayers;
             }
         }
 

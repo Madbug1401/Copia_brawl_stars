@@ -77,6 +77,7 @@ namespace FPSLAN
             if (NM == null || NM.IsListening || IsConnecting) return false;
             if (MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) mapKey = "santiago";
             if (MatchManager.MenuSelectedMode == GameMode.LostGem) mapKey = "noszona";   // Gema Perdida joga-se em NOS Zona
+            if (MatchManager.MenuSelectedMode == GameMode.Wipeout) mapKey = MatchManager.TeamDeathmatchMapKey;   // TEAM DEATHMATCH 5v5: Pelourinho
             string scene;
             switch (mapKey)
             {
@@ -304,14 +305,24 @@ namespace FPSLAN
         public static int HumanLimit()
         {
             if (MatchManager.IsCoopActive || MatchManager.MenuSelectedMode == GameMode.ItTakesTwo) return 2;
-            int showdown = ShowdownCapacity();
-            return showdown > 0 ? showdown : MaxPlayers;
+            int cap = ModeCapacity();
+            return cap > 0 ? cap : MaxPlayers;
         }
 
         /// <summary>
         /// Lotação total do Showdown (humanos + bots) no mapa atual, online e LAN: 20 em NOS Zona, 10 no Pelourinho,
         /// Buracona e Fogo. 0 nos outros mapas e modos, que mantêm os limites de sempre (4 humanos, 8 com bots).
         /// </summary>
+        /// <summary>Lotação total do modo atual (humanos + bots): Showdown pela tabela do mapa, TEAM DEATHMATCH 10 (5v5);
+        /// 0 = limites de sempre.</summary>
+        public static int ModeCapacity()
+        {
+            var mm = MatchManager.Instance;
+            var mode = mm != null && mm.IsSpawned ? mm.Mode.Value : MatchManager.MenuSelectedMode;
+            if (mode == GameMode.Wipeout) return MatchManager.TeamDeathmatchCapacity;
+            return ShowdownCapacity();
+        }
+
         public static int ShowdownCapacity()
         {
             if (Instance == null) return 0;

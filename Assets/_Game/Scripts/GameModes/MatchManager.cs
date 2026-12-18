@@ -37,6 +37,12 @@ namespace FPSLAN
         public float matchMinutes = 8f;
         public float resultsSeconds = 8f;
         public int wipeoutTeamKillLimit = 10;
+        /// <summary>TEAM DEATHMATCH 5v5 (modo Wipeout): baixas da equipa para ganhar (o valor da cena era 10, curto para 5v5).</summary>
+        public const int TeamDeathmatchKillLimit = 25;
+        /// <summary>TEAM DEATHMATCH: 5 contra 5, só no Pelourinho (Cidade Velha).</summary>
+        public const int TeamDeathmatchCapacity = 10;
+        public const string TeamDeathmatchMapKey = "santiago";
+        public int TeamKillLimit => Mathf.Max(wipeoutTeamKillLimit, TeamDeathmatchKillLimit);
         public float knockoutRoundSeconds = 90f;
         public float knockoutIntermissionSeconds = 4f;
 
@@ -590,8 +596,8 @@ namespace FPSLAN
                 if (killer.TeamId.Value == 0) BlueScore.Value++;
                 else if (killer.TeamId.Value == 1) RedScore.Value++;
 
-                if (BlueScore.Value >= wipeoutTeamKillLimit) ServerEndMatch(0);
-                else if (RedScore.Value >= wipeoutTeamKillLimit) ServerEndMatch(1);
+                if (BlueScore.Value >= TeamKillLimit) ServerEndMatch(0);
+                else if (RedScore.Value >= TeamKillLimit) ServerEndMatch(1);
             }
             else if (Mode.Value == GameMode.Knockout)
             {

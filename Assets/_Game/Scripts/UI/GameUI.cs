@@ -894,7 +894,7 @@ namespace FPSLAN
         {
             switch (mode)
             {
-                case GameMode.Wipeout: return "WIPEOUT · Team eliminations";
+                case GameMode.Wipeout: return "TEAM DEATHMATCH · 5v5 Pelourinho";
                 case GameMode.Knockout: return "KNOCKOUT · Best of three";
                 case GameMode.Showdown: return "SHOWDOWN · Last character standing";
                 case GameMode.ItTakesTwo: return "IT TAKES TWO · Two-player co-op";

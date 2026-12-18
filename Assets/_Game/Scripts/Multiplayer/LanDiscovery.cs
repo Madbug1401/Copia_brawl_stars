@@ -310,6 +310,7 @@ namespace FPSLAN
                 case GameMode.GemGrab: return "Gem Rush";
                 case GameMode.ItTakesTwo: return "It Takes Two";
                 case GameMode.LostGem: return "Lost Gem";
+                case GameMode.Wipeout: return "Team DM 5v5";
                 default: return mode.ToString();
             }
         }
