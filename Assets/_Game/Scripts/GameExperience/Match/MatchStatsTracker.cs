@@ -125,20 +125,17 @@ namespace FPSLAN
 
         /// <summary>Resultado autoritativo de um jogador (XP e moedas calculados com a configuração do host).</summary>
         public static MatchResultData ServerBuildResult(PlayerNetwork p, string matchId, GameMode mode, bool competitive, bool won, bool draw,
-            int placement, double now, ProgressionConfig cfg, PetCatalog pets)
+            int placement, double now, ProgressionConfig cfg)
         {
             var e = Get(p);
             float seconds = Mathf.Max(0f, (float)(now - e.joinTime));
             float matchSeconds = Mathf.Max(1f, (float)(now - s_MatchStart));
             var brawler = p.Brawler;
-            var loadout = p.Loadout.Value;
-            var pet = pets != null ? pets.FindByHash(loadout.petHash) : null;
 
             var r = new MatchResultData
             {
                 matchId = new FixedString64Bytes(matchId ?? ""),
                 brawlerId = new FixedString32Bytes(brawler != null ? brawler.brawlerId : ""),
-                petHash = pet != null ? pet.StableHash : 0,
                 mode = (byte)mode,
                 competitive = competitive,
                 participated = !p.IsBot && XPManager.IsParticipationValid(cfg, seconds, matchSeconds, e.damageDealt, e.moved, e.contributedToCoop),

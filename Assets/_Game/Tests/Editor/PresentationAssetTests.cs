@@ -28,13 +28,10 @@ namespace FPSLAN.Tests
         public void SetupMusicExists() => Assert.IsNotNull(Resources.Load<AudioClip>("Audio/Music/server"));
 
         [Test]
-        public void SponsorDecorationPreservesCollisionAndSpawnLayout()
+        public void CidadeVelhaHasNoSponsorsAndKeepsCollisionAndSpawnLayout()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Environment/PF_CidadeVelha.prefab");
-            var signs = prefab.transform.Find("Patrocinadores");
-            Assert.IsNotNull(signs);
-            Assert.AreEqual(16, signs.childCount);
-            Assert.AreEqual(0, signs.GetComponentsInChildren<Collider>(true).Length);
+            Assert.IsNull(prefab.transform.Find("Patrocinadores"), "as placas dos patrocinadores foram removidas");
             // colisores do mapa fora dos interiores das casas (os interiores têm os seus, gerados à parte)
             var interiors = prefab.transform.Find("Cenario/Interiores");
             int outside = 0;

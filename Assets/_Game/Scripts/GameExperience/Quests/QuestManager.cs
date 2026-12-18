@@ -74,7 +74,7 @@ namespace FPSLAN
         }
 
         /// <summary>Atualiza o progresso com um resultado de partida (já validado e sem duplicados).</summary>
-        public void OnMatch(MatchResultData r, bool withPet)
+        public void OnMatch(MatchResultData r)
         {
             RefreshPeriods();
             if (!r.participated) return;
@@ -88,7 +88,6 @@ namespace FPSLAN
                 {
                     case QuestMetric.MatchesPlayed: p.progress += 1; break;
                     case QuestMetric.Eliminations: p.progress += Mathf.Max(0, (int)r.kills); break;
-                    case QuestMetric.MatchesWithPet: if (withPet) p.progress += 1; break;
                     case QuestMetric.Wins: if (r.won && !r.draw) p.progress += 1; break;
                     case QuestMetric.Assists: p.progress += Mathf.Max(0, (int)r.assists); break;
                     case QuestMetric.Headshots: p.progress += Mathf.Max(0, (int)r.headshots); break;
@@ -124,8 +123,7 @@ namespace FPSLAN
             if (!p.completed || p.claimed) return false;
             p.claimed = true;
             bool granted = m_Ctx.Rewards.Grant("quest:" + q.questId + ":" + p.periodKey, q.reward, "Quest: " + q.title);
-            if (granted) m_Ctx.Emit(FeedbackType.RewardClaimed, "REWARD CLAIMED", q.reward.Describe(m_Ctx.SkinCatalog, m_Ctx.PetCatalog), new Color(1f, 0.85f, 0.3f));
-            m_Ctx.PetUnlocks.CheckAll();
+            if (granted) m_Ctx.Emit(FeedbackType.RewardClaimed, "REWARD CLAIMED", q.reward.Describe(m_Ctx.SkinCatalog), new Color(1f, 0.85f, 0.3f));
             m_Ctx.Skins.CheckRuleUnlocks();
             m_Ctx.Save();
             return granted;
@@ -140,7 +138,6 @@ namespace FPSLAN
             {
                 case QuestMetric.MatchesPlayed: return s.validMatches;
                 case QuestMetric.Eliminations: return s.kills;
-                case QuestMetric.MatchesWithPet: return s.matchesWithPet;
                 case QuestMetric.Wins: return s.wins;
                 case QuestMetric.Assists: return s.assists;
                 case QuestMetric.Headshots: return s.headshots;
@@ -149,12 +146,6 @@ namespace FPSLAN
                 case QuestMetric.FlawlessMatches: return s.flawlessMatches;
                 case QuestMetric.PlayerLevel: return m_Ctx.Progression.PlayerLevel;
                 case QuestMetric.QuestsCompleted: return m_Ctx.Profile.questsCompletedTotal;
-                case QuestMetric.PetsUnlocked:
-                {
-                    int n = 0;
-                    foreach (var p in m_Ctx.Profile.pets) if (p.unlocked) n++;
-                    return n;
-                }
                 default: return 0;
             }
         }
@@ -175,8 +166,7 @@ namespace FPSLAN
             }
             if (n > 0)
             {
-                m_Ctx.PetUnlocks.CheckAll();
-                m_Ctx.Skins.CheckRuleUnlocks();
+                    m_Ctx.Skins.CheckRuleUnlocks();
             }
             return n;
         }

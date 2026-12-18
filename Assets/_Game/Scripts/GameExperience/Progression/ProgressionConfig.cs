@@ -132,12 +132,9 @@ namespace FPSLAN
         [Tooltip("Atividade mínima: dano causado OU distância percorrida (m), para não premiar quem fica parado.")]
         public float minDistanceMoved = 15f;
 
-        [Header("XP de personagem e de pet")]
+        [Header("XP de personagem")]
         [Tooltip("Fração do XP da partida que vai para a personagem usada.")]
         [Range(0f, 2f)] public float characterXpShare = 1f;
-        public int petXpPerValidMatch = 40;
-        public int petXpPerKill = 4;
-        public int petXpVictoryBonus = 20;
 
         [Header("Moedas")]
         public int coinsParticipation = 20;
@@ -148,7 +145,6 @@ namespace FPSLAN
         [Header("Níveis")]
         public LevelCurve playerLevels = new LevelCurve { maxLevel = 50, baseXp = 100, linearXp = 25, quadraticXp = 0f };
         public LevelCurve characterLevels = new LevelCurve { maxLevel = 10, baseXp = 80, linearXp = 40, quadraticXp = 0f };
-        public LevelCurve petLevels = new LevelCurve { maxLevel = 10, baseXp = 60, linearXp = 30, quadraticXp = 0f };
 
         [Header("Melhorias de atributos")]
         [Min(1)] public int maxUpgradeLevel = 5;
@@ -169,8 +165,6 @@ namespace FPSLAN
         [Header("Competitive matches")]
         [Tooltip("Competitivo: as melhorias de atributos ficam desativadas (todos com os valores base).")]
         public bool competitiveDisablesUpgrades = true;
-        [Tooltip("Competitivo: as habilidades dos pets ficam desativadas (os pets são só cosméticos).")]
-        public bool competitiveDisablesPetAbilities = true;
 
         [Header("Recompensas por nível de jogador")]
         public List<LevelReward> levelRewards = new List<LevelReward>();

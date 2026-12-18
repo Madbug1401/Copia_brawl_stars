@@ -27,9 +27,6 @@ namespace FPSLAN
         LevelUp,
         CharacterLevelUp,
         CharacterUnlocked,
-        PetUnlocked,
-        PetLevelUp,
-        PetEvolved,
         SkinUnlocked,
         QuestCompleted,
         AchievementUnlocked,
@@ -66,7 +63,6 @@ namespace FPSLAN
     public sealed class GameExperienceContext
     {
         public ProgressionConfig Config { get; }
-        public PetCatalog PetCatalog { get; }
         public SkinCatalog SkinCatalog { get; }
         public QuestCatalog QuestCatalog { get; }
         public SaveManager Saves { get; }
@@ -78,10 +74,6 @@ namespace FPSLAN
         public XPManager XP { get; }
         public PlayerProgressionManager Progression { get; }
         public CharacterUpgradeManager Upgrades { get; }
-        public PetManager Pets { get; }
-        public PetFoodManager PetFood { get; }
-        public PetProgressionManager PetProgression { get; }
-        public PetUnlockManager PetUnlocks { get; }
         public SkinManager Skins { get; }
         public QuestManager Quests { get; }
 
@@ -93,11 +85,10 @@ namespace FPSLAN
         public readonly List<FeedbackEvent> RecentFeedback = new List<FeedbackEvent>();
         public bool SuppressFeedback { get; set; }
 
-        public GameExperienceContext(ProgressionConfig config, PetCatalog pets, SkinCatalog skins, QuestCatalog quests,
+        public GameExperienceContext(ProgressionConfig config, SkinCatalog skins, QuestCatalog quests,
             IProfileStorage storage, string profileName, IClock clock)
         {
             Config = config != null ? config : ProgressionConfig.CreateDefault();
-            PetCatalog = pets != null ? pets : PetCatalog.CreateDefault();
             SkinCatalog = skins != null ? skins : SkinCatalog.CreateDefault();
             QuestCatalog = quests != null ? quests : QuestCatalog.CreateDefault();
             Clock = clock ?? new SystemClock();
@@ -109,10 +100,6 @@ namespace FPSLAN
             XP = new XPManager(this);
             Progression = new PlayerProgressionManager(this);
             Upgrades = new CharacterUpgradeManager(this);
-            Pets = new PetManager(this);
-            PetFood = new PetFoodManager(this);
-            PetProgression = new PetProgressionManager(this);
-            PetUnlocks = new PetUnlockManager(this);
             Skins = new SkinManager(this);
             Quests = new QuestManager(this);
 
@@ -125,22 +112,10 @@ namespace FPSLAN
 
         void EnsureStarterContent()
         {
-            PetFood.EnsureStarterFood();
             foreach (var b in BrawlerIds())
                 if (Progression.IsCharacterUnlockedByRule(b)) Inventory.UnlockCharacter(b);
-            PetUnlocks.CheckAll();
             Skins.CheckRuleUnlocks();
             Quests.RefreshPeriods();
-            if (string.IsNullOrEmpty(Profile.equippedPetId))
-            {
-                // O primeiro pet desbloqueado fica equipado (o jogador pode retirar no menu)
-                foreach (var p in PetCatalog.pets)
-                    if (p != null && Inventory.IsPetUnlocked(p.petId))
-                    {
-                        Profile.equippedPetId = p.petId;
-                        break;
-                    }
-            }
         }
 
         /// <summary>Ids das personagens conhecidas (registry se existir, senão as das regras de desbloqueio).</summary>
@@ -201,14 +176,13 @@ namespace FPSLAN
         static GameExperienceContext CreateRuntime()
         {
             var cfg = Resources.Load<ProgressionConfig>(ProgressionConfig.ResourcePath);
-            var pets = Resources.Load<PetCatalog>(PetCatalog.ResourcePath);
             var skins = Resources.Load<SkinCatalog>(SkinCatalog.ResourcePath);
             var quests = Resources.Load<QuestCatalog>(QuestCatalog.ResourcePath);
-            if (cfg == null || pets == null || skins == null || quests == null)
+            if (cfg == null || skins == null || quests == null)
                 Debug.LogWarning("[FPS-LAN] Dados de Game Experience em falta em Resources/GameExperience; a usar valores predefinidos. " +
                                  "Menu FPS-LAN → Gerar dados de Game Experience.");
             var storage = new FileProfileStorage(Application.persistentDataPath);
-            return new GameExperienceContext(cfg, pets, skins, quests, storage, ProfileNameFromCommandLine(), new SystemClock());
+            return new GameExperienceContext(cfg, skins, quests, storage, ProfileNameFromCommandLine(), new SystemClock());
         }
 
         /// <summary>"-fpslan-profile nome" permite perfis separados (ex.: host e cliente no mesmo PC).</summary>
@@ -224,27 +198,14 @@ namespace FPSLAN
             return "fpslan_profile";
         }
 
-        /// <summary>Loadout de rede do jogador local para uma personagem (skin, pet, níveis e melhorias).</summary>
-        public static PlayerLoadout BuildLoadout(string brawlerId)
-        {
-            var l = BuildLoadoutFor(Current, brawlerId);
-            if (!GameFeatures.PetsAndSponsors) { l.petHash = 0; l.petLevel = 0; l.petSkinHash = 0; }   // pets desligados nesta build
-            return l;
-        }
+        /// <summary>Loadout de rede do jogador local para uma personagem (skin, níveis e melhorias).</summary>
+        public static PlayerLoadout BuildLoadout(string brawlerId) => BuildLoadoutFor(Current, brawlerId);
 
         public static PlayerLoadout BuildLoadoutFor(GameExperienceContext ctx, string brawlerId)
         {
             var l = new PlayerLoadout();
             var skin = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, brawlerId);
             l.skinHash = skin != null ? skin.StableHash : 0;
-            var pet = ctx.Pets.EquippedPet;
-            if (pet != null)
-            {
-                l.petHash = pet.StableHash;
-                l.petLevel = (byte)Mathf.Clamp(ctx.PetProgression.Level(pet.petId), 1, 255);
-                var petSkin = ctx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId);
-                l.petSkinHash = petSkin != null ? petSkin.StableHash : 0;
-            }
             l.characterLevel = (byte)Mathf.Clamp(ctx.Progression.CharacterLevel(brawlerId), 1, 255);
             foreach (UpgradeStat stat in Enum.GetValues(typeof(UpgradeStat)))
                 l.SetUpgrade(stat, ctx.Upgrades.Level(brawlerId, stat));

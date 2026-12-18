@@ -26,12 +26,11 @@ namespace FPSLAN
             return timeOk && active;
         }
 
-        /// <summary>Preenche o XP, as moedas e o XP do pet de um resultado (determinístico a partir da configuração).</summary>
+        /// <summary>Preenche o XP e as moedas de um resultado (determinístico a partir da configuração).</summary>
         public static void ComputeRewards(ProgressionConfig cfg, ref MatchResultData r)
         {
             r.xpParticipation = r.xpKills = r.xpAssists = r.xpVictory = r.xpObjectives = 0;
             r.coins = 0;
-            r.petXp = 0;
             if (cfg == null || !r.participated) return;
 
             int kills = Mathf.Max(0, (int)r.kills);
@@ -56,9 +55,6 @@ namespace FPSLAN
 
             r.coins = cfg.coinsParticipation + (r.won && !r.draw ? cfg.coinsVictory : 0) +
                       (humanKills + botKills) * cfg.coinsPerKill + objectives * cfg.coinsPerObjective;
-
-            if (r.petHash != 0)
-                r.petXp = cfg.petXpPerValidMatch + (humanKills + botKills) * cfg.petXpPerKill + (r.won && !r.draw ? cfg.petXpVictoryBonus : 0);
         }
 
         // ================================================================== aplicação (perfil local)
@@ -82,8 +78,7 @@ namespace FPSLAN
             }
             if (after > before)
             {
-                // Novos níveis podem desbloquear pets, skins e conquistas
-                m_Ctx.PetUnlocks.CheckAll();
+                // Novos níveis podem desbloquear skins e conquistas
                 m_Ctx.Skins.CheckRuleUnlocks();
                 m_Ctx.Quests.CheckAchievements();
             }

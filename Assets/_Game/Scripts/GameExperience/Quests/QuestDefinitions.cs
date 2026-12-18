@@ -12,20 +12,19 @@ namespace FPSLAN
     /// <summary>O que uma missão/conquista conta (sempre a partir de resultados validados pelo host).</summary>
     public enum QuestMetric
     {
-        MatchesPlayed,
-        Eliminations,
-        MatchesWithPet,
-        Wins,
-        DistinctBrawlers,
-        Assists,
-        Headshots,
-        Objectives,
-        DamageDealt,
+        // Valores fixos: os assets guardam o número (2 e 11 eram métricas de pets, removidas).
+        MatchesPlayed = 0,
+        Eliminations = 1,
+        Wins = 3,
+        DistinctBrawlers = 4,
+        Assists = 5,
+        Headshots = 6,
+        Objectives = 7,
+        DamageDealt = 8,
         /// <summary>Partidas válidas terminadas sem ser eliminado.</summary>
-        FlawlessMatches,
-        PlayerLevel,
-        PetsUnlocked,
-        QuestsCompleted,
+        FlawlessMatches = 9,
+        PlayerLevel = 10,
+        QuestsCompleted = 12,
     }
 
     /// <summary>Missão diária ou semanal.</summary>
@@ -41,7 +40,7 @@ namespace FPSLAN
         public RewardBundle reward = new RewardBundle();
     }
 
-    /// <summary>Conquista permanente (ou desafio especial) que pode atribuir recompensas e desbloquear pets.</summary>
+    /// <summary>Conquista permanente (ou desafio especial) que pode atribuir recompensas.</summary>
     [Serializable]
     public class AchievementDefinition
     {

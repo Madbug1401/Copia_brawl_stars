@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace FPSLAN.Tests
 {
-    /// <summary>XP, níveis, persistência, melhorias, pets, skins, missões e recompensas (sem rede nem cena).</summary>
+    /// <summary>XP, níveis, persistência, melhorias, skins, missões e recompensas (sem rede nem cena).</summary>
     public class ProgressionTests
     {
         static readonly DateTime Day0 = new DateTime(2026, 10, 14, 12, 0, 0, DateTimeKind.Utc); // quarta-feira
@@ -23,17 +23,16 @@ namespace FPSLAN.Tests
         }
 
         GameExperienceContext NewCtx(string profile = "test") =>
-            new GameExperienceContext(ProgressionConfig.CreateDefault(), PetCatalog.CreateDefault(), SkinCatalog.CreateDefault(), QuestCatalog.CreateDefault(),
+            new GameExperienceContext(ProgressionConfig.CreateDefault(), SkinCatalog.CreateDefault(), QuestCatalog.CreateDefault(),
                 m_Storage, profile, m_Clock);
 
         static MatchResultData Result(ProgressionConfig cfg, string matchId, string brawler = "sniper", short kills = 3, short assists = 2, bool won = true,
-            short objectives = 1, short deaths = 1, int petHash = 0, bool participated = true, short killsOnBots = 0)
+            short objectives = 1, short deaths = 1, bool participated = true, short killsOnBots = 0)
         {
             var r = new MatchResultData
             {
                 matchId = new FixedString64Bytes(matchId),
                 brawlerId = new FixedString32Bytes(brawler),
-                petHash = petHash,
                 participated = participated,
                 won = won,
                 kills = kills,
@@ -57,8 +56,7 @@ namespace FPSLAN.Tests
             var cfg = ProgressionConfig.CreateDefault();
             Assert.AreEqual(50, cfg.playerLevels.maxLevel);
             Assert.AreEqual(10, cfg.characterLevels.maxLevel);
-            Assert.AreEqual(10, cfg.petLevels.maxLevel);
-            foreach (var curve in new[] { cfg.playerLevels, cfg.characterLevels, cfg.petLevels })
+            foreach (var curve in new[] { cfg.playerLevels, cfg.characterLevels })
             {
                 for (int l = 2; l < curve.maxLevel; l++) Assert.Greater(curve.XpToNext(l), curve.XpToNext(l - 1), "cresce gradualmente");
                 for (int l = 1; l <= curve.maxLevel; l++)
@@ -173,7 +171,6 @@ namespace FPSLAN.Tests
             Assert.AreEqual(ctx.Profile.playerXp, loaded.playerXp);
             Assert.AreEqual(2, loaded.Character("gunslinger", false).Upgrade(UpgradeStat.Damage));
             Assert.AreEqual("skin_ekko_neon", loaded.EquippedSkin("gunslinger"));
-            Assert.Contains("pet_dog", loaded.pets.ConvertAll(p => p.unlocked ? p.petId : ""));
         }
 
         [Test]
@@ -262,23 +259,21 @@ namespace FPSLAN.Tests
         public void CompetitiveNormalizesAndCasualIsCapped()
         {
             var cfg = ProgressionConfig.CreateDefault();
-            var pets = PetCatalog.CreateDefault();
-            var maxed = new PlayerLoadout { characterLevel = 10, petHash = pets.Find("pet_cat").StableHash, petLevel = 10 };
+            var maxed = new PlayerLoadout { characterLevel = 10 };
             foreach (UpgradeStat s in Enum.GetValues(typeof(UpgradeStat))) maxed.SetUpgrade(s, 255);
 
-            var comp = StatResolver.Resolve(cfg, pets, maxed, true);
+            var comp = StatResolver.Resolve(cfg, maxed, true);
             Assert.AreEqual(1f, comp.healthMultiplier);
             Assert.AreEqual(1f, comp.damageMultiplier);
             Assert.AreEqual(1f, comp.speedMultiplier);
             Assert.AreEqual(1f, comp.reloadTimeMultiplier);
             Assert.AreEqual(1f, comp.superChargeMultiplier);
-            Assert.AreEqual(PetAbilityType.None, comp.PetAbility, "competitivo: pets só cosméticos");
 
-            var casual = StatResolver.Resolve(cfg, pets, maxed, false);
+            var casual = StatResolver.Resolve(cfg, maxed, false);
             Assert.LessOrEqual(casual.healthMultiplier, 1f + cfg.Tuning(UpgradeStat.Health).casualCap + 1e-4f);
             Assert.LessOrEqual(casual.damageMultiplier, 1f + cfg.Tuning(UpgradeStat.Damage).casualCap + 1e-4f);
             Assert.Greater(casual.healthMultiplier, 1f);
-            Assert.LessOrEqual(casual.speedMultiplier, 1.1f, "velocidade com pet e melhoria continua contida");
+            Assert.LessOrEqual(casual.speedMultiplier, 1.1f, "velocidade com melhoria continua contida");
             var b = ScriptableObject.CreateInstance<BrawlerDefinition>();
             b.stats.maxHealth = 100;
             Assert.LessOrEqual(StatResolver.MaxHealth(b, casual), 112);
@@ -291,117 +286,8 @@ namespace FPSLAN.Tests
             var cfg = ProgressionConfig.CreateDefault();
             var l = new PlayerLoadout { characterLevel = 1 };
             l.SetUpgrade(UpgradeStat.Damage, 5);
-            var m = StatResolver.Resolve(cfg, null, l, false);
+            var m = StatResolver.Resolve(cfg, l, false);
             Assert.AreEqual(1f + cfg.Tuning(UpgradeStat.Damage).bonusPerLevel * 1, m.damageMultiplier, 1e-4f, "nível 1 só permite melhoria 1");
-        }
-
-        // ------------------------------------------------------------------ pets
-
-        [Test]
-        public void SixPetsWithStableIdsAndCategories()
-        {
-            var pets = PetCatalog.CreateDefault();
-            var expected = new Dictionary<string, PetCategory>
-            {
-                { "pet_dog", PetCategory.Support }, { "pet_cat", PetCategory.Agility }, { "pet_pig", PetCategory.Defense },
-                { "pet_rooster", PetCategory.Alert }, { "pet_rabbit", PetCategory.Mobility }, { "pet_turtle", PetCategory.Endurance },
-            };
-            Assert.AreEqual(6, pets.pets.Count);
-            foreach (var kv in expected)
-            {
-                var def = pets.Find(kv.Key);
-                Assert.IsNotNull(def, kv.Key);
-                Assert.AreEqual(kv.Value, def.category);
-                Assert.AreSame(def, pets.FindByHash(def.StableHash));
-                Assert.IsFalse(string.IsNullOrEmpty(def.displayName));
-            }
-        }
-
-        [Test]
-        public void PetUnlockMethods()
-        {
-            var ctx = NewCtx();
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_dog"), "inicial");
-            Assert.AreEqual("pet_dog", ctx.Profile.equippedPetId);
-            Assert.IsFalse(ctx.Inventory.IsPetUnlocked("pet_cat"));
-
-            // Subir de nível
-            ctx.Progression.AddPlayerXp((int)ctx.Config.playerLevels.TotalXpForLevel(3), "teste");
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_cat"));
-
-            // Comprar com moedas
-            Assert.IsFalse(ctx.PetUnlocks.TryPurchase("pet_rabbit"));
-            int before = ctx.Inventory.Coins;
-            ctx.Inventory.AddCoins(600);
-            Assert.IsTrue(ctx.PetUnlocks.TryPurchase("pet_rabbit"));
-            Assert.AreEqual(before, ctx.Inventory.Coins, "gastou as 600 moedas");
-            Assert.IsFalse(ctx.PetUnlocks.TryPurchase("pet_rabbit"), "não compra duas vezes");
-
-            // Desafio (terminar uma partida sem morrer) → tartaruga
-            Assert.IsFalse(ctx.Inventory.IsPetUnlocked("pet_turtle"));
-            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "flawless", deaths: 0));
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_turtle"));
-
-            // Conquista (25 assistências) → galo
-            ctx.Profile.stats.assists = 24;
-            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "assists", assists: 1));
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_rooster"));
-
-            // Missões (3 concluídas) → porco
-            Assert.IsFalse(ctx.Inventory.IsPetUnlocked("pet_pig"));
-            ctx.Profile.questsCompletedTotal = 3;
-            ctx.PetUnlocks.CheckAll();
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_pig"));
-        }
-
-        [Test]
-        public void PetEvolutionStagesAndMilestones()
-        {
-            for (int l = 1; l <= 3; l++) Assert.AreEqual(0, PetDefinition.StageFor(l));
-            for (int l = 4; l <= 7; l++) Assert.AreEqual(1, PetDefinition.StageFor(l));
-            for (int l = 8; l <= 10; l++) Assert.AreEqual(2, PetDefinition.StageFor(l));
-
-            var def = PetCatalog.CreateDefault().Find("pet_dog");
-            Assert.Greater(def.AbilityValue(3), def.AbilityValue(2) + def.abilityPerLevel * 0.99f, "melhoria no nível 3");
-            Assert.IsFalse(PetProgressionManager.HasMilestone(def, 4, PetMilestoneType.Animation));
-            Assert.IsTrue(PetProgressionManager.HasMilestone(def, 5, PetMilestoneType.Animation));
-            Assert.IsTrue(PetProgressionManager.HasMilestone(def, 8, PetMilestoneType.Visual));
-            Assert.IsTrue(PetProgressionManager.HasMilestone(def, 10, PetMilestoneType.Cosmetic));
-            Assert.LessOrEqual(def.AbilityValue(10), def.abilityMax);
-        }
-
-        [Test]
-        public void PetGainsXpInValidMatchesAndEvolves()
-        {
-            var ctx = NewCtx();
-            var dog = ctx.PetCatalog.Find("pet_dog");
-            var events = new List<FeedbackEvent>();
-            ctx.Feedback += events.Add;
-            for (int i = 0; i < 40; i++)
-                ctx.Progression.ApplyMatchResult(Result(ctx.Config, "pm" + i, petHash: dog.StableHash));
-            Assert.Greater(ctx.PetProgression.Level("pet_dog"), 4);
-            Assert.IsTrue(events.Exists(e => e.type == FeedbackType.PetEvolved));
-
-            // Pet bloqueado (o coelho só se compra) não ganha XP
-            var rabbit = ctx.PetCatalog.Find("pet_rabbit");
-            Assert.IsFalse(ctx.Inventory.IsPetUnlocked("pet_rabbit"));
-            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "rabbit", petHash: rabbit.StableHash));
-            Assert.AreEqual(0, ctx.PetProgression.Xp("pet_rabbit"));
-        }
-
-        [Test]
-        public void OnlyOnePetEquippedAndStates()
-        {
-            var ctx = NewCtx();
-            ctx.Inventory.UnlockPet("pet_cat");
-            Assert.IsTrue(ctx.Pets.Equip("pet_cat"));
-            Assert.AreEqual("pet_cat", ctx.Profile.equippedPetId);
-            Assert.AreEqual(PetState.Unlocked, ctx.Pets.StateOf("pet_dog"));
-            Assert.AreEqual(PetState.Evolving, ctx.Pets.StateOf("pet_cat"));
-            Assert.AreEqual(PetState.Locked, ctx.Pets.StateOf("pet_pig"));
-            Assert.IsFalse(ctx.Pets.Equip("pet_pig"), "bloqueado");
-            ctx.Pets.Unequip();
-            Assert.IsNull(ctx.Pets.EquippedPet);
         }
 
         // ------------------------------------------------------------------ skins
@@ -430,7 +316,7 @@ namespace FPSLAN.Tests
                 Assert.AreSame(s, skins.FindByHash(s.StableHash));
             }
             Assert.IsTrue(rarities.Contains(Rarity.Rare) && rarities.Contains(Rarity.Epic) && rarities.Contains(Rarity.Legendary));
-            Assert.Greater(skins.ForTarget(SkinTarget.Pet, "pet_dog").Count, 0, "inventário separado para pets");
+            foreach (var s in skins.skins) Assert.AreEqual(SkinTarget.Brawler, s.target, "só há skins de personagens");
             Assert.Greater(skins.ForTarget(SkinTarget.Brawler, "gunslinger").Count, 0);
         }
 
@@ -499,20 +385,17 @@ namespace FPSLAN.Tests
         }
 
         [Test]
-        public void WeeklyDistinctCharactersAndPetMatches()
+        public void WeeklyDistinctCharacters()
         {
             var ctx = NewCtx();
             var brawlers = ctx.QuestCatalog.FindQuest("weekly_brawlers3");
-            var pets = ctx.QuestCatalog.FindQuest("daily_pet2");
-            int dog = ctx.PetCatalog.Find("pet_dog").StableHash;
-            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "a", brawler: "sniper", petHash: dog));
+            Assert.IsNull(ctx.QuestCatalog.FindQuest("daily_pet2"), "sem missões de pets");
+            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "a", brawler: "sniper"));
             ctx.Progression.ApplyMatchResult(Result(ctx.Config, "b", brawler: "sniper"));
             Assert.AreEqual(1, ctx.Quests.Progress(brawlers).progress, "a mesma personagem conta uma vez");
-            Assert.AreEqual(1, ctx.Quests.Progress(pets).progress);
-            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "c", brawler: "gunslinger", petHash: dog));
+            ctx.Progression.ApplyMatchResult(Result(ctx.Config, "c", brawler: "gunslinger"));
             ctx.Progression.ApplyMatchResult(Result(ctx.Config, "d", brawler: "trapper"));
             Assert.IsTrue(ctx.Quests.Progress(brawlers).completed);
-            Assert.IsTrue(ctx.Quests.Progress(pets).completed);
             Assert.IsTrue(ctx.Quests.Claim(brawlers));
             Assert.IsTrue(ctx.Inventory.IsSkinUnlocked("skin_mrs_graffiti"), "skin como recompensa");
         }
@@ -521,11 +404,10 @@ namespace FPSLAN.Tests
         public void RewardsAreIdempotentByKey()
         {
             var ctx = NewCtx();
-            var bundle = new RewardBundle { coins = 10, petIds = new[] { "pet_pig" } };
+            var bundle = new RewardBundle { coins = 10 };
             Assert.IsTrue(ctx.Rewards.Grant("evento:1", bundle, "teste"));
             Assert.IsFalse(ctx.Rewards.Grant("evento:1", bundle, "teste"));
             Assert.AreEqual(10, ctx.Inventory.Coins);
-            Assert.IsTrue(ctx.Inventory.IsPetUnlocked("pet_pig"));
         }
 
         [Test]

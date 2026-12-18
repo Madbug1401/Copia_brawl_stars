@@ -321,7 +321,7 @@ namespace FPSLAN
         {
             if (w != null && w.fromModel)
             {
-                // raio do corpo da lata = escala do rótulo SITA (raio 0.058)
+                // raio do corpo da lata = escala do rótulo (raio 0.058)
                 float radius = 0.056f;
                 foreach (var t in w.root.GetComponentsInChildren<Transform>(true))
                     if (t.name == "Label") { radius = 0.058f * t.localScale.x * 0.97f; break; }

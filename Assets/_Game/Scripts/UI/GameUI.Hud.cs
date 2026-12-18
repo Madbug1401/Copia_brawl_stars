@@ -117,18 +117,6 @@ namespace FPSLAN
             Panel(name, new Color(0.035f, 0.08f, 0.12f, 0.92f));
             HudLabel(name, b != null ? b.displayName.ToUpperInvariant() : "", m_HudName, Color.white);
 
-            // Mantém o pet e o nível equipados, sem cobrir o nome do personagem.
-            var pet = GameExperience.Current.PetCatalog.FindByHash(me.Loadout.Value.petHash);
-            if (pet != null)
-            {
-                var badge = new Rect(portrait.xMax - 17 * s, portrait.y + 1 * s, 29 * s, 29 * s);
-                Tex(new Rect(badge.x - 2 * s, badge.y - 2 * s, badge.width + 4 * s, badge.height + 4 * s), m_Circle, HudGlass);
-                Tex(badge, m_Circle, pet.primaryColor);
-                HudLabel(badge, me.Loadout.Value.petLevel.ToString(), m_HudSmall, Color.white);
-            }
-            if (pet != null)
-                HudLabel(new Rect(portrait.xMax + 14*s, portrait.y + 45*s, health.xMax - portrait.xMax - 24*s, 24*s),
-                    me.UpraStatus, m_HudSmall, me.UpraActive ? HudLime : HudCyan);
             DrawHudAmmo(me, new Rect(portrait.xMax + 14 * s, portrait.yMax - 27 * s,
                 Mathf.Max(1, health.xMax - portrait.xMax - 28 * s), 16 * s), s);
             // Classe bem visível junto ao retrato (ícone + nome na cor da classe), seguida do papel

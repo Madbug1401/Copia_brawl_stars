@@ -40,7 +40,7 @@ namespace FPSLAN.EditorTools
             // Riot — caçadeira de bomba (mão esquerda no pump laranja)
             l.Add(new Config { name = "Riot", model = "Riot/Weapons/Riot.obj", prefab = RigStyle.Shotgun.ToString(), axis = 2, size = 0.82f, grip = new Vector3(0.5f, 0.50f, 0.265f) }
                 .Mark("Muzzle", 0.5f, 0.85f, 1.0f).Mark("Support", 0.5f, 0.60f, 0.68f));
-            // Mr.S — lata de spray (uma em cada mão); o rótulo SITA vai à volta do corpo
+            // Mr.S — lata de spray (uma em cada mão); o rótulo vai à volta do corpo
             l.Add(new Config { name = "MrS", model = "MrS/Weapons/MrS.fbx", prefab = RigStyle.DualSprayCans.ToString(), axis = 1, size = 0.19f, grip = new Vector3(0.5f, 0.40f, 0.5f) }
                 .Mark("Muzzle", 0.5f, 1.0f, 0.62f).Mark("Label", 0.5f, 0.45f, 0.5f));
             // Lupus Marinus — molho de dinamite (o rastilho faz de boca)
@@ -230,7 +230,7 @@ namespace FPSLAN.EditorTools
             return mesh;
         }
 
-        /// <summary>Escala do rótulo SITA (raio 0.058) para ficar à superfície do corpo da lata.</summary>
+        /// <summary>Escala do rótulo (raio 0.058) para ficar à superfície do corpo da lata.</summary>
         static float LabelScale(List<Vector3> verts, float y)
         {
             float r = 0f;

@@ -279,8 +279,8 @@ namespace FPSLAN
         /// <summary>Ações que se podem mapear no comando (ids = nome da GameAction, mais o zoom da luneta).</summary>
         public static readonly string[] BindableIds =
         {
-            "Fire", "Aim", "Super", "Melee", "Jump", SprintId, "Crouch", "LeanLeft", "LeanRight", "Interact", "FeedPet",
-            "Emote", "Scoreboard", "Pause", "ThermalScope", ZoomInId, ZoomOutId,
+            "Fire", "Aim", "Super", "Melee", "Jump", SprintId, "Crouch", "LeanLeft", "LeanRight", "Interact",
+            "Scoreboard", "Pause", "ThermalScope", ZoomInId, ZoomOutId,
         };
 
         public static PadButton DefaultBinding(string id)
@@ -294,11 +294,9 @@ namespace FPSLAN
                 case "Jump": return PadButton.Cross;
                 case SprintId: return PadButton.L3;
                 case "Interact": return PadButton.Square;
-                case "FeedPet": return PadButton.Triangle;
                 case "Crouch": return PadButton.Circle;
                 case "LeanLeft": return PadButton.DpadLeft;
                 case "LeanRight": return PadButton.DpadRight;
-                case "Emote": return PadButton.Share;
                 case "Scoreboard": return PadButton.Touchpad;
                 case "Pause": return PadButton.Options;
                 case "ThermalScope": return PadButton.R3;

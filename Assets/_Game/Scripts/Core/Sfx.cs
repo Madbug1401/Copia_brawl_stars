@@ -41,25 +41,22 @@ namespace FPSLAN
         Reward,
         Victory,
         QuestComplete,
-        PetHappy,
-        PetAlert,
-        Evolve,
-        UiClick,
+        // 35–37 e 42 eram sons de pets (removidos): valores fixos para os assets continuarem compatíveis
+        UiClick = 38,
         // Pacote P1 (26/10/2026) — acrescentados antes de Count (valores serializados estáveis)
-        GemSpawn,
-        GemPickup,
-        GemCountdown,
-        PetFoodDenied,
-        FinalTick,
-        LowHealthBeat,
-        MatchEnd,
-        SuperEkko,
-        SuperLince,
-        SuperRiot,
-        SuperMrS,
-        SuperLupus,
-        SuperNCage,
-        Count
+        GemSpawn = 39,
+        GemPickup = 40,
+        GemCountdown = 41,
+        FinalTick = 43,
+        LowHealthBeat = 44,
+        MatchEnd = 45,
+        SuperEkko = 46,
+        SuperLince = 47,
+        SuperRiot = 48,
+        SuperMrS = 49,
+        SuperLupus = 50,
+        SuperNCage = 51,
+        Count = 52
     }
 
     /// <summary>
@@ -140,10 +137,6 @@ namespace FPSLAN
                 return (Sq(t, f) * 0.18f + Sin(t, f) * 0.5f + Sin(t, f * 1.5f) * 0.2f) * Env(t, 1.1f, 2.2f) * 0.38f;
             });
             s_Clips[(int)Sound.QuestComplete] = Make("quest", 0.5f, t => (Sin(t, t < 0.12f ? 880f : 1320f) * 0.7f + Sin(t, 2640f) * 0.15f) * Env(t, 0.5f, 5f) * 0.35f);
-            s_Clips[(int)Sound.PetHappy] = Make("pethappy", 0.22f, t => Sin(t, 900f + Mathf.Sin(t * 60f) * 250f + t * 900f) * Env(t, 0.22f, 12f) * 0.3f);
-            s_Clips[(int)Sound.PetAlert] = Make("petalert", 0.5f, t =>
-                (Sq(t, t < 0.12f ? 700f : (t < 0.22f ? 1050f : 820f)) * 0.25f + Sin(t, t < 0.22f ? 1400f : 1640f) * 0.3f) * Env(t, 0.5f, 5f) * 0.4f);
-            s_Clips[(int)Sound.Evolve] = MakeLow("evolve", 1.0f, t => (Sin(t, 300f + t * 1200f) * 0.5f + Sin(t, 600f + t * 2400f) * 0.2f + Noise() * 0.1f) * Env(t, 1f, 2.5f) * 0.4f, t => 2000f + t * 6000f);
             // O menu tem um clique curto próprio, independente da recarga real.
             s_Clips[(int)Sound.UiClick] = MakeLow("uiclick", 0.04f, t => Noise() * Env(t, 0.04f, 120f) * 0.25f, t => 2600f);
 

@@ -63,13 +63,13 @@ namespace FPSLAN
 
         /// <summary>Pasta (em Resources) dos modelos 3D das armas, um prefab por estilo (ex.: Weapons/Sniper).</summary>
         public const string PrefabFolder = "Weapons/";
-        /// <summary>Quanto o rótulo SITA desce na lata de spray (m). Público para afinar.</summary>
+        /// <summary>Quanto o rótulo desce na lata de spray (m). Público para afinar.</summary>
         public static float SprayLabelDrop = 0.045f;
 
         /// <summary>
         /// Usa o prefab Resources/Weapons/&lt;estilo&gt; (origem = punho, +Z = cano). Marcadores opcionais:
         /// "Muzzle" (de onde saem os tiros), "Support" (onde pousa a outra mão), "FuseTip" (rastilho da dinamite),
-        /// "Label" (rótulo SITA da lata de spray), "BowTop"/"BowBottom"/"Nock" (corda animada do arco).
+        /// "Label" (rótulo da lata de spray), "BowTop"/"BowBottom"/"Nock" (corda animada do arco).
         /// </summary>
         static bool TryBuildFromPrefab(RigStyle style, WeaponModel w, Color accent, ShadowCastingMode shadows)
         {
@@ -87,9 +87,7 @@ namespace FPSLAN
                     case "Muzzle": w.muzzles.Add(t); break;
                     case "FuseTip": w.fuseTip = t; w.muzzles.Add(t); break;
                     case "Label":
-                        // rótulo SITA na metade de baixo da lata: a mão agarra a de cima sem nunca o tapar
                         t.localPosition += Vector3.down * SprayLabelDrop;
-                        SprayCanBranding.AddTo(t);
                         break;
                     case "BowTop": top = t; break;
                     case "BowBottom": bottom = t; break;
@@ -489,7 +487,6 @@ namespace FPSLAN
             P(w, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0f), new Vector3(0.115f, 0.04f, 0.115f), Color.white, ShadowCastingMode.Off, default, can);
             P(w, PrimitiveType.Sphere, new Vector3(0f, 0.13f, 0f), new Vector3(0.1f, 0.06f, 0.1f), new Color(0.85f, 0.88f, 0.92f), s, default, can);
             P(w, PrimitiveType.Cube, new Vector3(0f, 0.175f, 0.015f), new Vector3(0.03f, 0.035f, 0.05f), DarkMetal, ShadowCastingMode.Off, default, can);
-            SprayCanBranding.AddTo(can);
             w.scope = can;
             Muzzle(w, new Vector3(0f, 0.18f, 0.05f), can);
         }

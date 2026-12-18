@@ -25,9 +25,6 @@ MonoBehaviour:
   minParticipationFraction: 0.4
   minDistanceMoved: 15
   characterXpShare: 1
-  petXpPerValidMatch: 40
-  petXpPerKill: 4
-  petXpVictoryBonus: 20
   coinsParticipation: 20
   coinsVictory: 30
   coinsPerKill: 2
@@ -41,11 +38,6 @@ MonoBehaviour:
     maxLevel: 10
     baseXp: 80
     linearXp: 40
-    quadraticXp: 0
-  petLevels:
-    maxLevel: 10
-    baseXp: 60
-    linearXp: 30
     quadraticXp: 0
   maxUpgradeLevel: 5
   upgradeCosts: 64000000c80000005e010000f4010000bc020000
@@ -76,35 +68,30 @@ MonoBehaviour:
     bonusPerLevel: 0.04
     casualCap: 0.15
   competitiveDisablesUpgrades: 1
-  competitiveDisablesPetAbilities: 1
   levelRewards:
   - level: 2
     reward:
       xp: 0
       coins: 50
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 3
     reward:
       xp: 0
       coins: 75
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 5
     reward:
       xp: 0
       coins: 150
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 8
     reward:
       xp: 0
       coins: 200
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 10
     reward:
@@ -112,55 +99,47 @@ MonoBehaviour:
       coins: 200
       skinIds:
       - skin_lm_storm
-      petIds: []
       cosmeticIds: []
   - level: 12
     reward:
       xp: 0
       coins: 250
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 15
     reward:
       xp: 0
       coins: 300
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 20
     reward:
       xp: 0
       coins: 400
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 25
     reward:
       xp: 0
       coins: 500
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 30
     reward:
       xp: 0
       coins: 600
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 40
     reward:
       xp: 0
       coins: 800
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - level: 50
     reward:
       xp: 0
       coins: 1500
       skinIds: []
-      petIds: []
       cosmeticIds:
       - titulo_lenda

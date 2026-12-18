@@ -22,7 +22,6 @@ MonoBehaviour:
       xp: 40
       coins: 30
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - questId: daily_elim10
     title: "Eliminate ten enemies"
@@ -33,18 +32,6 @@ MonoBehaviour:
       xp: 50
       coins: 40
       skinIds: []
-      petIds: []
-      cosmeticIds: []
-  - questId: daily_pet2
-    title: "Play two matches with a pet equipped"
-    period: 0
-    metric: 2
-    target: 2
-    reward:
-      xp: 30
-      coins: 30
-      skinIds: []
-      petIds: []
       cosmeticIds: []
   - questId: weekly_elim50
     title: "Get 50 eliminations"
@@ -55,7 +42,6 @@ MonoBehaviour:
       xp: 150
       coins: 150
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - questId: weekly_win10
     title: "Win ten matches"
@@ -66,7 +52,6 @@ MonoBehaviour:
       xp: 200
       coins: 150
       skinIds: []
-      petIds: []
       cosmeticIds:
       - emote_vitoria
   - questId: weekly_brawlers3
@@ -79,7 +64,6 @@ MonoBehaviour:
       coins: 100
       skinIds:
       - skin_mrs_graffiti
-      petIds: []
       cosmeticIds: []
   achievements:
   - achievementId: ach_first_blood
@@ -92,7 +76,6 @@ MonoBehaviour:
       xp: 0
       coins: 25
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - achievementId: ach_hunter100
     title: "Hunter"
@@ -104,7 +87,6 @@ MonoBehaviour:
       xp: 0
       coins: 300
       skinIds: []
-      petIds: []
       cosmeticIds:
       - titulo_cacador
   - achievementId: ach_assists25
@@ -117,8 +99,6 @@ MonoBehaviour:
       xp: 0
       coins: 100
       skinIds: []
-      petIds:
-      - pet_rooster
       cosmeticIds: []
   - achievementId: ach_headshots25
     title: "Eagle eye"
@@ -131,7 +111,6 @@ MonoBehaviour:
       coins: 100
       skinIds:
       - skin_lince_shadow
-      petIds: []
       cosmeticIds: []
   - achievementId: ach_winner10
     title: "Winner"
@@ -143,7 +122,6 @@ MonoBehaviour:
       xp: 0
       coins: 200
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - achievementId: ach_level10
     title: "Veteran"
@@ -155,7 +133,6 @@ MonoBehaviour:
       xp: 0
       coins: 150
       skinIds: []
-      petIds: []
       cosmeticIds: []
   - achievementId: chal_flawless
     title: "Without a scratch"
@@ -167,8 +144,6 @@ MonoBehaviour:
       xp: 0
       coins: 50
       skinIds: []
-      petIds:
-      - pet_turtle
       cosmeticIds: []
   - achievementId: chal_objectives10
     title: "Strategist"
@@ -180,7 +155,6 @@ MonoBehaviour:
       xp: 0
       coins: 150
       skinIds: []
-      petIds: []
       cosmeticIds:
       - titulo_estratega
   characterUnlocks:

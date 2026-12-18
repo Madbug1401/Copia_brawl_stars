@@ -70,7 +70,7 @@ namespace FPSLAN
         /// <summary>Atributos efetivos (para a UI) com os níveis atuais desta personagem e o pet equipado.</summary>
         public EffectiveModifiers Preview(string brawlerId, bool competitive)
         {
-            return StatResolver.Resolve(Cfg, m_Ctx.PetCatalog, GameExperience.BuildLoadoutFor(m_Ctx, brawlerId), competitive);
+            return StatResolver.Resolve(Cfg, GameExperience.BuildLoadoutFor(m_Ctx, brawlerId), competitive);
         }
 
         public static string Describe(UpgradeResult r)

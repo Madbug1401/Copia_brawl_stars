@@ -1,6 +1,6 @@
 namespace FPSLAN
 {
-    /// <summary>Moedas do jogo e itens desbloqueados (personagens, pets, skins, cosméticos).</summary>
+    /// <summary>Moedas do jogo e itens desbloqueados (personagens, skins, cosméticos).</summary>
     public class InventoryManager
     {
         readonly GameExperienceContext m_Ctx;
@@ -34,23 +34,6 @@ namespace FPSLAN
             if (string.IsNullOrEmpty(brawlerId) || P.unlockedCharacters.Contains(brawlerId)) return false;
             P.unlockedCharacters.Add(brawlerId);
             P.Character(brawlerId, true);
-            return true;
-        }
-
-        // ------------------------------------------------------------------ pets
-
-        public bool IsPetUnlocked(string petId)
-        {
-            var p = P.Pet(petId, false);
-            return p != null && p.unlocked;
-        }
-
-        public bool UnlockPet(string petId)
-        {
-            if (m_Ctx.PetCatalog.Find(petId) == null) return false;
-            var p = P.Pet(petId, true);
-            if (p.unlocked) return false;
-            p.unlocked = true;
             return true;
         }
 

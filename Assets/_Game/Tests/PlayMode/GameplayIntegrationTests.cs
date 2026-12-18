@@ -33,7 +33,7 @@ namespace FPSLAN.Tests
             m_SavedHero = GameSession.LocalHeroId;
             // Perfil em memória (não toca no perfil real) com os assets reais de Resources
             m_Ctx = new GameExperienceContext(Resources.Load<ProgressionConfig>(ProgressionConfig.ResourcePath),
-                Resources.Load<PetCatalog>(PetCatalog.ResourcePath), Resources.Load<SkinCatalog>(SkinCatalog.ResourcePath),
+                Resources.Load<SkinCatalog>(SkinCatalog.ResourcePath),
                 Resources.Load<QuestCatalog>(QuestCatalog.ResourcePath), new MemoryProfileStorage(), "playmode", new SystemClock());
             GameExperience.Override(m_Ctx);
 
@@ -78,7 +78,7 @@ namespace FPSLAN.Tests
             return PlayerNetwork.All.Where(p => p != null && p.IsBot).OrderBy(p => p.Id).Last();
         }
 
-        /// <summary>Bot sem IA, sem pet nem melhorias (resultados exatos), parado numa posição.</summary>
+        /// <summary>Bot sem IA nem melhorias (resultados exatos), parado numa posição.</summary>
         static void Prepare(PlayerNetwork p, Vector3 feet, float yaw, bool motorOn = false)
         {
             if (p.Bot != null) Object.Destroy(p.Bot);
@@ -141,7 +141,7 @@ namespace FPSLAN.Tests
 
         int DamageDealt(PlayerNetwork p) =>
             MatchStatsTracker.ServerBuildResult(p, "probe", GameMode.Deathmatch, false, false, false, 0, NetworkManager.Singleton.ServerTime.Time,
-                m_Ctx.Config, m_Ctx.PetCatalog).damageDealt;
+                m_Ctx.Config).damageDealt;
 
         static IEnumerator Wait(float seconds)
         {
@@ -158,10 +158,7 @@ namespace FPSLAN.Tests
         {
             var host = PlayerNetwork.Local;
             Assert.AreEqual("Lince", host.Brawler.displayName);
-            // Pet equipado por defeito (cão) sincronizado no loadout do dono e criado em jogo
-            Assert.AreEqual(m_Ctx.PetCatalog.Find("pet_dog").StableHash, host.Loadout.Value.petHash);
             yield return Wait(0.3f);
-            Assert.Greater(Object.FindObjectsByType<PetFollower>().Length, 0, "pet a seguir o jogador");
 
             var ekko = AddBot(Ekko);
             var lm = AddBot(LupusMarinus);
@@ -444,7 +441,6 @@ namespace FPSLAN.Tests
             long xp = m_Ctx.Profile.playerXp;
             Assert.IsTrue(m_Ctx.Progression.ApplyMatchResult(report.data).duplicate, "não repete XP");
             Assert.AreEqual(xp, m_Ctx.Profile.playerXp);
-            Assert.Greater(m_Ctx.PetProgression.Xp("pet_dog"), 0, "o pet equipado ganhou XP");
         }
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

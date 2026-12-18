@@ -7,18 +7,16 @@ namespace FPSLAN.EditorTools
 {
     /// <summary>
     /// Gera os dados de Game Experience em Assets/_Game/Resources/GameExperience: configuração de progressão,
-    /// catálogo de pets (um asset por pet), catálogo de skins (um asset por skin) e catálogo de missões/conquistas.
+    /// catálogo de skins (um asset por skin) e catálogo de missões/conquistas.
     /// Voltar a gerar repõe os valores iniciais mas mantém os GUID (as referências não se perdem).
-    /// Novos pets/skins: criar um asset (menu Create → FPS-LAN → Game Experience) e juntá-lo ao catálogo.
+    /// Novas skins: criar um asset (menu Create → FPS-LAN → Game Experience) e juntá-lo ao catálogo.
     /// </summary>
     [InitializeOnLoad]
     public static class GameExperienceAssetBuilder
     {
         public const string Root = "Assets/_Game/Resources/GameExperience";
-        public const string PetsFolder = Root + "/Pets";
         public const string SkinsFolder = Root + "/Skins";
         public const string ConfigPath = Root + "/ProgressionConfig.asset";
-        public const string PetCatalogPath = Root + "/PetCatalog.asset";
         public const string SkinCatalogPath = Root + "/SkinCatalog.asset";
         public const string QuestCatalogPath = Root + "/QuestCatalog.asset";
 
@@ -27,7 +25,7 @@ namespace FPSLAN.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode) return;
-                if (!File.Exists(ConfigPath) || !File.Exists(PetCatalogPath) || !File.Exists(SkinCatalogPath) || !File.Exists(QuestCatalogPath)) Build();
+                if (!File.Exists(ConfigPath) || !File.Exists(SkinCatalogPath) || !File.Exists(QuestCatalogPath)) Build();
             };
         }
 
@@ -35,7 +33,7 @@ namespace FPSLAN.EditorTools
         static void BuildMenu()
         {
             if (File.Exists(ConfigPath) && !EditorUtility.DisplayDialog("FPS-LAN",
-                    "Voltar a gerar a configuração de progressão, pets, skins e missões com os valores iniciais? Ajustes feitos no Inspector serão substituídos.",
+                    "Voltar a gerar a configuração de progressão, skins e missões com os valores iniciais? Ajustes feitos no Inspector serão substituídos.",
                     "Gerar", "Cancel"))
                 return;
             Build();
@@ -44,7 +42,6 @@ namespace FPSLAN.EditorTools
         public static void Build()
         {
             EnsureFolder(Root);
-            EnsureFolder(PetsFolder);
             EnsureFolder(SkinsFolder);
 
             // Configuração de progressão
@@ -54,20 +51,6 @@ namespace FPSLAN.EditorTools
             cfg.name = "ProgressionConfig";
             Object.DestroyImmediate(cfgDefault);
             EditorUtility.SetDirty(cfg);
-
-            // Pets
-            var petCatalog = LoadOrCreate<PetCatalog>(PetCatalogPath);
-            petCatalog.pets = new List<PetDefinition>();
-            foreach (var def in GameExperienceDefaults.CreatePets())
-            {
-                var asset = LoadOrCreate<PetDefinition>(PetsFolder + "/" + def.petId + ".asset");
-                EditorUtility.CopySerialized(def, asset);
-                asset.name = def.petId;
-                Object.DestroyImmediate(def);
-                EditorUtility.SetDirty(asset);
-                petCatalog.pets.Add(asset);
-            }
-            EditorUtility.SetDirty(petCatalog);
 
             // Skins
             var skinCatalog = LoadOrCreate<SkinCatalog>(SkinCatalogPath);

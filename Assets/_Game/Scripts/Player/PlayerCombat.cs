@@ -544,20 +544,6 @@ namespace FPSLAN
             GameUI.Notify(label, GameUI.NoticeSuper, HudNoticePriority.Normal, HudNoticeIcon.Super, "super");
         }
 
-        /// <summary>Servidor: feedback de uma habilidade de pet (ex.: escudo do Porco) para toda a gente.</summary>
-        public void ServerPetAbilityFeedback(PetAbilityType ability)
-        {
-            if (IsServer) PetAbilityRpc((byte)ability);
-        }
-
-        [Rpc(SendTo.Everyone)]
-        void PetAbilityRpc(byte ability)
-        {
-            m_Player.Visuals?.OnPetAbility((PetAbilityType)ability);
-            if (m_Player.IsLocalHuman && (PetAbilityType)ability == PetAbilityType.Protection)
-                GameUI.Notify("ESCUDO DE LAMA!", new Color(1f, 0.7f, 0.8f), HudNoticePriority.Normal, HudNoticeIcon.Shield, "petshield");
-        }
-
         public void ServerRefill()
         {
             if (Brawler != null) m_ServerAmmo = Brawler.primary.maxCharges;

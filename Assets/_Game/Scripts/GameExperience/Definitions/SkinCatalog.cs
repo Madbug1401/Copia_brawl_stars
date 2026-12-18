@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FPSLAN
 {
-    /// <summary>Lista de skins de personagens e de pets (Resources/GameExperience/SkinCatalog).</summary>
+    /// <summary>Lista de skins de personagens (Resources/GameExperience/SkinCatalog).</summary>
     [CreateAssetMenu(menuName = "FPS-LAN/Game Experience/Skin Catalog")]
     public class SkinCatalog : ScriptableObject
     {

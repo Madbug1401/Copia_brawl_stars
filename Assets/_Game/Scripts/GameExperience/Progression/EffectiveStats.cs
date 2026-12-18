@@ -6,15 +6,12 @@ using UnityEngine;
 namespace FPSLAN
 {
     /// <summary>
-    /// O que o dono declara usar nesta vida (skin, pet, níveis). Escrito pelo dono; o host NUNCA confia nos valores:
+    /// O que o dono declara usar nesta vida (skin, níveis). Escrito pelo dono; o host NUNCA confia nos valores:
     /// limita tudo ao permitido pela configuração (StatResolver) antes de afetar o jogo.
     /// </summary>
     public struct PlayerLoadout : INetworkSerializeByMemcpy, IEquatable<PlayerLoadout>
     {
         public int skinHash;
-        public int petHash;
-        public int petSkinHash;
-        public byte petLevel;
         public byte characterLevel;
         public byte upHealth, upDamage, upRegen, upSpeed, upReload, upSuper;
 
@@ -46,12 +43,12 @@ namespace FPSLAN
         }
 
         public bool Equals(PlayerLoadout o) =>
-            skinHash == o.skinHash && petHash == o.petHash && petSkinHash == o.petSkinHash && petLevel == o.petLevel &&
+            skinHash == o.skinHash &&
             characterLevel == o.characterLevel && upHealth == o.upHealth && upDamage == o.upDamage && upRegen == o.upRegen &&
             upSpeed == o.upSpeed && upReload == o.upReload && upSuper == o.upSuper;
 
         public override bool Equals(object obj) => obj is PlayerLoadout o && Equals(o);
-        public override int GetHashCode() => skinHash ^ (petHash * 31) ^ (petLevel << 8) ^ characterLevel;
+        public override int GetHashCode() => skinHash ^ characterLevel;
     }
 
     /// <summary>
@@ -69,11 +66,6 @@ namespace FPSLAN
         /// <summary>Multiplicador do tempo de recarga (menor = mais rápido).</summary>
         public float reloadTimeMultiplier;
         public float superChargeMultiplier;
-        public int shieldAmount;
-        public float shieldThreshold;
-        public float shieldDuration;
-        public byte petAbility;
-        public float petAbilityValue;
         public bool competitive;
 
         public static EffectiveModifiers Neutral => new EffectiveModifiers
@@ -86,31 +78,23 @@ namespace FPSLAN
             sprintMultiplier = 1f,
             reloadTimeMultiplier = 1f,
             superChargeMultiplier = 1f,
-            shieldAmount = 0,
-            shieldThreshold = 0.4f,
-            shieldDuration = 4f,
-            petAbility = 0,
-            petAbilityValue = 0f,
         };
-
-        public PetAbilityType PetAbility => (PetAbilityType)petAbility;
 
         public bool Equals(EffectiveModifiers o) =>
             healthMultiplier == o.healthMultiplier && damageMultiplier == o.damageMultiplier && regenMultiplier == o.regenMultiplier &&
             regenDelayReduction == o.regenDelayReduction && speedMultiplier == o.speedMultiplier && sprintMultiplier == o.sprintMultiplier &&
-            reloadTimeMultiplier == o.reloadTimeMultiplier && superChargeMultiplier == o.superChargeMultiplier && shieldAmount == o.shieldAmount &&
-            shieldThreshold == o.shieldThreshold && shieldDuration == o.shieldDuration && petAbility == o.petAbility &&
-            petAbilityValue == o.petAbilityValue && competitive == o.competitive;
+            reloadTimeMultiplier == o.reloadTimeMultiplier && superChargeMultiplier == o.superChargeMultiplier &&
+            competitive == o.competitive;
 
         public override bool Equals(object obj) => obj is EffectiveModifiers o && Equals(o);
-        public override int GetHashCode() => healthMultiplier.GetHashCode() ^ damageMultiplier.GetHashCode() ^ petAbility;
+        public override int GetHashCode() => healthMultiplier.GetHashCode() ^ damageMultiplier.GetHashCode();
     }
 
     /// <summary>Combina valores base + progressão, com limites (casual) e normalização (competitivo).</summary>
     public static class StatResolver
     {
         /// <summary>Calcula os modificadores efetivos a partir do loadout declarado (sempre limitado à configuração).</summary>
-        public static EffectiveModifiers Resolve(ProgressionConfig cfg, PetCatalog pets, PlayerLoadout loadout, bool competitive)
+        public static EffectiveModifiers Resolve(ProgressionConfig cfg, PlayerLoadout loadout, bool competitive)
         {
             var m = EffectiveModifiers.Neutral;
             m.competitive = competitive;
@@ -129,32 +113,6 @@ namespace FPSLAN
                 }
             }
 
-            bool petsOn = !(competitive && cfg.competitiveDisablesPetAbilities);
-            var pet = pets != null ? pets.FindByHash(loadout.petHash) : null;
-            if (petsOn && pet != null)
-            {
-                float v = pet.AbilityValue(Mathf.Clamp(loadout.petLevel, 1, cfg.petLevels.maxLevel));
-                m.petAbility = (byte)pet.ability;
-                m.petAbilityValue = v;
-                switch (pet.ability)
-                {
-                    case PetAbilityType.Agility:
-                        m.speedMultiplier *= 1f + Mathf.Clamp(v, 0f, 0.1f);
-                        break;
-                    case PetAbilityType.Mobility:
-                        m.sprintMultiplier *= 1f + Mathf.Clamp(v, 0f, 0.12f);
-                        break;
-                    case PetAbilityType.Protection:
-                        m.shieldAmount = Mathf.Clamp(Mathf.RoundToInt(v), 0, 30);
-                        m.shieldThreshold = 0.4f;
-                        m.shieldDuration = 4f;
-                        break;
-                    case PetAbilityType.Recovery:
-                        m.regenMultiplier *= 1f + Mathf.Clamp(v, 0f, 0.3f);
-                        m.regenDelayReduction = 0.3f;
-                        break;
-                }
-            }
             return m;
         }
 
@@ -198,7 +156,6 @@ namespace FPSLAN
     {
         public FixedString64Bytes matchId;
         public FixedString32Bytes brawlerId;
-        public int petHash;
         public byte mode;
         public bool competitive;
         public bool participated;
@@ -209,7 +166,6 @@ namespace FPSLAN
         public short secondsPlayed;
         public int xpParticipation, xpKills, xpAssists, xpVictory, xpObjectives;
         public int coins;
-        public int petXp;
 
         public int XpTotal => xpParticipation + xpKills + xpAssists + xpVictory + xpObjectives;
 
@@ -217,7 +173,6 @@ namespace FPSLAN
         {
             s.SerializeValue(ref matchId);
             s.SerializeValue(ref brawlerId);
-            s.SerializeValue(ref petHash);
             s.SerializeValue(ref mode);
             s.SerializeValue(ref competitive);
             s.SerializeValue(ref participated);
@@ -239,7 +194,6 @@ namespace FPSLAN
             s.SerializeValue(ref xpVictory);
             s.SerializeValue(ref xpObjectives);
             s.SerializeValue(ref coins);
-            s.SerializeValue(ref petXp);
         }
     }
 }

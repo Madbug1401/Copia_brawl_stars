@@ -9,7 +9,7 @@ namespace FPSLAN
     /// Identidade e pontuação do jogador na rede (humano ou bot). Ponto central para aceder aos outros componentes.
     /// Os jogadores são identificados pelo NetworkObjectId (os bots pertencem ao host, por isso o OwnerClientId não é único).
     ///
-    /// Progressão em jogo: o dono declara o seu loadout (skin, pet, níveis, melhorias); o host calcula os modificadores
+    /// Progressão em jogo: o dono declara o seu loadout (skin, níveis, melhorias); o host calcula os modificadores
     /// efetivos com limites e normalização (StatResolver) e sincroniza-os em 'Effective'. Os dados base não mudam.
     /// </summary>
     public partial class PlayerNetwork : NetworkBehaviour
@@ -31,11 +31,11 @@ namespace FPSLAN
         public readonly NetworkVariable<int> HeroId =
             new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        /// <summary>Skin, pet e níveis declarados pelo dono (o host limita tudo antes de afetar o jogo).</summary>
+        /// <summary>Skin e níveis declarados pelo dono (o host limita tudo antes de afetar o jogo).</summary>
         public readonly NetworkVariable<PlayerLoadout> Loadout =
             new NetworkVariable<PlayerLoadout>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        /// <summary>Modificadores efetivos calculados no host (vida, dano, regeneração, velocidade, recarga, especial, pet).</summary>
+        /// <summary>Modificadores efetivos calculados no host (vida, dano, regeneração, velocidade, recarga, especial).</summary>
         public readonly NetworkVariable<EffectiveModifiers> Effective = new NetworkVariable<EffectiveModifiers>(EffectiveModifiers.Neutral);
 
         public readonly NetworkVariable<bool> IsBotVar = new NetworkVariable<bool>(false);
@@ -152,7 +152,6 @@ namespace FPSLAN
                 GameExperience.Current.ProfileChanged += OnLocalProfileChanged;
             }
 
-            PetFeeding.OnValueChanged += OnPetFeedingChanged;
             HeroId.OnValueChanged += OnHeroChangedLoadout;
             Loadout.OnValueChanged += OnLoadoutChanged;
             if (IsServer)
@@ -166,7 +165,6 @@ namespace FPSLAN
 
         public override void OnNetworkDespawn()
         {
-            PetFeeding.OnValueChanged -= OnPetFeedingChanged;
             HeroId.OnValueChanged -= OnHeroChangedLoadout;
             Loadout.OnValueChanged -= OnLoadoutChanged;
             if (IsOwner && !IsBot && GameExperience.Current != null) GameExperience.Current.ProfileChanged -= OnLocalProfileChanged;
@@ -186,29 +184,11 @@ namespace FPSLAN
             if (MatchManager.IsCoopActive && cmd.interact && MatchManager.FindDownedTeammate(this,
                 MatchManager.Instance.coopReviveRadius) != null)
                 cmd.fire = cmd.meleePressed = cmd.superPressed = false;
-            if (ScriptedCommands == null && IsLocalHuman)
-            {
-                // A alimentar o pet com UPRA: fica parado (pode olhar à volta) durante a animação
-                if (IsFeedingAnim || m_FeedPending)
-                {
-                    var look = cmd.lookDelta;
-                    cmd = default;
-                    cmd.lookDelta = look;
-                }
-                // Roda de sprays aberta: o rato escolhe a cor, a câmara e as armas ficam paradas
-                if (SprayWheelOpen || m_WheelLatched)
-                {
-                    cmd.lookDelta = Vector2.zero;
-                    cmd.fire = cmd.meleePressed = cmd.superPressed = false;
-                }
-            }
             return cmd;
         }
 
         void Update()
         {
-            TickPetFood();
-            TickSpray();
             TickVoice();
             if (IsSpawned && IsServer) ServerSamplePing();
             if (IsSpawned && IsOwner && !IsServer && !IsBot && Time.unscaledTimeAsDouble >= m_NextPingSend)
@@ -273,23 +253,8 @@ namespace FPSLAN
             return b != null ? GameExperience.BuildLoadout(b.brawlerId) : default;
         }
 
-        /// <summary>Bots: pet aleatório de nível baixo (só pela variedade visual), sem skin nem melhorias.</summary>
-        static PlayerLoadout BotLoadout()
-        {
-            var l = new PlayerLoadout { characterLevel = 1 };
-            if (!GameFeatures.PetsAndSponsors) return l;
-            var pets = GameExperience.Current.PetCatalog.pets;
-            if (pets.Count > 0 && Random.value < 0.75f)
-            {
-                var pet = pets[Random.Range(0, pets.Count)];
-                if (pet != null)
-                {
-                    l.petHash = pet.StableHash;
-                    l.petLevel = (byte)Random.Range(1, 4);
-                }
-            }
-            return l;
-        }
+        /// <summary>Bots: sem skin nem melhorias.</summary>
+        static PlayerLoadout BotLoadout() => new PlayerLoadout { characterLevel = 1 };
 
         void OnHeroChangedLoadout(int previous, int current)
         {
@@ -318,10 +283,7 @@ namespace FPSLAN
             bool competitive = MatchManager.Instance != null && MatchManager.Instance.IsSpawned && MatchManager.Instance.Competitive.Value;
             var gx = GameExperience.Current;
             int previousMax = EffectiveMaxHealth;
-            var mods = StatResolver.Resolve(gx.Config, gx.PetCatalog, Loadout.Value, competitive);
-            var feeding = PetFeeding.Value;
-            if (PetFoodRules.BoostActive(feeding, PetFoodTime) && feeding.petHash == Loadout.Value.petHash)
-                PetFoodRules.ApplyBoost(ref mods, feeding.Species);
+            var mods = StatResolver.Resolve(gx.Config, Loadout.Value, competitive);
             if (!mods.Equals(Effective.Value)) Effective.Value = mods;
             if (Health != null && Health.IsSpawned && EffectiveMaxHealth != previousMax) Health.ServerOnMaxHealthChanged(previousMax);
         }

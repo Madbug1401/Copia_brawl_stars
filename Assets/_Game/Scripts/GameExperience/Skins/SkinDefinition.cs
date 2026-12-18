@@ -5,7 +5,6 @@ namespace FPSLAN
     public enum SkinTarget
     {
         Brawler,
-        Pet,
     }
 
     /// <summary>Acessório extra de uma skin (puramente visual).</summary>

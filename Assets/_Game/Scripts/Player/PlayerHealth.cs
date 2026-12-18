@@ -25,7 +25,7 @@ namespace FPSLAN
         public readonly NetworkVariable<double> ProtectedUntil = new NetworkVariable<double>(0);
         /// <summary>Cooperativo: progresso (0–1) do parceiro a levantar este jogador.</summary>
         public readonly NetworkVariable<float> ReviveProgress = new NetworkVariable<float>(0f);
-        /// <summary>Escudo temporário (habilidade do pet Porco). Absorve dano antes da vida.</summary>
+        /// <summary>Escudo temporário. Absorve dano antes da vida.</summary>
         public readonly NetworkVariable<int> Shield = new NetworkVariable<int>(0);
 
         struct DamageRecord
@@ -42,7 +42,6 @@ namespace FPSLAN
         float m_ClientRespawnAt;
         public float LastDamageTime { get; private set; } = -100f;
         float m_ShieldUntil;
-        bool m_PetShieldUsedThisLife;
         readonly List<DamageRecord> m_DamageLog = new List<DamageRecord>();
 
         public bool IsDead => Dead.Value;
@@ -127,7 +126,7 @@ namespace FPSLAN
         public bool ServerApplyDamage(int amount, ulong attackerId) => ServerApplyDamage(amount, attackerId, false, out _);
 
         /// <summary>
-        /// Servidor: aplica dano (o escudo do pet absorve primeiro, exceto se ignoreShield). 'applied' = dano efetivamente
+        /// Servidor: aplica dano (o escudo absorve primeiro, exceto se ignoreShield). 'applied' = dano efetivamente
         /// retirado (escudo + vida). Devolve true se matou.
         /// </summary>
         public bool ServerApplyDamage(int amount, ulong attackerId, bool ignoreShield, out int applied)
@@ -155,11 +154,7 @@ namespace FPSLAN
             applied += before - Health.Value;
             if (attackerId != m_Player.Id && attackerId != ulong.MaxValue) RecordDamage(attackerId);
 
-            if (Health.Value > 0)
-            {
-                ServerCheckPetShield();
-                return false;
-            }
+            if (Health.Value > 0) return false;
 
             ServerDie(attackerId);
             return true;
@@ -176,26 +171,14 @@ namespace FPSLAN
             m_DamageLog.Add(new DamageRecord { attackerId = attackerId, time = Time.time });
         }
 
-        /// <summary>Pet Porco: quando a vida desce abaixo do limiar pela primeira vez nesta vida, ganha um escudo temporário.</summary>
-        void ServerCheckPetShield()
-        {
-            var mods = m_Player.Effective.Value;
-            if (m_PetShieldUsedThisLife || mods.shieldAmount <= 0) return;
-            if (Health.Value > MaxHealth * mods.shieldThreshold) return;
-            m_PetShieldUsedThisLife = true;
-            Shield.Value = mods.shieldAmount;
-            m_ShieldUntil = Time.time + Mathf.Max(0.5f, mods.shieldDuration);
-            m_Player.Combat.ServerPetAbilityFeedback(PetAbilityType.Protection);
-        }
-
-        /// <summary>Servidor: cura (bónus UPRA do Cão/Tartaruga). Não passa da vida máxima.</summary>
+        /// <summary>Servidor: cura. Não passa da vida máxima.</summary>
         public void ServerHeal(int amount)
         {
             if (!IsServer || Dead.Value || amount <= 0) return;
             Health.Value = Mathf.Min(MaxHealth, Health.Value + amount);
         }
 
-        /// <summary>Servidor: escudo temporário (bónus UPRA do Porco). Fica o maior entre o atual e o novo.</summary>
+        /// <summary>Servidor: escudo temporário. Fica o maior entre o atual e o novo.</summary>
         public void ServerGrantShield(int amount, float duration)
         {
             if (!IsServer || Dead.Value || amount <= 0) return;
@@ -256,7 +239,6 @@ namespace FPSLAN
             SpawnPoint.Pick(m_Player, out var pos, out var yaw);
             m_Player.ServerRefreshEffectiveStats();
             m_RegenCarry = 0f;
-            m_PetShieldUsedThisLife = false;
             m_DamageLog.Clear();
             Shield.Value = 0;
             Health.Value = MaxHealth;

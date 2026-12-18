@@ -189,11 +189,6 @@ MonoBehaviour:
     - {fileID: 8300000, guid: c1b15127d4044e7c0a1b8cbf1a9c40ed, type: 3}
     volume: 0.8
     pitchVariation: 0
-  - sound: 42
-    clips:
-    - {fileID: 8300000, guid: 38c9eb4aad0e76dc86d90824de77cf02, type: 3}
-    volume: 0.65
-    pitchVariation: 0
   - sound: 46
     clips:
     - {fileID: 8300000, guid: 57b73d47093ab0f4dd3d77f46ea8c9de, type: 3}

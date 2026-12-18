@@ -213,9 +213,7 @@ namespace FPSLAN
             if (string.IsNullOrEmpty(d.createdUtc)) d.createdUtc = DateTime.UtcNow.ToString("o");
             d.playerXp = Math.Max(0, d.playerXp);
             d.coins = Math.Max(0, d.coins);
-            d.upraFood = Mathf.Clamp(d.upraFood, 0, PetFoodRules.MaxStock);
             d.characters = d.characters ?? new List<CharacterProgress>();
-            d.pets = d.pets ?? new List<PetProgress>();
             d.unlockedSkins = Dedup(d.unlockedSkins);
             d.unlockedCosmetics = Dedup(d.unlockedCosmetics);
             d.unlockedCharacters = Dedup(d.unlockedCharacters);
@@ -228,7 +226,6 @@ namespace FPSLAN
             d.stats = d.stats ?? new LifetimeStats();
             d.rewardLog = d.rewardLog ?? new List<RewardLogEntry>();
             if (d.rewardLog.Count > MaxRewardLog) d.rewardLog.RemoveRange(0, d.rewardLog.Count - MaxRewardLog);
-            d.equippedPetId = d.equippedPetId ?? "";
 
             var seen = new HashSet<string>();
             d.characters.RemoveAll(c => c == null || string.IsNullOrEmpty(c.brawlerId) || !seen.Add("c:" + c.brawlerId));
@@ -237,12 +234,6 @@ namespace FPSLAN
                 c.xp = Math.Max(0, c.xp);
                 if (c.upgrades == null || c.upgrades.Length != 6) Array.Resize(ref c.upgrades, 6);
                 for (int i = 0; i < c.upgrades.Length; i++) c.upgrades[i] = Mathf.Clamp(c.upgrades[i], 0, 20);
-            }
-            d.pets.RemoveAll(p => p == null || string.IsNullOrEmpty(p.petId) || !seen.Add("p:" + p.petId));
-            foreach (var p in d.pets)
-            {
-                p.xp = Math.Max(0, p.xp);
-                p.equippedSkinId = p.equippedSkinId ?? "";
             }
             d.quests.RemoveAll(q => q == null || string.IsNullOrEmpty(q.questId));
             foreach (var q in d.quests)

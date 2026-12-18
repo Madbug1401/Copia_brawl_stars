@@ -19,12 +19,8 @@ namespace FPSLAN
 
         public long playerXp;
         public int coins;
-        public int upraFood;
-        public bool upraIntroduced;
 
         public List<CharacterProgress> characters = new List<CharacterProgress>();
-        public List<PetProgress> pets = new List<PetProgress>();
-        public string equippedPetId = "";
 
         public List<string> unlockedSkins = new List<string>();
         public List<EquippedSkin> equippedSkins = new List<EquippedSkin>();
@@ -51,15 +47,6 @@ namespace FPSLAN
             if (!create || string.IsNullOrEmpty(brawlerId)) return null;
             var n = new CharacterProgress { brawlerId = brawlerId };
             characters.Add(n);
-            return n;
-        }
-
-        public PetProgress Pet(string petId, bool create)
-        {
-            foreach (var p in pets) if (p != null && p.petId == petId) return p;
-            if (!create || string.IsNullOrEmpty(petId)) return null;
-            var n = new PetProgress { petId = petId };
-            pets.Add(n);
             return n;
         }
 
@@ -104,16 +91,6 @@ namespace FPSLAN
     }
 
     [Serializable]
-    public class PetProgress
-    {
-        public string petId = "";
-        public bool unlocked;
-        public long xp;
-        public int matches;
-        public string equippedSkinId = "";
-    }
-
-    [Serializable]
     public class EquippedSkin
     {
         public string targetId = "";
@@ -146,7 +123,6 @@ namespace FPSLAN
         public long damageDealt;
         public int flawlessMatches;
         public int competitiveMatches;
-        public int matchesWithPet;
     }
 
     [Serializable]

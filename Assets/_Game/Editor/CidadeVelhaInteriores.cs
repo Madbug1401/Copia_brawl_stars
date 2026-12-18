@@ -81,10 +81,9 @@ namespace FPSLAN.EditorTools
             try
             {
                 var cen = FindDeep(root.transform, "Cenario") ?? root.transform;
-                // placas dos patrocinadores (SITA e UPRANIMAL): refeitas sempre, para nunca faltarem no mapa
+                // as antigas placas dos patrocinadores saíram do jogo: se ainda existirem, são apagadas
                 var oldSp = root.transform.Find("Patrocinadores");
                 if (oldSp != null) Object.DestroyImmediate(oldSp.gameObject);
-                SponsorBoards.AddToCidadeVelha(root, log);
                 var old = cen.Find("Interiores");
                 if (old != null) Object.DestroyImmediate(old.gameObject);
                 var group = new GameObject("Interiores").transform;

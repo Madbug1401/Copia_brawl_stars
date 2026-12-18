@@ -12,7 +12,7 @@ namespace FPSLAN
         Legendary,
     }
 
-    /// <summary>Forma de desbloquear um item (pet, skin, personagem).</summary>
+    /// <summary>Forma de desbloquear um item (skin, personagem).</summary>
     public enum UnlockMethod
     {
         /// <summary>Desbloqueado desde o início.</summary>
@@ -46,23 +46,21 @@ namespace FPSLAN
         public bool IsPurchasable => method == UnlockMethod.Coins && value > 0;
     }
 
-    /// <summary>Pacote de recompensas (XP, moedas, skins, pets, cosméticos).</summary>
+    /// <summary>Pacote de recompensas (XP, moedas, skins, cosméticos).</summary>
     [Serializable]
     public class RewardBundle
     {
         public int xp;
         public int coins;
         public string[] skinIds = new string[0];
-        public string[] petIds = new string[0];
         public string[] cosmeticIds = new string[0];
 
         public bool IsEmpty =>
             xp <= 0 && coins <= 0 &&
             (skinIds == null || skinIds.Length == 0) &&
-            (petIds == null || petIds.Length == 0) &&
             (cosmeticIds == null || cosmeticIds.Length == 0);
 
-        public string Describe(SkinCatalog skins = null, PetCatalog pets = null)
+        public string Describe(SkinCatalog skins = null)
         {
             var sb = new System.Text.StringBuilder();
             void Add(string s)
@@ -72,12 +70,6 @@ namespace FPSLAN
             }
             if (xp > 0) Add("+" + xp + " XP");
             if (coins > 0) Add("+" + coins + " coins");
-            if (petIds != null)
-                foreach (var p in petIds)
-                {
-                    var def = pets != null ? pets.Find(p) : null;
-                    Add("Pet: " + (def != null ? def.displayName : p));
-                }
             if (skinIds != null)
                 foreach (var s in skinIds)
                 {

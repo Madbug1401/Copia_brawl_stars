@@ -183,7 +183,6 @@ namespace FPSLAN.Tests
             {
                 matchId = new FixedString64Bytes("abc123"),
                 brawlerId = new FixedString32Bytes("sniper"),
-                petHash = StableId.Hash("pet_dog"),
                 mode = 2,
                 competitive = true,
                 participated = true,
@@ -203,7 +202,6 @@ namespace FPSLAN.Tests
                 xpVictory = 75,
                 xpObjectives = 30,
                 coins = 77,
-                petXp = 99,
             };
             using (var writer = new FastBufferWriter(1024, Allocator.Temp))
             {
@@ -213,7 +211,6 @@ namespace FPSLAN.Tests
                     reader.ReadNetworkSerializable(out MatchResultData back);
                     Assert.AreEqual("abc123", back.matchId.ToString());
                     Assert.AreEqual("sniper", back.brawlerId.ToString());
-                    Assert.AreEqual(data.petHash, back.petHash);
                     Assert.AreEqual(data.kills, back.kills);
                     Assert.AreEqual(data.damageDealt, back.damageDealt);
                     Assert.AreEqual(data.XpTotal, back.XpTotal);

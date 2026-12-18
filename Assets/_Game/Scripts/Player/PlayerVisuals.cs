@@ -30,8 +30,6 @@ namespace FPSLAN
         int m_BuiltSkin = int.MinValue;
         int m_ViewLayer = -1;
         SkinDefinition m_Skin;
-        PetFollower m_Pet;
-        PlayerEmotesFx m_Emotes;
 
         // Estados visíveis para os outros
         Transform m_Cage;
@@ -151,8 +149,6 @@ namespace FPSLAN
             }
 
             RebuildRigs();
-            RefreshPet();
-            m_Emotes = new PlayerEmotesFx(m_Player, this, m_ViewLayer);
         }
 
         public override void OnNetworkDespawn()
@@ -163,10 +159,6 @@ namespace FPSLAN
             m_View?.Destroy();
             m_Rig = null;
             m_View = null;
-            if (m_Pet != null) m_Pet.Despawn();
-            m_Pet = null;
-            m_Emotes?.Dispose();
-            m_Emotes = null;
         }
 
         void OnHeroChanged(int previous, int current) => RebuildRigs();
@@ -208,31 +200,11 @@ namespace FPSLAN
             if (swap && !m_Player.Health.IsDead && IsSpawned) Fx.SpawnBeam(transform.position, b != null ? b.Tint : Color.white);
         }
 
-        /// <summary>O loadout mudou (skin, pet, nível do pet): reconstrói o que for preciso.</summary>
+        /// <summary>O loadout mudou (skin): reconstrói o que for preciso.</summary>
         public void OnLoadoutChanged()
         {
             if (!IsSpawned) return;
             RebuildRigs();
-            RefreshPet();
-        }
-
-        /// <summary>Cria/atualiza o pet deste jogador a partir do loadout sincronizado (espécie, nível, skin).</summary>
-        void RefreshPet()
-        {
-            var gx = GameExperience.Current;
-            var l = m_Player.Loadout.Value;
-            var def = gx.PetCatalog.FindByHash(l.petHash);
-            if (def == null)
-            {
-                if (m_Pet != null) m_Pet.Despawn();
-                m_Pet = null;
-                return;
-            }
-            var petSkin = SkinManager.Resolve(gx.SkinCatalog, l.petSkinHash, SkinTarget.Pet, def.petId);
-            int level = Mathf.Clamp(l.petLevel, 1, gx.Config.petLevels.maxLevel);
-            if (m_Pet != null && m_Pet.Matches(def, level, petSkin != null ? petSkin.StableHash : 0)) return;
-            if (m_Pet != null) m_Pet.Despawn();
-            m_Pet = PetFollower.Create(m_Player, def, level, petSkin);
         }
 
         /// <summary>Cores dos efeitos dos ataques definidas pela skin (só visual).</summary>
@@ -267,27 +239,8 @@ namespace FPSLAN
             else Fx.Smoke(transform.position + Vector3.up * 1.2f, Vector3.up * 0.5f, 0.4f, 0.5f, 0.4f);
         }
 
-        /// <summary>O dono eliminou alguém: o pet celebra.</summary>
-        public void OnOwnerScored() => m_Pet?.Celebrate();
-
-        public void OnPetFed() { } // a celebração acontece no fim da animação de comer (PlayerEmotesFx)
-
-        /// <summary>Pet que segue este jogador (pode ser null).</summary>
-        public PetFollower Pet => m_Pet != null ? m_Pet : null;
-
-        /// <summary>Spray SITA confirmado pelo host: lata na mão e jato de tinta.</summary>
-        public void OnSpray(Vector3 point, int colorIndex) => m_Emotes?.OnSpray(point, colorIndex);
-
-        /// <summary>Uma habilidade de pet foi ativada (ex.: escudo de lama do Porco).</summary>
-        public void OnPetAbility(PetAbilityType ability)
-        {
-            if (ability == PetAbilityType.Protection)
-            {
-                Fx.Ring(transform.position, new Color(0.65f, 0.45f, 0.3f), 2.4f, 0.4f);
-                Fx.Debris(transform.position + Vector3.up * 0.8f, new Color(0.55f, 0.38f, 0.25f), 8, 3f);
-            }
-            m_Pet?.Celebrate();
-        }
+        /// <summary>O dono eliminou alguém (gancho para efeitos de celebração).</summary>
+        public void OnOwnerScored() { }
 
         void CreateStatusVisuals()
         {
@@ -304,9 +257,9 @@ namespace FPSLAN
             Art.Part(PrimitiveType.Cylinder, m_Cage, new Vector3(0f, 1.5f, 0f), new Vector3(1.35f, 0.04f, 1.35f), Art.Darken(bar, 0.7f), true, default, ShadowCastingMode.Off);
             m_Cage.gameObject.SetActive(false);
 
-            // Escudo de lama (pet Porco)
+            // Bolha de escudo (Health.Shield)
             m_ShieldBubble = Art.FxPart(PrimitiveType.Sphere, transform, new Vector3(0f, 0.95f, 0f), new Vector3(1.5f, 2f, 1.5f), new Color(0.7f, 0.5f, 0.35f, 0.2f), false);
-            m_ShieldBubble.name = "PetShield";
+            m_ShieldBubble.name = "ShieldBubble";
             m_ShieldBubbleR = m_ShieldBubble.GetComponent<Renderer>();
             m_ShieldBubble.gameObject.SetActive(false);
 
@@ -524,7 +477,6 @@ namespace FPSLAN
         public void OnHurt(int amount)
         {
             m_Rig?.OnHurt();
-            m_Pet?.ReactToOwnerHurt();
             m_RevealedUntil = Mathf.Max(m_RevealedUntil, Time.time + 1f);
             if (m_Player.IsLocalHuman) CameraShake.Add(Mathf.Clamp(amount / 120f, 0.08f, 0.35f));
         }
@@ -677,11 +629,8 @@ namespace FPSLAN
                 }
             }
 
-            // ---------------- estados (preso, escudo do pet, especial ativo, veneno)
+            // ---------------- estados (preso, escudo, especial ativo, veneno)
             UpdateStatusVisuals(dead);
-
-            // ---------------- emotes de marca (UPRA / SITA)
-            m_Emotes?.Tick(dt, m_Concealed || m_PendingRespawn, dead);
 
             // ---------------- primeira pessoa
             if (local) UpdateFirstPerson(dt, dead);
@@ -733,18 +682,14 @@ namespace FPSLAN
                 var baseRot = dead ? Quaternion.Euler(35f, 0f, 0f) : Quaternion.identity;
                 var shake = CameraShake.Sample(dt);
                 m_CamRot = Quaternion.Slerp(m_CamRot, baseRot, 1f - Mathf.Exp(-6f * dt));
-                // A alimentar o pet: a câmara baixa o olhar para a tigela
-                float feedW = m_Emotes != null ? m_Emotes.FeedCameraWeight : 0f;
-                var feedTilt = feedW > 0f ? Quaternion.Euler(Mathf.Clamp(38f - pitch, 0f, 70f) * feedW, 0f, 0f) : Quaternion.identity;
-                m_Camera.transform.localRotation = feedTilt * m_CamRot * Quaternion.Euler(shake);
+                m_Camera.transform.localRotation = m_CamRot * Quaternion.Euler(shake);
 
                 // Abrandado: campo de visão mais fechado; sprint: ligeiramente mais aberto
                 bool sniper = m_Player.Brawler != null && m_Player.Brawler.firstPerson.rig == RigStyle.Sniper;
                 if (dead || !sniper) InputReader.ResetAimToggle(); // modo alternar: morrer ou trocar de personagem sai da luneta
                 bool scoped = !dead && GameUI.GameplayInputAllowed && sniper && InputReader.AimHeld;
                 // a mirar pela luneta: esconde a arma e as mãos (só se vê a mira no ecrã)
-                bool emote = (m_Emotes != null && m_Emotes.HidesWeapon) || m_Player.SprayWheelOpen;
-                if (m_View != null) m_View.SetVisible(!dead && !scoped && !emote);
+                if (m_View != null) m_View.SetVisible(!dead && !scoped);
                 // roda do rato a mirar: aproxima / afasta o zoom da luneta; clique na roda: visão térmica
                 if (scoped)
                 {

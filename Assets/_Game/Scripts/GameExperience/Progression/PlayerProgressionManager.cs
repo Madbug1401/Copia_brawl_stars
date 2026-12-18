@@ -20,18 +20,13 @@ namespace FPSLAN
         public long characterXpBefore, characterXpAfter;
         public int characterLevelBefore, characterLevelAfter;
 
-        public string petId = "";
-        public int petXp;
-        public int upraFood;
-        public int petLevelBefore, petLevelAfter, petStageBefore, petStageAfter;
-
         /// <summary>Desbloqueios e conquistas desta partida (texto para a interface).</summary>
         public readonly List<FeedbackEvent> unlocks = new List<FeedbackEvent>();
         public float receivedAt;
     }
 
     /// <summary>
-    /// Aplica ao perfil os resultados de partida validados pelo host: XP de jogador, personagem e pet, moedas,
+    /// Aplica ao perfil os resultados de partida validados pelo host: XP de jogador e personagem, moedas,
     /// missões, conquistas e desbloqueios. Cada partida (matchId) só é aplicada uma vez.
     /// </summary>
     public class PlayerProgressionManager
@@ -130,7 +125,6 @@ namespace FPSLAN
             if (!r.participated) return; // partida não válida: só fica registada (sem XP)
 
             stats.validMatches++;
-            report.upraFood = m_Ctx.PetFood.Add(PetFoodRules.FoodPerMatch);
             stats.kills += Mathf.Max(0, (int)r.kills);
             stats.assists += Mathf.Max(0, (int)r.assists);
             stats.deaths += Mathf.Max(0, (int)r.deaths);
@@ -156,28 +150,11 @@ namespace FPSLAN
             if (r.coins > 0) m_Ctx.Inventory.AddCoins(r.coins);
             report.coins = Mathf.Max(0, r.coins);
 
-            // Pet: só ganha XP se estiver desbloqueado (o host confirmou que estava equipado na partida)
-            var pet = m_Ctx.PetCatalog.FindByHash(r.petHash);
-            if (pet != null && m_Ctx.Inventory.IsPetUnlocked(pet.petId))
-            {
-                stats.matchesWithPet++;
-                report.petId = pet.petId;
-                report.petXp = Mathf.Max(0, r.petXp);
-                report.petLevelBefore = m_Ctx.PetProgression.Level(pet.petId);
-                report.petStageBefore = PetDefinition.StageFor(report.petLevelBefore);
-                m_Ctx.PetProgression.AddXp(pet.petId, report.petXp);
-                var pp = profile.Pet(pet.petId, true);
-                pp.matches++;
-                report.petLevelAfter = m_Ctx.PetProgression.Level(pet.petId);
-                report.petStageAfter = PetDefinition.StageFor(report.petLevelAfter);
-            }
-
             if (r.won && !r.draw) m_Ctx.Emit(FeedbackType.Victory, "VICTORY!", "+" + Cfg.xpVictory + " victory XP", new Color(1f, 0.85f, 0.25f));
 
             // Missões, conquistas e desbloqueios por regras
-            m_Ctx.Quests.OnMatch(r, pet != null);
+            m_Ctx.Quests.OnMatch(r);
             m_Ctx.Quests.CheckAchievements();
-            m_Ctx.PetUnlocks.CheckAll();
             m_Ctx.Skins.CheckRuleUnlocks();
             CheckCharacterUnlocks();
         }

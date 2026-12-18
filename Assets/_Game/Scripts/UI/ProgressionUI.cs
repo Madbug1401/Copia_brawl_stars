@@ -12,14 +12,13 @@ namespace FPSLAN
         Characters,
         Levels,
         Skins,
-        Pets,
         Quests,
         Rewards,
     }
 
     /// <summary>
     /// Ecrãs de progressão (IMGUI, estética arcade): perfil, personagens e atributos, progressão de níveis, inventário
-    /// de skins, seleção e evolução de pets, missões, recompensas e resultados pós-partida. Também mostra os avisos de
+    /// de skins, missões, recompensas e resultados pós-partida. Também mostra os avisos de
     /// feedback (subida de nível, desbloqueios, missão concluída, vitória...) com som.
     /// Criado pelo GameUI (sem alterações à cena).
     /// </summary>
@@ -34,13 +33,8 @@ namespace FPSLAN
 
         // Seleções
         int m_Brawler = -1;
-        bool m_SkinsForPets;
         string m_SkinTarget = "";
         string m_SelectedSkin = "";
-        string m_SelectedPet = "";
-        float m_UpraBoughtAt = -10f;
-        Vector2 m_UpraBuyFrom, m_UpraBuyTo;
-        bool m_PetEvolution;
         bool m_ConfirmReset;
         Vector2 m_Scroll1, m_Scroll2;
         string m_Message = "";
@@ -63,11 +57,11 @@ namespace FPSLAN
         float m_LastSound = -10f;
         GameExperienceContext m_Ctx;
 
-        static readonly string[] TabLabels = { "PROFILE", "CHARACTERS", "LEVELS", "SKINS", "PETS", "QUESTS", "REWARDS" };
+        static readonly string[] TabLabels = { "PROFILE", "CHARACTERS", "LEVELS", "SKINS", "QUESTS", "REWARDS" };
         static readonly ProgressionScreen[] Tabs =
         {
             ProgressionScreen.Profile, ProgressionScreen.Characters, ProgressionScreen.Levels, ProgressionScreen.Skins,
-            ProgressionScreen.Pets, ProgressionScreen.Quests, ProgressionScreen.Rewards,
+            ProgressionScreen.Quests, ProgressionScreen.Rewards,
         };
 
         // ================================================================== API
@@ -139,10 +133,7 @@ namespace FPSLAN
                 case FeedbackType.LevelUp:
                 case FeedbackType.CharacterLevelUp: return Sound.LevelUp;
                 case FeedbackType.CharacterUnlocked:
-                case FeedbackType.PetUnlocked:
                 case FeedbackType.SkinUnlocked: return Sound.Unlock;
-                case FeedbackType.PetLevelUp: return Sound.PetHappy;
-                case FeedbackType.PetEvolved: return Sound.Evolve;
                 case FeedbackType.QuestCompleted:
                 case FeedbackType.AchievementUnlocked: return Sound.QuestComplete;
                 case FeedbackType.Victory: return Sound.Victory;
@@ -171,30 +162,14 @@ namespace FPSLAN
                 case ProgressionScreen.Characters:
                 {
                     var b = BrawlerRegistry.Get(SelectedBrawlerIndex());
-                    var pet = ctx.Pets.EquippedPet;
-                    m_Preview.Show(SelectedBrawlerIndex(), b != null ? ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, b.brawlerId) : null,
-                        pet, pet != null ? ctx.PetProgression.Level(pet.petId) : 1, pet != null ? ctx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId) : null);
+                    m_Preview.Show(SelectedBrawlerIndex(), b != null ? ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, b.brawlerId) : null);
                     break;
                 }
                 case ProgressionScreen.Skins:
                 {
                     var skin = ctx.SkinCatalog.Find(m_SelectedSkin);
-                    if (m_SkinsForPets)
-                    {
-                        var pet = ctx.PetCatalog.Find(m_SkinTarget);
-                        m_Preview.ShowPet(pet, pet != null ? Mathf.Max(1, ctx.PetProgression.Level(pet.petId)) : 1, skin);
-                    }
-                    else
-                    {
-                        var b = BrawlerRegistry.FindById(m_SkinTarget);
-                        m_Preview.Show(b != null ? b.runtimeIndex : 0, skin);
-                    }
-                    break;
-                }
-                case ProgressionScreen.Pets:
-                {
-                    var pet = ctx.PetCatalog.Find(m_SelectedPet);
-                    m_Preview.ShowPet(pet, pet != null ? ctx.PetProgression.Level(pet.petId) : 1, pet != null ? ctx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId) : null);
+                    var b = BrawlerRegistry.FindById(m_SkinTarget);
+                    m_Preview.Show(b != null ? b.runtimeIndex : 0, skin);
                     break;
                 }
                 default:
@@ -245,13 +220,10 @@ namespace FPSLAN
             if (Btn(new Rect(area.xMax - 140 * s, area.y + 12 * s, 122 * s, 40 * s), "BACK", new Color(0.4f, 0.46f, 0.6f))) Close();
 
             // Separadores (com contadores de recompensas por reclamar)
-            // Pets desligados nesta build: o separador PETS não aparece
-            int visibleTabs = GameFeatures.PetsAndSponsors ? Tabs.Length : Tabs.Length - 1;
-            float tabW = (area.width - 40 * s - 6 * (visibleTabs - 1) * s) / visibleTabs;
+            float tabW = (area.width - 40 * s - 6 * (Tabs.Length - 1) * s) / Tabs.Length;
             int col = 0;
             for (int i = 0; i < Tabs.Length; i++)
             {
-                if (!GameFeatures.PetsAndSponsors && Tabs[i] == ProgressionScreen.Pets) continue;
                 var r = new Rect(area.x + 20 * s + col++ * (tabW + 6 * s), area.y + 62 * s, tabW, 38 * s);
                 bool sel = m_Screen == Tabs[i];
                 if (Btn(r, TabLabels[i], sel ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall)) Open(Tabs[i]);
@@ -272,7 +244,6 @@ namespace FPSLAN
                 case ProgressionScreen.Characters: DrawCharacters(content); break;
                 case ProgressionScreen.Levels: DrawLevels(content); break;
                 case ProgressionScreen.Skins: DrawSkins(content); break;
-                case ProgressionScreen.Pets: DrawPets(content); break;
                 case ProgressionScreen.Quests: DrawQuests(content); break;
                 case ProgressionScreen.Rewards: DrawRewards(content); break;
             }
@@ -289,7 +260,6 @@ namespace FPSLAN
                 case ProgressionScreen.Characters: return "CHARACTERS · STATS";
                 case ProgressionScreen.Levels: return "LEVEL PROGRESSION";
                 case ProgressionScreen.Skins: return "SKIN COLLECTION";
-                case ProgressionScreen.Pets: return "COMPANIONS";
                 case ProgressionScreen.Quests: return "QUESTS";
                 case ProgressionScreen.Rewards: return "REWARDS";
                 default: return "";
@@ -407,7 +377,7 @@ namespace FPSLAN
                 Outlined(new Rect(rr.x + 10 * s, rr.y + 26 * s, rr.width * 0.62f, 34 * s), a.description, Tiny, Muted, 1f);
                 int prog = Mathf.Min(ctx.Quests.AchievementProgress(a), a.target);
                 Bar(new Rect(rr.xMax - rr.width * 0.33f, rr.y + 8 * s, rr.width * 0.31f, 20 * s), prog / (float)a.target, done ? Good : new Color(0.95f, 0.7f, 0.25f), prog + "/" + a.target);
-                Outlined(new Rect(rr.xMax - rr.width * 0.33f, rr.y + 32 * s, rr.width * 0.31f, 26 * s), a.reward.Describe(ctx.SkinCatalog, ctx.PetCatalog), Tiny, Gold, 1f);
+                Outlined(new Rect(rr.xMax - rr.width * 0.33f, rr.y + 32 * s, rr.width * 0.31f, 26 * s), a.reward.Describe(ctx.SkinCatalog), Tiny, Gold, 1f);
             }
             GUI.EndScrollView();
         }
@@ -453,9 +423,7 @@ namespace FPSLAN
             Tex(new Rect(tex.x + tex.width * 0.05f, tex.y + tex.height * 0.2f, tex.width * 0.9f, tex.height * 0.75f), Art.CircleTexture, Art.WithAlpha(brawler.Tint, 0.18f));
             if (m_Preview.Texture != null) GUI.DrawTexture(tex, m_Preview.Texture, ScaleMode.ScaleToFit, true);
             var skin = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, id);
-            var pet = ctx.Pets.EquippedPet;
             Outlined(new Rect(pv.x + 10 * s, pv.yMax - 140 * s, pv.width - 20 * s, 20 * s), "Skin: " + (skin != null ? skin.displayName : "Original"), Small, Color.white, 1f);
-            if (GameFeatures.PetsAndSponsors) Outlined(new Rect(pv.x + 10 * s, pv.yMax - 118 * s, pv.width - 20 * s, 20 * s), "Pet: " + (pet != null ? pet.displayName + " (lv " + ctx.PetProgression.Level(pet.petId) + ")" : "none"), Small, Color.white, 1f);
             var me = PlayerNetwork.Local;
             bool current = me != null ? me.HeroId.Value == selected : GameSession.LocalHeroId == selected;
             bool locked = me != null && MatchManager.Instance != null && (MatchManager.Instance.IsCoop || MatchManager.Instance.Mode.Value == GameMode.GemGrab);
@@ -468,7 +436,6 @@ namespace FPSLAN
             }
             if (Btn(new Rect(pv.x + 10 * s, pv.yMax - 46 * s, pv.width - 20 * s, 34 * s), "CHARACTER SKINS", PanelBlue, true, ButtonSmall))
             {
-                m_SkinsForPets = false;
                 m_SkinTarget = id;
                 m_SelectedSkin = skin != null ? skin.skinId : "";
                 Open(ProgressionScreen.Skins);
@@ -533,7 +500,7 @@ namespace FPSLAN
                 y += 54 * s;
             }
             Outlined(new Rect(d.x + 16 * s, d.yMax - 52 * s, d.width - 32 * s, 46 * s),
-                "Effective stats include upgrades and pets. Competitive matches use base stats. " +
+                "Effective stats include upgrades. Competitive matches use base stats. " +
                 "Upgrades apply at your next spawn.", Wrap, Muted, 1f);
         }
 
@@ -601,7 +568,7 @@ namespace FPSLAN
                 if (rw != null && !rw.IsEmpty) { next = l; break; }
             }
             if (next > 0)
-                Outlined(new Rect(c.x, y + 60 * s, c.width, 24 * s), "Next reward: level " + next + " — " + ctx.Config.RewardForLevel(next).Describe(ctx.SkinCatalog, ctx.PetCatalog), Small, Gold, 1f);
+                Outlined(new Rect(c.x, y + 60 * s, c.width, 24 * s), "Next reward: level " + next + " — " + ctx.Config.RewardForLevel(next).Describe(ctx.SkinCatalog), Small, Gold, 1f);
         }
 
         // ================================================================== SKINS
@@ -610,27 +577,16 @@ namespace FPSLAN
         {
             float s = Scale;
             var ctx = m_Ctx;
-            // Personagens / pets
-            if (Btn(new Rect(c.x, c.y, 200 * s, 34 * s), "CHARACTERS", !m_SkinsForPets ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall))
-            {
-                m_SkinsForPets = false;
-                m_SkinTarget = "";
-            }
-            if (GameFeatures.PetsAndSponsors && Btn(new Rect(c.x + 208 * s, c.y, 200 * s, 34 * s), "PETS", m_SkinsForPets ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall))
-            {
-                m_SkinsForPets = true;
-                m_SkinTarget = "";
-            }
+            Outlined(new Rect(c.x, c.y, 400 * s, 34 * s), "CHARACTER SKINS", Label, Gold, 1.2f);
 
             // Alvos
             var targets = new List<KeyValuePair<string, string>>();
-            if (m_SkinsForPets) foreach (var p in ctx.PetCatalog.pets) { if (p != null) targets.Add(new KeyValuePair<string, string>(p.petId, p.displayName)); }
-            else foreach (var b in BrawlerRegistry.All) { if (b != null) targets.Add(new KeyValuePair<string, string>(b.brawlerId, b.ShortName)); }
+            foreach (var b in BrawlerRegistry.All) { if (b != null) targets.Add(new KeyValuePair<string, string>(b.brawlerId, b.ShortName)); }
             if (targets.Count == 0) return;
             if (string.IsNullOrEmpty(m_SkinTarget) || !targets.Exists(t => t.Key == m_SkinTarget))
             {
                 m_SkinTarget = targets[0].Key;
-                var eq = ctx.Skins.EquippedSkinFor(m_SkinsForPets ? SkinTarget.Pet : SkinTarget.Brawler, m_SkinTarget);
+                var eq = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, m_SkinTarget);
                 m_SelectedSkin = eq != null ? eq.skinId : "";
             }
             float tw = (c.width - 6 * s * (targets.Count - 1)) / targets.Count;
@@ -640,12 +596,12 @@ namespace FPSLAN
                 if (Btn(r, targets[i].Value, targets[i].Key == m_SkinTarget ? new Color(0.95f, 0.65f, 0.2f) : new Color(0.28f, 0.3f, 0.42f), true, ButtonSmall))
                 {
                     m_SkinTarget = targets[i].Key;
-                    var eq = ctx.Skins.EquippedSkinFor(m_SkinsForPets ? SkinTarget.Pet : SkinTarget.Brawler, m_SkinTarget);
+                    var eq = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, m_SkinTarget);
                     m_SelectedSkin = eq != null ? eq.skinId : "";
                 }
             }
 
-            var target = m_SkinsForPets ? SkinTarget.Pet : SkinTarget.Brawler;
+            var target = SkinTarget.Brawler;
             var skins = ctx.SkinCatalog.ForTarget(target, m_SkinTarget);
             var equipped = ctx.Skins.EquippedSkinFor(target, m_SkinTarget);
 
@@ -717,267 +673,6 @@ namespace FPSLAN
             Outlined(new Rect(pv.x + 14 * s, pv.yMax - 40 * s, pv.width - 28 * s, 34 * s), "Rare · Epic · Legendary: colors, accessories, weapons, effects and animations. Cosmetic only.", Wrap, Muted, 1f);
         }
 
-        // ================================================================== PETS
-
-        void DrawPets(Rect c)
-        {
-            float s = Scale;
-            var ctx = m_Ctx;
-            var pets = ctx.PetCatalog.pets;
-            if (pets.Count == 0) return;
-            if (string.IsNullOrEmpty(m_SelectedPet) || ctx.PetCatalog.Find(m_SelectedPet) == null)
-            {
-                var eq = ctx.Pets.EquippedPet;
-                m_SelectedPet = eq != null ? eq.petId : pets[0].petId;
-            }
-
-            if (Btn(new Rect(c.x, c.y, 200 * s, 34 * s), "SELECTION", !m_PetEvolution ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall)) m_PetEvolution = false;
-            if (Btn(new Rect(c.x + 208 * s, c.y, 200 * s, 34 * s), "EVOLUTION", m_PetEvolution ? PanelBlue : new Color(0.22f, 0.24f, 0.34f), true, ButtonSmall)) m_PetEvolution = true;
-
-            DrawUpraStock(new Rect(c.x + 422 * s, c.y, c.width - 422 * s, 34 * s));
-
-            // Grelha de pets
-            var grid = new Rect(c.x, c.y + 44 * s, c.width * 0.42f, c.height - 44 * s);
-            int cols = 2;
-            float gap = 8 * s;
-            int rows = Mathf.CeilToInt(pets.Count / (float)cols);
-            float cw = (grid.width - gap) / cols;
-            float ch = Mathf.Min(150 * s, (grid.height - gap * (rows - 1)) / rows);
-            for (int i = 0; i < pets.Count; i++)
-            {
-                var def = pets[i];
-                if (def == null) continue;
-                var r = new Rect(grid.x + (i % cols) * (cw + gap), grid.y + (i / cols) * (ch + gap), cw, ch);
-                var state = ctx.Pets.StateOf(def.petId);
-                bool sel = def.petId == m_SelectedPet;
-                var bg = state == PetState.Locked ? new Color(0.13f, 0.13f, 0.18f, 0.95f) : Color.Lerp(PanelMid, def.primaryColor, 0.25f);
-                InkPanel(r, sel ? Color.Lerp(bg, Color.white, 0.12f) : bg, sel ? 3f : 2f);
-                Tex(new Rect(r.x + 10 * s, r.y + 10 * s, 52 * s, 52 * s), Art.CircleTexture, state == PetState.Locked ? new Color(0.3f, 0.3f, 0.35f) : def.primaryColor);
-                Outlined(new Rect(r.x + 10 * s, r.y + 10 * s, 52 * s, 52 * s), def.displayName.Substring(0, 1), BigCenter, Color.white, 1.5f);
-                Outlined(new Rect(r.x + 70 * s, r.y + 10 * s, r.width - 76 * s, 24 * s), def.displayName, Label, Color.white, 1.5f);
-                Outlined(new Rect(r.x + 70 * s, r.y + 34 * s, r.width - 76 * s, 20 * s), SpeciesLabel(def.species) + " · " + PetDefinition.CategoryLabel(def.category), Tiny, Muted, 1f);
-                var stateColor = state == PetState.Locked ? Muted : state == PetState.Unlocked ? Good : Gold;
-                Outlined(new Rect(r.x + 10 * s, r.y + 70 * s, r.width - 20 * s, 20 * s), PetManager.StateLabel(state).ToUpperInvariant(), Small, stateColor, 1f);
-                if (state != PetState.Locked)
-                {
-                    int lv = ctx.PetProgression.Level(def.petId);
-                    Bar(new Rect(r.x + 10 * s, r.yMax - 30 * s, r.width - 20 * s, 18 * s), ctx.Config.petLevels.Progress01(ctx.PetProgression.Xp(def.petId)), def.accentColor,
-                        "LV " + lv + " · " + PetDefinition.StageName(PetDefinition.StageFor(lv)).ToUpperInvariant());
-                }
-                if (Hit(r)) m_SelectedPet = def.petId;
-            }
-
-            var pet = ctx.PetCatalog.Find(m_SelectedPet);
-            if (pet == null) return;
-            var right = new Rect(grid.xMax + 14 * s, c.y + 44 * s, c.xMax - grid.xMax - 14 * s, c.height - 44 * s);
-            InkPanel(right, PanelMid, 2f);
-            if (m_PetEvolution) DrawPetEvolution(right, pet);
-            else DrawPetDetail(right, pet);
-        }
-
-        void DrawUpraStock(Rect r)
-        {
-            float s = Scale;
-            float buyWidth = Mathf.Min(230 * s, r.width * 0.5f);
-            float icon = r.height + 14 * s;
-            var iconRect = new Rect(r.x, r.y - 8 * s, icon, icon);
-            // Contador "salta" quando chegam sacos novos
-            float since = Time.unscaledTime - m_UpraBoughtAt;
-            float pop = since > 0.45f && since < 0.75f ? 1f + 0.25f * Mathf.Sin((since - 0.45f) / 0.3f * Mathf.PI) : 1f;
-            var ir = new Rect(iconRect.center.x - icon * pop / 2f, iconRect.center.y - icon * pop / 2f, icon * pop, icon * pop);
-            Tex(ir, Branding.UpraSack, Color.white);
-            float tx = iconRect.xMax + 6 * s, tw = r.width - buyWidth - icon - 14 * s;
-            Outlined(new Rect(tx, r.y - 2 * s, tw, 22 * s), "UPRA × " + m_Ctx.PetFood.Stock, Label, Gold, 1f);
-            Outlined(new Rect(tx, r.y + 17 * s, tw, 14 * s), "RAÇÕES UPR ANIMAL · +2 PER MATCH", Tiny, Muted, 1f);
-            bool affordable = m_Ctx.Inventory.Coins >= PetFoodRules.PackCost && m_Ctx.PetFood.Stock <= PetFoodRules.MaxStock - PetFoodRules.PackSize;
-            var btn = new Rect(r.xMax - buyWidth, r.y, buyWidth, r.height);
-            if (Btn(btn, "     BUY 3 SACKS · " + PetFoodRules.PackCost + " COINS", Branding.UpraBlue, affordable, ButtonSmall) && m_Ctx.PetFood.BuyPack())
-            {
-                m_UpraBoughtAt = Time.unscaledTime;
-                m_UpraBuyFrom = btn.center;
-                m_UpraBuyTo = iconRect.center;
-                Sfx.Play2D(Sound.Reward, 0.5f);
-                Say("+3 UPRA! Feed your pet in a match with [" + GameInputSettings.BindingLabel(GameAction.FeedPet) + "].");
-            }
-            Tex(new Rect(btn.x + 6 * s, btn.y + 2 * s, btn.height - 4 * s, btn.height - 4 * s), Branding.UpraSack, Color.white);
-
-            // Sacos a voar do botão para o contador
-            for (int i = 0; i < PetFoodRules.PackSize; i++)
-            {
-                float k = (since - i * 0.08f) / 0.45f;
-                if (k <= 0f || k >= 1f) continue;
-                var p = Vector2.Lerp(m_UpraBuyFrom, m_UpraBuyTo, k) + Vector2.up * (-Mathf.Sin(k * Mathf.PI) * 60f * s);
-                float sz = Mathf.Lerp(30f, 22f, k) * s;
-                Tex(new Rect(p.x - sz / 2f, p.y - sz / 2f, sz, sz), Branding.UpraSack, Color.white);
-            }
-        }
-
-        /// <summary>Cartão UPRA do pet: saco ilustrado, fórmula da espécie e o bónus do pet ao comer.</summary>
-        void DrawUpraCard(Rect r, PetDefinition pet)
-        {
-            float s = Scale;
-            Fill(r, new Color(0.07f, 0.16f, 0.32f, 0.92f));
-            Fill(new Rect(r.x, r.y, 5 * s, r.height), Branding.UpraBlue);
-            float icon = r.height - 8 * s;
-            Tex(new Rect(r.x + 8 * s, r.y + 4 * s, icon, icon), Branding.UpraSack, Color.white);
-            float x = r.x + icon + 16 * s, w = r.xMax - x - 8 * s;
-            Outlined(new Rect(x, r.y + 4 * s, w, 22 * s), Branding.UpraFormula(pet.species).ToUpperInvariant(), Label, Color.white, 1.2f);
-            Outlined(new Rect(x, r.y + 25 * s, w, 16 * s), Branding.UpraFormulaTagline(pet.species), Tiny, new Color(0.6f, 0.8f, 1f), 1f);
-            Outlined(new Rect(x, r.y + 42 * s, w, 18 * s), "UPRA boost: " + PetFoodRules.BoostText(pet.species) + " · " + (int)PetFoodRules.BoostDuration + "s", Small, Good, 1f);
-            Outlined(new Rect(x, r.y + 63 * s, w, 16 * s), "[" + GameInputSettings.BindingLabel(GameAction.FeedPet) + "] in match · pet eats 2s, you stand still", Tiny, Muted, 1f);
-            Outlined(new Rect(x, r.y + 80 * s, w, 16 * s), (int)PetFoodRules.Cooldown + "s cooldown · 3 meals per match · all modes", Tiny, Muted, 1f);
-        }
-
-        void DrawPetDetail(Rect r, PetDefinition pet)
-        {
-            float s = Scale;
-            var ctx = m_Ctx;
-            var state = ctx.Pets.StateOf(pet.petId);
-            int lv = Mathf.Max(1, ctx.PetProgression.Level(pet.petId));
-            var tex = new Rect(r.x + 10 * s, r.y + 6 * s, r.width * 0.45f, r.height * 0.6f);
-            if (m_Preview.Texture != null) GUI.DrawTexture(tex, m_Preview.Texture, ScaleMode.ScaleToFit, true);
-            if (Btn(new Rect(tex.x + tex.width * 0.1f, tex.yMax + 4 * s, tex.width * 0.8f, 30 * s),
-                    m_Preview.IsFeeding ? "YUM!" : "FEED WITH UPRA", Branding.UpraBlue, !m_Preview.IsFeeding, ButtonSmall))
-                m_Preview.PlayFeed();
-            Outlined(new Rect(tex.x, tex.yMax + 38 * s, tex.width, 16 * s), Branding.UpraSlogan, Tiny, new Color(0.55f, 0.75f, 1f), 1f);
-            float x = tex.xMax + 10 * s, w = r.xMax - x - 14 * s;
-            float y = r.y + 14 * s;
-            Outlined(new Rect(x, y, w, 34 * s), pet.displayName.ToUpperInvariant(), Big, Color.Lerp(pet.primaryColor, Color.white, 0.35f), 2f);
-            y += 36 * s;
-            Outlined(new Rect(x, y, w, 22 * s), SpeciesLabel(pet.species) + " · " + PetDefinition.CategoryLabel(pet.category), Label, Gold, 1.2f);
-            y += 28 * s;
-            Outlined(new Rect(x, y, w, 60 * s), pet.description, Wrap, Muted, 1f);
-            y += 64 * s;
-            Outlined(new Rect(x, y, w, 20 * s), "ABILITY (LV " + lv + ")", Tiny, Muted, 1f);
-            y += 20 * s;
-            Outlined(new Rect(x, y, w, 44 * s), pet.AbilityText(lv), Wrap, Color.white, 1f);
-            y += 46 * s;
-            if (lv < 10)
-            {
-                Outlined(new Rect(x, y, w, 40 * s), "Lv " + (lv + 1) + ": " + pet.AbilityText(lv + 1), Wrap, Good, 1f);
-                y += 42 * s;
-            }
-            DrawUpraCard(new Rect(x - 4 * s, y, w + 8 * s, 104 * s), pet);
-
-            float by = r.yMax - 128 * s;
-            if (state != PetState.Locked)
-            {
-                ctx.Config.petLevels.Progress(ctx.PetProgression.Xp(pet.petId), out _, out int into, out int span);
-                Bar(new Rect(r.x + 14 * s, by, r.width - 28 * s, 22 * s), span > 0 ? into / (float)span : 1f, pet.accentColor,
-                    "LEVEL " + lv + " · " + (span > 0 ? into + " / " + span + " XP" : "MAX LEVEL"));
-            }
-            else Outlined(new Rect(r.x + 14 * s, by, r.width - 28 * s, 24 * s), "How to unlock: " + ctx.PetUnlocks.ProgressText(pet), Small, Gold, 1f);
-
-            var btn = new Rect(r.x + 14 * s, r.yMax - 92 * s, r.width - 28 * s, 42 * s);
-            if (state == PetState.Locked)
-            {
-                bool buy = pet.unlock.IsPurchasable;
-                if (Btn(btn, buy ? "BUY · " + pet.unlock.value + " COINS" : "LOCKED", Gold, buy && ctx.Inventory.Coins >= pet.unlock.value))
-                {
-                    if (ctx.PetUnlocks.TryPurchase(pet.petId)) Say(pet.displayName + " unlocked!");
-                }
-            }
-            else if (state == PetState.Unlocked)
-            {
-                if (Btn(btn, "EQUIP", Good))
-                {
-                    ctx.Pets.Equip(pet.petId);
-                    Say(pet.displayName + " joins you in the arena.");
-                }
-            }
-            else if (Btn(btn, "UNEQUIP PET", new Color(0.55f, 0.35f, 0.3f)))
-            {
-                ctx.Pets.Unequip();
-                Say("No pet equipped.");
-            }
-            if (Btn(new Rect(r.x + 14 * s, r.yMax - 44 * s, r.width - 28 * s, 34 * s), "PET SKINS", PanelBlue, true, ButtonSmall))
-            {
-                m_SkinsForPets = true;
-                m_SkinTarget = pet.petId;
-                var eq = ctx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId);
-                m_SelectedSkin = eq != null ? eq.skinId : "";
-                Open(ProgressionScreen.Skins);
-            }
-        }
-
-        void DrawPetEvolution(Rect r, PetDefinition pet)
-        {
-            float s = Scale;
-            var ctx = m_Ctx;
-            int lv = ctx.Inventory.IsPetUnlocked(pet.petId) ? Mathf.Max(1, ctx.PetProgression.Level(pet.petId)) : 0;
-            Outlined(new Rect(r.x + 16 * s, r.y + 10 * s, r.width, 32 * s), "EVOLUTION OF " + pet.displayName.ToUpperInvariant(), Big, Gold, 2f);
-            var tex = new Rect(r.xMax - r.width * 0.36f, r.y + 40 * s, r.width * 0.34f, r.height * 0.42f);
-            if (m_Preview.Texture != null) GUI.DrawTexture(tex, m_Preview.Texture, ScaleMode.ScaleToFit, true);
-
-            // Faixas dos estágios + nós dos níveis
-            float x0 = r.x + 24 * s, x1 = tex.x - 20 * s;
-            float ty = r.y + 120 * s;
-            string[] stages = { "YOUNG (1–3)", "DEVELOPED (4–7)", "EVOLVED (8–10)" };
-            int[] stageStart = { 1, 4, 8 };
-            int[] stageEnd = { 3, 7, 10 };
-            Color[] stageColors = { new Color(0.4f, 0.7f, 0.95f), new Color(0.5f, 0.85f, 0.45f), new Color(1f, 0.75f, 0.3f) };
-            float step = (x1 - x0) / 9f;
-            for (int k = 0; k < 3; k++)
-            {
-                float a = x0 + (stageStart[k] - 1) * step - step * 0.45f, b = x0 + (stageEnd[k] - 1) * step + step * 0.45f;
-                Panel(new Rect(a, ty - 46 * s, b - a, 30 * s), Art.WithAlpha(stageColors[k], lv >= stageStart[k] ? 0.9f : 0.3f));
-                Outlined(new Rect(a, ty - 46 * s, b - a, 30 * s), stages[k], TinyCenter, Color.white, 1f);
-            }
-            Fill(new Rect(x0, ty + 14 * s, x1 - x0, 6 * s), new Color(1f, 1f, 1f, 0.2f));
-            if (lv > 1) Fill(new Rect(x0, ty + 14 * s, (lv - 1) * step, 6 * s), Gold);
-            for (int l = 1; l <= 10; l++)
-            {
-                float cx = x0 + (l - 1) * step;
-                var node = new Rect(cx - 17 * s, ty, 34 * s, 34 * s);
-                Badge(node, l.ToString(), l <= lv ? (l == lv ? Gold : Good) : new Color(0.25f, 0.27f, 0.35f));
-            }
-
-            // Recompensas de evolução
-            float y = ty + 56 * s;
-            foreach (var m in pet.milestones)
-            {
-                if (m == null) continue;
-                bool reached = lv >= m.level;
-                var row = new Rect(r.x + 16 * s, y, x1 - r.x - 16 * s, 36 * s);
-                Panel(row, reached ? new Color(0.25f, 0.45f, 0.25f, 0.9f) : new Color(1f, 1f, 1f, 0.05f));
-                Outlined(new Rect(row.x + 10 * s, row.y, 80 * s, row.height), "LV " + m.level, Label, reached ? Gold : Muted, 1.2f);
-                Outlined(new Rect(row.x + 90 * s, row.y, row.width - 100 * s, row.height), MilestoneLabel(m.type) + " · " + m.description, Small, Color.white, 1f);
-                y += 42 * s;
-            }
-
-            if (lv > 0)
-            {
-                ctx.Config.petLevels.Progress(ctx.PetProgression.Xp(pet.petId), out _, out int into, out int span);
-                Bar(new Rect(r.x + 16 * s, r.yMax - 44 * s, r.width - 32 * s, 24 * s), span > 0 ? into / (float)span : 1f, pet.accentColor,
-                    span > 0 ? "LEVEL " + lv + " · " + into + " / " + span + " XP · earn XP in valid matches with this pet equipped" : "MAX LEVEL");
-            }
-            else Outlined(new Rect(r.x + 16 * s, r.yMax - 44 * s, r.width - 32 * s, 24 * s), "Locked · " + ctx.PetUnlocks.ProgressText(pet), Small, Gold, 1f);
-        }
-
-        static string MilestoneLabel(PetMilestoneType t)
-        {
-            switch (t)
-            {
-                case PetMilestoneType.AbilityBoost: return "Ability";
-                case PetMilestoneType.Animation: return "Animation";
-                case PetMilestoneType.Visual: return "Visual";
-                default: return "Cosmetic";
-            }
-        }
-
-        static string SpeciesLabel(PetSpecies s)
-        {
-            switch (s)
-            {
-                case PetSpecies.Dog: return "Dog";
-                case PetSpecies.Cat: return "Cat";
-                case PetSpecies.Pig: return "Pig";
-                case PetSpecies.Rooster: return "Rooster";
-                case PetSpecies.Rabbit: return "Rabbit";
-                default: return "Turtle";
-            }
-        }
-
         // ================================================================== MISSÕES
 
         void DrawQuests(Rect c)
@@ -1025,12 +720,12 @@ namespace FPSLAN
                 Outlined(new Rect(row.x + 10 * s, row.y + 4 * s, row.width - 20 * s, 24 * s), q.title, Label, Color.white, 1.2f);
                 Bar(new Rect(row.x + 10 * s, row.y + 32 * s, row.width * 0.6f, 20 * s), p.progress / (float)Mathf.Max(1, q.target), p.completed ? Good : new Color(0.35f, 0.75f, 1f),
                     Mathf.Min(p.progress, q.target) + " / " + q.target);
-                Outlined(new Rect(row.x + 10 * s, row.y + 56 * s, row.width * 0.62f, 22 * s), q.reward.Describe(ctx.SkinCatalog, ctx.PetCatalog), Tiny, Gold, 1f);
+                Outlined(new Rect(row.x + 10 * s, row.y + 56 * s, row.width * 0.62f, 22 * s), q.reward.Describe(ctx.SkinCatalog), Tiny, Gold, 1f);
                 var btn = new Rect(row.xMax - row.width * 0.33f, row.y + 30 * s, row.width * 0.31f, 40 * s);
                 if (p.claimed) Outlined(btn, "CLAIMED ✓", Center, Good, 1.2f);
                 else if (Btn(btn, p.completed ? "CLAIM" : "IN PROGRESS", p.completed ? Gold : new Color(0.3f, 0.3f, 0.38f), p.completed, ButtonSmall))
                 {
-                    if (ctx.Quests.Claim(q)) Say("Reward claimed: " + q.reward.Describe(ctx.SkinCatalog, ctx.PetCatalog));
+                    if (ctx.Quests.Claim(q)) Say("Reward claimed: " + q.reward.Describe(ctx.SkinCatalog));
                 }
                 y += 92 * s;
             }
@@ -1057,7 +752,7 @@ namespace FPSLAN
                 Panel(row, new Color(0.35f, 0.3f, 0.15f, 0.9f));
                 var rw = ctx.Config.RewardForLevel(level);
                 Outlined(new Rect(row.x + 10 * s, row.y, 120 * s, row.height), "LEVEL " + level, Label, Gold, 1.5f);
-                Outlined(new Rect(row.x + 120 * s, row.y, row.width - 260 * s, row.height), rw != null ? rw.Describe(ctx.SkinCatalog, ctx.PetCatalog) : "", Small, Color.white, 1f);
+                Outlined(new Rect(row.x + 120 * s, row.y, row.width - 260 * s, row.height), rw != null ? rw.Describe(ctx.SkinCatalog) : "", Small, Color.white, 1f);
                 if (Btn(new Rect(row.xMax - 130 * s, row.y + 8 * s, 120 * s, 36 * s), "CLAIM", Gold, true, ButtonSmall)) ctx.Rewards.ClaimLevelReward(level);
                 y += 58 * s;
             }
@@ -1145,22 +840,13 @@ namespace FPSLAN
                 rep.levelAfter > rep.levelBefore ? Gold : Color.white, 1f);
             y += 28 * s;
 
-            // Personagem e pet
+            // Personagem
             long charAnim = rep.characterXpBefore + (long)((rep.characterXpAfter - rep.characterXpBefore) * t);
             ctx.Config.characterLevels.Progress(charAnim, out int clv, out int cin, out int cspan);
             Outlined(new Rect(r.x + 16 * s, y, 200 * s, 22 * s), (b != null ? b.ShortName : "Character") + " · LV " + clv, Small, Color.white, 1f);
             Bar(new Rect(r.x + 200 * s, y + 2 * s, r.width - 216 * s, 18 * s), cspan > 0 ? cin / (float)cspan : 1f, Gold, cspan > 0 ? cin + " / " + cspan : "MAX");
             y += 26 * s;
-            if (!string.IsNullOrEmpty(rep.petId))
-            {
-                var pet = ctx.PetCatalog.Find(rep.petId);
-                string petText = (pet != null ? pet.displayName : rep.petId) + " +" + rep.petXp + " XP · LV " + rep.petLevelBefore +
-                                 (rep.petLevelAfter > rep.petLevelBefore ? " → " + rep.petLevelAfter : "") +
-                                 (rep.petStageAfter > rep.petStageBefore ? " · EVOLVED: " + PetDefinition.StageName(rep.petStageAfter).ToUpperInvariant() : "");
-                Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Pet: " + petText, Small, new Color(0.7f, 1f, 0.7f), 1f);
-                y += 26 * s;
-            }
-            Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Coins: +" + rep.coins + (GameFeatures.PetsAndSponsors ? "   ·   UPRA: +" + rep.upraFood : ""), Small, Gold, 1f);
+            Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Coins: +" + rep.coins, Small, Gold, 1f);
             y += 28 * s;
 
             // Estatísticas da partida

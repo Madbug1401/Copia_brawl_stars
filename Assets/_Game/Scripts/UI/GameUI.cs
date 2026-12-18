@@ -98,7 +98,7 @@ namespace FPSLAN
             GameSession.ApplyAudioSettings();
             GraphicsOptions.ApplyDisplay();   // resolução e ecrã inteiro/janela escolhidos em SETTINGS → GRAPHICS
             MatchManager.MenuSelectedCompetitive = Prefs.GetInt("fpslan.competitive", 0) == 1;
-            // Ecrãs de progressão (perfil, personagens, skins, pets, missões, recompensas)
+            // Ecrãs de progressão (perfil, personagens, skins, missões, recompensas)
             if (GetComponent<ProgressionUI>() == null) gameObject.AddComponent<ProgressionUI>();
             // armas, mãos e projéteis da 1.ª pessoa carregados no menu (não no 1.º spawn)
             StartCoroutine(ViewModelRig.PrewarmRoutine());
@@ -312,9 +312,7 @@ namespace FPSLAN
                 int idx = m_InGame && PlayerNetwork.Local != null ? PlayerNetwork.Local.HeroId.Value : m_Hero;
                 var gx = GameExperience.Current;
                 var b = BrawlerRegistry.Get(idx);
-                var pet = GameFeatures.PetsAndSponsors ? gx.Pets.EquippedPet : null;
-                m_Preview.Show(idx, b != null ? gx.Skins.EquippedSkinFor(SkinTarget.Brawler, b.brawlerId) : null,
-                    pet, pet != null ? gx.PetProgression.Level(pet.petId) : 1, pet != null ? gx.Skins.EquippedSkinFor(SkinTarget.Pet, pet.petId) : null);
+                m_Preview.Show(idx, b != null ? gx.Skins.EquippedSkinFor(SkinTarget.Brawler, b.brawlerId) : null);
                 m_Preview.Tick(dt);
             }
             else m_Preview.Hide();
@@ -626,7 +624,7 @@ namespace FPSLAN
             if (GUILayout.Button("‹", m_Button, GUILayout.Width(48 * s), GUILayout.Height(38 * s)) | PadNav.Item(GUILayoutUtility.GetLastRect(), "‹")) CycleGameMode(-1);
             GUILayout.Label(GameModeLabel(MatchManager.MenuSelectedMode), m_Label, GUILayout.Height(38 * s));
             if (GUILayout.Button("›", m_Button, GUILayout.Width(48 * s), GUILayout.Height(38 * s)) | PadNav.Item(GUILayoutUtility.GetLastRect(), "›")) CycleGameMode(1);
-            // Casual: melhorias limitadas ativas · Competitiva: atributos normalizados, pets só cosméticos
+            // Casual: melhorias limitadas ativas · Competitiva: atributos normalizados
             bool comp = MatchManager.MenuSelectedCompetitive;
             if (LayoutButton(comp ? "COMPETITIVE" : "CASUAL", comp ? new Color(0.85f, 0.35f, 0.3f) : new Color(0.3f, 0.65f, 0.4f),
                     GUILayout.Width(150 * s), GUILayout.Height(38 * s)))
@@ -868,7 +866,6 @@ namespace FPSLAN
             if (LayoutButtonSmall("SKINS", c, GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Skins);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GameFeatures.PetsAndSponsors && LayoutButtonSmall("PETS", new Color(0.35f, 0.55f, 0.35f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Pets);
             if (LayoutButtonSmall("QUESTS", new Color(0.55f, 0.45f, 0.2f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Quests);
             if (LayoutButtonSmall("REWARDS", new Color(0.6f, 0.4f, 0.2f), GUILayout.Height(32 * s))) ProgressionUI.Open(ProgressionScreen.Rewards);
             if (includeSettings && LayoutButtonSmall("SETTINGS", new Color(0.35f, 0.38f, 0.48f), GUILayout.Height(32 * s))) OpenSettings();
@@ -1030,7 +1027,6 @@ namespace FPSLAN
             if (!matchOver) DrawHudHeader(me, s);
             DrawHudFeed(s);
             DrawHudNetwork(s);
-            DrawHudEmotes(me, s);
             DrawHudVoice(me, s);
             HudLabel(new Rect(22 * s, 16 * s, 360 * s, 22 * s),
                 GameInputSettings.BindingLabel(GameAction.Scoreboard) + " · SCOREBOARD    " +
@@ -1081,19 +1077,6 @@ namespace FPSLAN
                 var hc = m_HeadshotFatal ? new Color(1f, 0.2f, 0.15f, k) : new Color(1f, 0.85f, 0.2f, k);
                 Tex(new Rect(cx - size / 2f, cy - size / 2f, size, size), m_Ring, hc);
                 Outlined(new Rect(cx - 220, cy - 104 * s, 440, 36 * s), m_HeadshotFatal ? "FATAL SHOT!" : "HEADSHOT!", m_BigCenter, hc, 2.5f);
-            }
-
-            // Pet: direção de adversários detetados (Cão) ou ameaças nas costas (Galo)
-            foreach (var ind in PetFollower.LocalIndicators)
-            {
-                float a = ind.angle * Mathf.Deg2Rad;
-                float rad = 120 * s;
-                var p = new Vector2(cx + Mathf.Sin(a) * rad, cy - Mathf.Cos(a) * rad);
-                float d = (ind.alert ? 22f : 14f + 8f * ind.strength) * s;
-                var col = ind.alert ? new Color(1f, 0.25f, 0.2f, 0.95f) : new Color(1f, 0.7f, 0.3f, 0.5f + 0.5f * ind.strength);
-                Tex(new Rect(p.x - d / 2f - 2, p.y - d / 2f - 2, d + 4, d + 4), m_Circle, ink);
-                Tex(new Rect(p.x - d / 2f, p.y - d / 2f, d, d), m_Circle, col);
-                if (ind.alert) Outlined(new Rect(p.x - d / 2f, p.y - d / 2f, d, d), "!", m_TinyCenter, Color.white, 1f);
             }
 
             if (m_HitMarkerTimer > 0f)
@@ -1430,8 +1413,6 @@ namespace FPSLAN
                 case GameAction.Pause: return "Pause";
                 case GameAction.Aim: return "Aim (Lince)";
                 case GameAction.Interact: return "Revive partner (hold)";
-                case GameAction.FeedPet: return "Feed pet (UPRA)";
-                case GameAction.Emote: return "SITA spray wheel (hold)";
                 case GameAction.Crouch: return "Crouch / slide (while sprinting)";
                 case GameAction.ThermalScope: return "Thermal scope (Lince, while aiming)";
                 case GameAction.LeanLeft: return "Lean left";
@@ -1506,12 +1487,11 @@ namespace FPSLAN
             {
                 GameAction.MoveForward, GameAction.MoveBackward, GameAction.MoveLeft, GameAction.MoveRight,
                 GameAction.Fire, GameAction.Melee, GameAction.Super, GameAction.Jump, GameAction.Sprint,
-                GameAction.Scoreboard, GameAction.Pause, GameAction.Aim, GameAction.ThermalScope, GameAction.Interact, GameAction.FeedPet, GameAction.Emote, GameAction.Crouch,
+                GameAction.Scoreboard, GameAction.Pause, GameAction.Aim, GameAction.ThermalScope, GameAction.Interact, GameAction.Crouch,
                 GameAction.LeanLeft, GameAction.LeanRight, GameAction.PushToTalk,
             };
             foreach (var action in actions)
             {
-                if (!GameFeatures.PetsAndSponsors && (action == GameAction.FeedPet || action == GameAction.Emote)) continue;
                 GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
                 GUILayout.Label(ActionLabel(action), m_Label, GUILayout.ExpandWidth(true));
                 string label = m_CapturingBinding && m_CapturingAction == action
@@ -1599,7 +1579,6 @@ namespace FPSLAN
             m_SettingsScroll = GUILayout.BeginScrollView(m_SettingsScroll, false, true, GUILayout.ExpandHeight(true));
             foreach (var id in GamepadInput.BindableIds)
             {
-                if (!GameFeatures.PetsAndSponsors && (id == nameof(GameAction.FeedPet) || id == nameof(GameAction.Emote))) continue;
                 bool capturing = m_CapturingPad && m_CapturingPadId == id;
                 GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
                 GUILayout.Label(PadActionLabel(id), m_Label, GUILayout.ExpandWidth(true));

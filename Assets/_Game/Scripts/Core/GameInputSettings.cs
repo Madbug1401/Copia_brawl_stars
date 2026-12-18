@@ -20,9 +20,7 @@ namespace FPSLAN
         Pause,
         Aim,
         Interact,
-        FeedPet,
-        Emote,
-        Crouch,   // acrescentado no fim: as teclas guardadas usam o nome, mas assim nada muda de número
+        Crouch,   // as teclas guardadas usam o nome da ação (não o número)
         ThermalScope,   // acrescentado no fim (as teclas guardadas usam o nome)
         LeanLeft,       // inclinar (estilo Rainbow Six Siege)
         LeanRight,
@@ -161,8 +159,6 @@ namespace FPSLAN
                 case GameAction.Pause: return KeyCode.Escape;
                 case GameAction.Aim: return KeyCode.Mouse1;
                 case GameAction.Interact: return KeyCode.F;
-                case GameAction.FeedPet: return KeyCode.T;
-                case GameAction.Emote: return KeyCode.Y;
                 case GameAction.Crouch: return KeyCode.LeftControl;
                 case GameAction.ThermalScope: return KeyCode.Mouse2;
                 case GameAction.LeanLeft: return KeyCode.Q;

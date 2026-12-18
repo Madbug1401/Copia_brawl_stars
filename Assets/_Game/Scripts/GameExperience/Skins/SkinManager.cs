@@ -10,7 +10,7 @@ namespace FPSLAN
     }
 
     /// <summary>
-    /// Inventário de skins (separado para personagens e pets): desbloquear (compra/regras), equipar e resolver a skin
+    /// Inventário de skins (por personagem): desbloquear (compra/regras), equipar e resolver a skin
     /// recebida pela rede (hash do skinId). As skins só mudam a aparência.
     /// </summary>
     public class SkinManager
@@ -21,16 +21,10 @@ namespace FPSLAN
 
         public SkinDefinition EquippedSkinFor(SkinTarget target, string targetId)
         {
-            string id = target == SkinTarget.Pet ? PetSkinId(targetId) : m_Ctx.Profile.EquippedSkin(targetId);
+            string id = m_Ctx.Profile.EquippedSkin(targetId);
             if (string.IsNullOrEmpty(id) || !m_Ctx.Inventory.IsSkinUnlocked(id)) return null;
             var s = m_Ctx.SkinCatalog.Find(id);
             return s != null && s.target == target && s.targetId == targetId ? s : null;
-        }
-
-        string PetSkinId(string petId)
-        {
-            var p = m_Ctx.Profile.Pet(petId, false);
-            return p != null ? p.equippedSkinId : "";
         }
 
         public SkinState StateOf(SkinDefinition s)
@@ -48,12 +42,7 @@ namespace FPSLAN
                 var s = m_Ctx.SkinCatalog.Find(skinId);
                 if (s == null || s.target != target || s.targetId != targetId || !m_Ctx.Inventory.IsSkinUnlocked(skinId)) return false;
             }
-            if (target == SkinTarget.Pet)
-            {
-                var p = m_Ctx.Profile.Pet(targetId, true);
-                p.equippedSkinId = skinId ?? "";
-            }
-            else m_Ctx.Profile.SetEquippedSkin(targetId, skinId ?? "");
+            m_Ctx.Profile.SetEquippedSkin(targetId, skinId ?? "");
             m_Ctx.Save();
             return true;
         }
@@ -82,7 +71,7 @@ namespace FPSLAN
                 case UnlockMethod.Achievement:
                 case UnlockMethod.Challenge: return m_Ctx.Profile.completedAchievements.Contains(r.refId);
                 case UnlockMethod.Quest: return m_Ctx.Profile.questsCompletedTotal >= Mathf.Max(1, r.value);
-                case UnlockMethod.Event: return GameEvents.IsActive(r.refId, m_Ctx.Clock.UtcNow);
+                case UnlockMethod.Event: return false; // sem eventos ativos nesta versão
                 default: return false; // Coins/RewardOnly: só por compra ou recompensa
             }
         }

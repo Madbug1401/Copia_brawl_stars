@@ -30,7 +30,7 @@ namespace FPSLAN
     {
         public static MatchManager Instance { get; private set; }
         public static GameMode MenuSelectedMode { get; set; } = GameMode.Deathmatch;
-        /// <summary>Partida competitiva (melhorias normalizadas, pets cosméticos) escolhida no menu pelo host.</summary>
+        /// <summary>Partida competitiva (melhorias normalizadas) escolhida no menu pelo host.</summary>
         public static bool MenuSelectedCompetitive { get; set; }
 
         public int killLimit = 15;
@@ -366,7 +366,7 @@ namespace FPSLAN
                     if (place <= 3) MatchStatsTracker.ServerOnObjective(p); // Showdown: terminar no top 3
                 }
                 var result = MatchStatsTracker.ServerBuildResult(p, matchId, Mode.Value, Competitive.Value, isWinner(p) && !draw, draw,
-                    placement, now, gx.Config, gx.PetCatalog);
+                    placement, now, gx.Config);
                 MatchResultRpc(result, RpcTarget.Single(p.OwnerClientId, RpcTargetUse.Temp));
             }
         }
