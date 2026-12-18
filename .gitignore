@@ -49,3 +49,6 @@ crashlytics-build.properties
 
 # Builds zipadas (demasiado grandes para o GitHub)
 *.zip
+
+# APK Android (gerado por FPS-LAN ▸ Build Android APK)
+/build android/

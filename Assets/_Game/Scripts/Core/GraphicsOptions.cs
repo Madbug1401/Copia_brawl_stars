@@ -24,6 +24,11 @@ namespace FPSLAN
         {
             if (Prefs.HasKey(KeyQuality))
                 QualitySettings.SetQualityLevel(ClampQuality(Prefs.GetInt(KeyQuality)), true);
+            else if (Application.isMobilePlatform)
+            {
+                // Telemóvel: começa no nível mais baixo (bateria e temperatura); muda-se em SETTINGS → GRAPHICS
+                Quality = 0;
+            }
             else if (!Application.isEditor && !BenchmarkRunner.IsRequested)   // o benchmark não grava preferências
             {
                 // Primeiro arranque: em vez de Ultra (13 FPS num portátil com gráfica integrada), um nível adequado
@@ -134,7 +139,7 @@ namespace FPSLAN
         /// </summary>
         public static void ApplyDisplay()
         {
-            if (Application.isEditor) return;
+            if (Application.isEditor || Application.isMobilePlatform) return;   // no telemóvel o ecrã é sempre o nativo
             // Linha de comando ("-screen-fullscreen 0", testes) manda, se não houver escolha guardada
             if (!HasSavedResolution && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-screen-fullscreen") >= 0) return;
             var r = SavedResolution;

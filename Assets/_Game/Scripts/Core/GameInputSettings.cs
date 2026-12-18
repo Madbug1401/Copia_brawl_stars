@@ -128,9 +128,9 @@ namespace FPSLAN
             Prefs.Save();
         }
 
-        // teclado/rato ou comando PlayStation (GamepadInput)
-        public static bool IsHeld(GameAction action) { var k = GetBinding(action); return (k != KeyCode.None && IsHeld(k)) || GamepadInput.ActionHeld(action); }
-        public static bool WasPressedThisFrame(GameAction action) { var k = GetBinding(action); return (k != KeyCode.None && ReadKeyPressedThisFrame(k)) || GamepadInput.ActionPressed(action); }
+        // teclado/rato, comando PlayStation (GamepadInput) ou ecrã tátil (TouchControls)
+        public static bool IsHeld(GameAction action) { var k = GetBinding(action); return (k != KeyCode.None && IsHeld(k)) || GamepadInput.ActionHeld(action) || TouchControls.ActionHeld(action); }
+        public static bool WasPressedThisFrame(GameAction action) { var k = GetBinding(action); return (k != KeyCode.None && ReadKeyPressedThisFrame(k)) || GamepadInput.ActionPressed(action) || TouchControls.ActionPressed(action); }
         public static bool WasPressedThisFrame(KeyCode key) => ReadKeyPressedThisFrame(key);
         public static bool IsHeldKey(KeyCode key) => IsHeld(key);
         public static bool HasCustomBinding(GameAction action) => Prefs.HasKey(Key(action));
@@ -172,8 +172,13 @@ namespace FPSLAN
             }
         }
 
+        /// <summary>Com os controlos táteis ativos, os toques também chegam como "rato": os botões do rato não contam
+        /// como teclas (senão qualquer toque no ecrã disparava).</summary>
+        static bool MouseSuppressed(KeyCode key) => key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6 && TouchControls.SuppressMouseButtons;
+
         static bool IsHeld(KeyCode key)
         {
+            if (MouseSuppressed(key)) return false;
 #if FPSLAN_INPUTSYS && ENABLE_INPUT_SYSTEM
             var mouse = Mouse.current;
             if (key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6)
@@ -189,6 +194,7 @@ namespace FPSLAN
 
         static bool ReadKeyPressedThisFrame(KeyCode key)
         {
+            if (MouseSuppressed(key)) return false;
 #if FPSLAN_INPUTSYS && ENABLE_INPUT_SYSTEM
             var mouse = Mouse.current;
             if (key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6)

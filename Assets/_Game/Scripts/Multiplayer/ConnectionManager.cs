@@ -538,6 +538,13 @@ namespace FPSLAN
             return s_SignIn;
         }
 
+        /// <summary>Id do processo (no Android/IL2CPP pode não estar disponível: aí usa um número aleatório).</summary>
+        static int ProcessTag()
+        {
+            try { return System.Diagnostics.Process.GetCurrentProcess().Id; }
+            catch (System.Exception) { return UnityEngine.Random.Range(1, int.MaxValue); }
+        }
+
         static async Task SignInAsync()
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)
@@ -545,7 +552,7 @@ namespace FPSLAN
                 // Perfil por processo: duas cópias do jogo no mesmo PC (ou Multiplayer Play Mode)
                 // ficam com jogadores diferentes; senão o Relay via o mesmo jogador dos dois lados.
                 var options = new InitializationOptions();
-                options.SetProfile("p" + System.Diagnostics.Process.GetCurrentProcess().Id);
+                options.SetProfile("p" + ProcessTag());
                 await UnityServices.InitializeAsync(options);
             }
             if (!AuthenticationService.Instance.IsSignedIn)
@@ -566,13 +573,19 @@ namespace FPSLAN
             {
                 foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    // no Android o estado costuma vir "Unknown" mesmo com o Wi-Fi ligado
+                    if (ni.OperationalStatus != OperationalStatus.Up && !(Application.isMobilePlatform && ni.OperationalStatus == OperationalStatus.Unknown)) continue;
                     if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     var props = ni.GetIPProperties();
 
                     int score = 0;
-                    foreach (var gw in props.GatewayAddresses)
-                        if (gw.Address.AddressFamily == AddressFamily.InterNetwork && !gw.Address.Equals(System.Net.IPAddress.Any)) { score += 100; break; }
+                    try
+                    {
+                        foreach (var gw in props.GatewayAddresses)
+                            if (gw.Address.AddressFamily == AddressFamily.InterNetwork && !gw.Address.Equals(System.Net.IPAddress.Any)) { score += 100; break; }
+                    }
+                    catch { /* Android: gateways nem sempre disponíveis */ }
+                    if (ni.Name.StartsWith("wlan")) score += 50;   // Wi-Fi do Android (os "rmnet" são os dados móveis)
                     if (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || ni.NetworkInterfaceType == NetworkInterfaceType.Ethernet) score += 20;
                     if (IsVirtualAdapter(ni.Name + " " + ni.Description)) score -= 200;
 
@@ -595,6 +608,19 @@ namespace FPSLAN
             ranked.Sort((a, b) => b.Key.CompareTo(a.Key));
             var list = new List<string>();
             foreach (var kv in ranked) if (!list.Contains(kv.Value)) list.Add(kv.Value);
+            if (list.Count == 0)
+            {
+                // Plano B (telemóveis): o IP de saída para a rede, sem enviar nada (UDP "connect" só escolhe a rota)
+                try
+                {
+                    using (var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+                    {
+                        socket.Connect("10.255.255.255", 1);
+                        if (socket.LocalEndPoint is System.Net.IPEndPoint ep) list.Add(ep.Address.ToString());
+                    }
+                }
+                catch { }
+            }
             return list;
         }
 

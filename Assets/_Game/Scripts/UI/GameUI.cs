@@ -19,6 +19,7 @@ namespace FPSLAN
         const int SettingsTabProfile = 3;
         const int SettingsTabGraphics = 4;
         const int SettingsTabController = 5;
+        const int SettingsTabTouch = 6;
 
         // captura de botões do comando (aba CONTROLLER)
         bool m_CapturingPad;
@@ -26,7 +27,7 @@ namespace FPSLAN
         int m_PadCaptureFrame;
 
         public static bool GameplayInputAllowed => s_Instance != null && s_Instance.m_InGame &&
-            !s_Instance.m_Paused && !s_Instance.m_SettingsOpen && !ProgressionUI.IsOpen;
+            !s_Instance.m_Paused && !s_Instance.m_SettingsOpen && !ProgressionUI.IsOpen && !TouchControls.Editing;
 
         bool m_InGame;
         bool m_Paused;
@@ -286,7 +287,8 @@ namespace FPSLAN
                     m_Paused = !m_Paused;
             }
 
-            bool lockCursor = GameplayInputAllowed && Application.isFocused;
+            // com os controlos táteis (telemóvel, ou forçados no PC para testar) o cursor fica livre
+            bool lockCursor = GameplayInputAllowed && Application.isFocused && !TouchControls.Active;
             Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockCursor;
             useGUILayout = NeedsGuiLayout;
@@ -527,6 +529,8 @@ namespace FPSLAN
         {
             GUI.skin = MenuTheme.Skin;
             EnsureStyles();
+            // Editor da disposição tátil: ecrã inteiro, por cima de tudo (menu ou partida)
+            if (TouchControls.Editing) { TouchControls.DrawEditor(); return; }
             // Se as definições abriram a meio deste evento (clique na pausa), este evento não teve Layout:
             // desenhá-las com GUILayout agora daria erro. Ficam para o evento seguinte (imperceptível).
             bool layoutReady = useGUILayout;
@@ -545,6 +549,7 @@ namespace FPSLAN
             if (IsGameplayOverlayVisible) DrawDamageNumbers();
             if (!m_Paused && !m_SettingsOpen && !ProgressionUI.IsOpen) DrawHud();
             if (IsGameplayOverlayVisible) DrawToasts();
+            TouchControls.DrawOverlay();
 
             var match = MatchManager.Instance;
             if (match != null && match.IsSpawned && match.Phase.Value == MatchPhase.Ended)
@@ -1042,12 +1047,13 @@ namespace FPSLAN
             if (me.Health.IsDead) DrawDeathOverlay(me);
             else DrawCrosshair(me, Screen.width / 2f, Screen.height / 2f, s);
             DrawHudVitals(me, s);
-            DrawSuperButton(me, s);
+            if (!TouchControls.Active) DrawSuperButton(me, s);   // no telemóvel o botão SUPER tátil mostra a carga
             DrawHudHeader(me, s);
             DrawHudFeed(s);
             DrawHudNetwork(s);
             DrawHudEmotes(me, s);
             DrawHudVoice(me, s);
+            if (!TouchControls.Active)
             HudLabel(new Rect(22 * s, 16 * s, 360 * s, 22 * s),
                 GameInputSettings.BindingLabel(GameAction.Scoreboard) + " · SCOREBOARD    " +
                 GameInputSettings.BindingLabel(GameAction.Pause) + " · MENU", m_HudSmall, new Color(1, 1, 1, 0.65f));
@@ -1429,7 +1435,7 @@ namespace FPSLAN
         {
             m_SettingsOpen = true;
             useGUILayout = true;   // o evento atual já começou sem Layout; as definições aparecem no seguinte
-            m_SettingsTab = UseNewMenu && !m_InGame ? SettingsTabProfile : SettingsTabControls;
+            m_SettingsTab = UseNewMenu && !m_InGame ? SettingsTabProfile : TouchControls.Active ? SettingsTabTouch : SettingsTabControls;
             m_Name = GameSession.LocalName;
             m_CapturingBinding = false;
             m_SettingsMessage = null;
@@ -1518,6 +1524,9 @@ namespace FPSLAN
             if (LayoutButton("GRAPHICS", m_SettingsTab == SettingsTabGraphics ? PanelBlue : new Color(0.22f, 0.24f, 0.34f),
                 GUILayout.Height(40f * s)))
                 ChangeSettingsTab(SettingsTabGraphics);
+            if (LayoutButton("TOUCH", m_SettingsTab == SettingsTabTouch ? PanelBlue : new Color(0.22f, 0.24f, 0.34f),
+                GUILayout.Height(40f * s)))
+                ChangeSettingsTab(SettingsTabTouch);
             GUILayout.EndHorizontal();
 
             if (m_SettingsTab == SettingsTabControls)
@@ -1532,6 +1541,8 @@ namespace FPSLAN
                 DrawGraphicsSettings(s);
             else if (m_SettingsTab == SettingsTabController)
                 DrawControllerTab(s);
+            else if (m_SettingsTab == SettingsTabTouch)
+                DrawTouchSettings(s);
             GUILayout.EndArea();
         }
 
@@ -1722,6 +1733,80 @@ namespace FPSLAN
             if (LayoutButton("TOGGLE", toggle ? on : off, GUILayout.Width(103f * s), GUILayout.Height(38f * s))) toggle = true;
             GUILayout.EndHorizontal();
             return toggle;
+        }
+
+        /// <summary>Aba TOUCH: controlos táteis (telemóvel) — ligar, sensibilidade, disparo automático, mira e disposição.</summary>
+        void DrawTouchSettings(float s)
+        {
+            GUILayout.Space(10f * s);
+            m_SettingsScroll = GUILayout.BeginScrollView(m_SettingsScroll, false, true, GUILayout.ExpandHeight(true));
+            var on = new Color(0.86f, 0.61f, 0.15f);
+            var off = new Color(0.22f, 0.24f, 0.34f);
+
+            GUILayout.Label(TouchControls.Active ? "Touch controls are active." :
+                "Touch controls are off on this device (they turn on by themselves on phones). ON lets you test them with the mouse.", m_Small);
+            GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
+            GUILayout.Label("Touch controls", m_Label, GUILayout.ExpandWidth(true));
+            var mode = TouchControls.ControlMode;
+            if (LayoutButton("AUTO", mode == TouchControls.Mode.Auto ? on : off, GUILayout.Width(90f * s), GUILayout.Height(38f * s))) TouchControls.ControlMode = TouchControls.Mode.Auto;
+            if (LayoutButton("ON", mode == TouchControls.Mode.On ? on : off, GUILayout.Width(90f * s), GUILayout.Height(38f * s))) TouchControls.ControlMode = TouchControls.Mode.On;
+            if (LayoutButton("OFF", mode == TouchControls.Mode.Off ? on : off, GUILayout.Width(90f * s), GUILayout.Height(38f * s))) TouchControls.ControlMode = TouchControls.Mode.Off;
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(8f * s);
+            GUILayout.Label("Look sensitivity (swipe): " + TouchControls.LookSensitivity.ToString("0.00"), m_Label);
+            float look = GUILayout.HorizontalSlider(TouchControls.LookSensitivity, 0.2f, 4f);
+            if (!Mathf.Approximately(look, TouchControls.LookSensitivity)) TouchControls.LookSensitivity = look;
+
+            GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
+            GUILayout.Label("Invert vertical look", m_Label, GUILayout.ExpandWidth(true));
+            bool inv = TouchControls.InvertY;
+            if (LayoutButton("NORMAL", !inv ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.InvertY = false;
+            if (LayoutButton("INVERTED", inv ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.InvertY = true;
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
+            GUILayout.Label("Fire mode", m_Label, GUILayout.ExpandWidth(true));
+            bool auto = TouchControls.AutoFire;
+            if (LayoutButton("MANUAL", !auto ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.AutoFire = false;
+            if (LayoutButton("AUTO-FIRE", auto ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.AutoFire = true;
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Auto-fire shoots by itself while the crosshair is on an enemy in range. The FIRE buttons still work.", m_Tiny);
+
+            { bool v = DrawHoldToggleRow("Aim button (ADS)", GameSession.AimToggle, s); if (v != GameSession.AimToggle) GameSession.AimToggle = v; }
+
+            GUILayout.BeginHorizontal("box", GUILayout.Height(48f * s));
+            GUILayout.Label("Joystick", m_Label, GUILayout.ExpandWidth(true));
+            bool floating = TouchControls.FloatingStick;
+            if (LayoutButton("FIXED", !floating ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.FloatingStick = false;
+            if (LayoutButton("FLOATING", floating ? on : off, GUILayout.Width(120f * s), GUILayout.Height(38f * s))) TouchControls.FloatingStick = true;
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Push the joystick past its top edge to sprint. Crouch while sprinting to slide.", m_Tiny);
+
+            GUILayout.Space(6f * s);
+            GUILayout.Label("Button size: " + Mathf.RoundToInt(TouchControls.GlobalScale * 100f) + "%", m_Label);
+            float size = GUILayout.HorizontalSlider(TouchControls.GlobalScale, 0.6f, 1.6f);
+            if (!Mathf.Approximately(size, TouchControls.GlobalScale)) TouchControls.GlobalScale = size;
+            GUILayout.Label("Button opacity: " + Mathf.RoundToInt(TouchControls.Opacity * 100f) + "%", m_Label);
+            float alpha = GUILayout.HorizontalSlider(TouchControls.Opacity, 0.2f, 1f);
+            if (!Mathf.Approximately(alpha, TouchControls.Opacity)) TouchControls.Opacity = alpha;
+
+            GUILayout.EndScrollView();
+
+            GUILayout.BeginHorizontal();
+            if (LayoutButton("EDIT LAYOUT", PanelBlue, GUILayout.Height(40f * s)))
+            {
+                // o editor ocupa o ecrã inteiro; ao sair volta a esta aba
+                m_SettingsOpen = false;
+                TouchControls.BeginEditing(() => { OpenSettings(); m_SettingsTab = SettingsTabTouch; });
+            }
+            if (LayoutButton("RESET LAYOUT", new Color(0.75f, 0.45f, 0.2f), GUILayout.Height(40f * s)))
+            {
+                TouchControls.ResetLayout();
+                m_SettingsMessage = "Default touch layout restored.";
+            }
+            GUILayout.EndHorizontal();
+            if (!string.IsNullOrEmpty(m_SettingsMessage)) GUILayout.Label(m_SettingsMessage, m_Small);
         }
 
         void DrawGameplaySettings(float s)
