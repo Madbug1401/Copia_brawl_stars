@@ -51,14 +51,19 @@ namespace FPSLAN
         /// Um modo fica jogável automaticamente quando existir um valor com um destes nomes no enum GameMode
         /// (ex.: GameMode.GemGrab). Até lá, ao clicar aparece só a mensagem.
         /// </summary>
+        /// O modo História (cooperativo a dois) é o último e não aparece na lista: tem um botão próprio que
+        /// mostra o trailer antes de o escolher (ver <see cref="StoryModeIndex"/>).
         static readonly MenuMode[] s_Modes =
         {
-            new MenuMode("IT TAKES TWO", "The Pelourinho Heist · Lince & Riot", null, "ItTakesTwo", "Coop"),
-            new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
             new MenuMode("GEM RUSH", "Collect and hold the gems", "GEM RUSH is coming soon.", "GemGrab", "GemRush", "PiqueGema"),
-            new MenuMode("SHOWDOWN", "Last one standing · ash storm on Fogo", null, "Showdown"),
-            new MenuMode("GEMAS DO BLOCO 4", "Explora 5 locais da Smart City · NOS Zona", null, "LostGem"),
+            new MenuMode("DEATHMATCH", "Free for all", null, "Deathmatch"),
+            new MenuMode("BATTLE ROYALE", "Last one standing · the storm closes in", null, "Showdown"),
+            new MenuMode("HISTÓRIA", "The Pelourinho Heist · Lince & Riot", null, "ItTakesTwo", "Coop"),
         };
+        /// <summary>Modos na lista do menu (os primeiros de <see cref="s_Modes"/>).</summary>
+        const int ModeListCount = 3;
+        /// <summary>Índice do modo História em <see cref="s_Modes"/> (botão à parte, com trailer).</summary>
+        const int StoryModeIndex = 3;
 
         struct MenuMap
         {
@@ -497,6 +502,7 @@ namespace FPSLAN
 
         void DrawMenuSetupScreen(float ease)
         {
+            if (m_TrailerStart >= 0f) { DrawStoryTrailer(); return; }
             var ctx = m_MSetupCtx;
             bool online = !IsJoinCtx(ctx);   // online e criar servidor local: modo · mapa · personagem
             bool join = IsJoinCtx(ctx);
@@ -510,9 +516,8 @@ namespace FPSLAN
             {
                 MText(title, (step++) + "  GAME MODE", m_MT40, MWhite, TextAnchor.MiddleLeft);
                 DrawTechLine(VL(58, 124, 360, 2), false);
-                float modeStep = s_Modes.Length > 4 ? 46f : s_Modes.Length > 3 ? 54f : 70f;
-                float modeH = s_Modes.Length > 4 ? 40f : s_Modes.Length > 3 ? 46f : 58f;
-                for (int i = 0; i < s_Modes.Length; i++)
+                float modeStep = 70f, modeH = 58f;
+                for (int i = 0; i < ModeListCount; i++)
                 {
                     var r = VL(83, 150 + i * modeStep, 324, modeH);
                     r.x -= slide;
@@ -521,7 +526,7 @@ namespace FPSLAN
                     if (res == MClick.Clicked) SelectMode(i, true);
                 }
                 var mode = s_Modes[Mathf.Clamp(m_MModeSel, 0, s_Modes.Length - 1)];
-                MText(VL(83, 150 + s_Modes.Length * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
+                MText(VL(83, 150 + ModeListCount * modeStep + 2, 324, 24), mode.subtitle, m_MT14, MMuted, TextAnchor.MiddleLeft);
             }
             else
             {
@@ -547,6 +552,15 @@ namespace FPSLAN
                 }
             }
 
+            // ---------------- História: botão à parte; mostra o trailer e depois escolhe o modo
+            if (!join)
+            {
+                var story = VL(83, 458, 324, 52);
+                story.x -= slide;
+                if (MenuButton(story, "▶  HISTÓRIA", 2950, MBtn.Coral, m_MModeSel == StoryModeIndex, m_MT20) == MClick.Clicked)
+                    StartStoryTrailer();
+            }
+
             // ---------------- personagens (direita)
             var charPanel = VR(1051, 64, 367, 472);
             charPanel.x += slide;
@@ -555,19 +569,14 @@ namespace FPSLAN
             MText(new Rect(charPanel.x, charPanel.y + 10 * K, charPanel.width, 36 * K), charStep + "  CHARACTER", m_MT24, MWhite);
             DrawTechLine(new Rect(charPanel.x + 40 * K, charPanel.y + 48 * K, charPanel.width - 80 * K, 2 * K), false);
             int selChar = Mathf.Max(0, MenuCharIndexForHero(m_Hero));
-            float cw = (charPanel.width - 30 * K) / 2f, ch = (charPanel.height - 66 * K) / 3f;
-            for (int i = 0; i < s_Roster.Length; i++)
-            {
-                var cell = new Rect(charPanel.x + 15 * K + (i % 2) * cw, charPanel.y + 60 * K + (i / 2) * ch, cw, ch);
-                if (DrawCharacterCell(cell, i, i == selChar)) SelectMenuCharacter(i);
-            }
+            DrawCharactersByClass(charPanel, selChar);
 
             // ---------------- personagem em destaque (centro)
             float leftEdge = X(407), rightEdge = charPanel.x;
             float stageTop = online ? 14f : 40f, stageH = online ? 514f : 720f;
             var stage = new Rect(leftEdge + 10 * K, Y(stageTop), rightEdge - leftEdge - 20 * K, stageH * K);
             m_BgAnchor = new Vector2(stage.center.x, stage.y + stage.height * 0.5f);
-            bool coop = !join && s_Modes[Mathf.Clamp(m_MModeSel, 0, s_Modes.Length - 1)].title == "IT TAKES TWO";
+            bool coop = !join && MenuCoopSetup;
             DrawCharacterStage(stage, selChar, coop);
 
             // ---------------- 2. mapa (online e criar servidor local)
@@ -586,6 +595,101 @@ namespace FPSLAN
 
             if (MenuButton(new Rect(Screen.width - 250 * K, 14 * K, 150 * K, 40 * K), "‹  BACK", 2900, MBtn.Normal, false, m_MT17) == MClick.Clicked)
                 BackToMain();
+        }
+
+        /// <summary>Personagens agrupados por classe (Tank, Attack, Support, Precision): uma linha por classe.</summary>
+        void DrawCharactersByClass(Rect panel, int selChar)
+        {
+            var classes = new[] { BrawlerClass.Tank, BrawlerClass.Attack, BrawlerClass.Support, BrawlerClass.Precision };
+            float top = panel.y + 58 * K, rowH = (panel.height - 66 * K) / classes.Length;
+            float labelW = 92 * K, cellW = (panel.width - 30 * K - labelW) / 2f;
+            var members = new List<int>(2);
+            for (int c = 0; c < classes.Length; c++)
+            {
+                var cls = classes[c];
+                var col = BrawlerClasses.ColorOf(cls);
+                var row = new Rect(panel.x + 15 * K, top + c * rowH, panel.width - 30 * K, rowH - 4 * K);
+                MFill(row, new Color(col.r * 0.12f, col.g * 0.12f, col.b * 0.12f, 0.55f));
+                MFill(new Rect(row.x, row.y, 3 * K, row.height), col);
+                MTex(new Rect(row.x + labelW / 2f - 13 * K, row.y + row.height / 2f - 24 * K, 26 * K, 26 * K), ClassIcon(cls), col, ScaleMode.ScaleToFit);
+                MText(new Rect(row.x + 4 * K, row.y + row.height / 2f + 4 * K, labelW - 4 * K, 20 * K), BrawlerClasses.Name(cls), m_MT12, col);
+                members.Clear();
+                for (int i = 0; i < s_Roster.Length; i++)
+                    if (BrawlerClasses.Of(s_Roster[i].brawlerId) == cls) members.Add(i);
+                for (int k = 0; k < members.Count; k++)
+                {
+                    var cell = new Rect(row.x + labelW + k * cellW, row.y + 2 * K, cellW, row.height - 2 * K);
+                    if (DrawCharacterCell(cell, members[k], members[k] == selChar)) SelectMenuCharacter(members[k]);
+                }
+            }
+        }
+
+        // ---------------- trailer provisório do modo História (imagens e títulos; o vídeo final substitui-o)
+        float m_TrailerStart = -1f;
+        const float TrailerLength = 12f;
+
+        void StartStoryTrailer()
+        {
+            m_TrailerStart = Time.unscaledTime;
+            GUI.FocusControl(null);
+        }
+
+        void EndStoryTrailer()
+        {
+            m_TrailerStart = -1f;
+            SelectMode(StoryModeIndex, true);
+        }
+
+        void DrawStoryTrailer()
+        {
+            float t = Time.unscaledTime - m_TrailerStart;
+            var e = Event.current;
+            bool skip = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return);
+            var screen = new Rect(0, 0, Screen.width, Screen.height);
+            MFill(screen, Color.black);
+            float A(float from, float to) => Mathf.Clamp01((t - from) / 0.6f) * Mathf.Clamp01((to - t) / 0.6f);
+
+            // 1. Cidade Velha: a ilha aproxima-se devagar
+            float a1 = A(0f, 5f);
+            if (a1 > 0f)
+            {
+                var map = MenuTexture("map_santiago");
+                float z = 1.05f + 0.08f * t / 5f;
+                var r = new Rect(screen.center.x - screen.width * z / 2f, screen.center.y - screen.height * z / 2f, screen.width * z, screen.height * z);
+                if (map != null) MTex(r, map, new Color(0.75f, 0.75f, 0.8f, a1), ScaleMode.ScaleAndCrop);
+                MText(new Rect(0, screen.height * 0.38f, screen.width, 60 * K), "HISTÓRIA", m_MT40, new Color(1f, 1f, 1f, a1));
+                MText(new Rect(0, screen.height * 0.38f + 58 * K, screen.width, 30 * K), "Cidade Velha · Santiago", m_MT20, Fade(MCyan, a1));
+            }
+            // 2. Lince e Riot
+            float a2 = A(4.6f, 9f);
+            if (a2 > 0f)
+            {
+                float half = screen.width * 0.32f, slideIn = (1f - Mathf.Clamp01((t - 4.6f) / 1.2f)) * 60f * K;
+                int lince = MenuCharIndexByKey("lince"), riot = MenuCharIndexByKey("riot");
+                if (lince >= 0) DrawCharacterArt(new Rect(screen.center.x - half - slideIn, screen.height * 0.12f, half, screen.height * 0.66f), lince, a2);
+                if (riot >= 0) DrawCharacterArt(new Rect(screen.center.x + slideIn, screen.height * 0.12f, half, screen.height * 0.66f), riot, a2);
+                MText(new Rect(0, screen.height * 0.8f, screen.width, 50 * K), "LINCE  &  RIOT", m_MT40, new Color(1f, 1f, 1f, a2));
+            }
+            // 3. Título da missão
+            float a3 = A(8.6f, TrailerLength + 1f);
+            if (a3 > 0f)
+            {
+                var logo = MenuTexture("game_logo");
+                float ls = Mathf.Min(screen.width, screen.height) * 0.36f;
+                if (logo != null) MTex(new Rect(screen.center.x - ls / 2f, screen.height * 0.12f, ls, ls), logo, new Color(1f, 1f, 1f, a3), ScaleMode.ScaleToFit);
+                MText(new Rect(0, screen.height * 0.12f + ls + 16 * K, screen.width, 50 * K), MatchManager.CoopMissionTitle, m_MT40, Fade(MCoral, a3));
+                MText(new Rect(0, screen.height * 0.12f + ls + 66 * K, screen.width, 26 * K), "2 jogadores · cooperativo", m_MT17, new Color(1f, 1f, 1f, a3));
+            }
+            if (MenuButton(new Rect(Screen.width - 200 * K, Screen.height - 74 * K, 160 * K, 44 * K), "SALTAR  ›", 2951, MBtn.Normal, false, m_MT17) == MClick.Clicked)
+                skip = true;
+            if (skip) { if (e.type == EventType.KeyDown) e.Use(); EndStoryTrailer(); }
+            else if (t >= TrailerLength) EndStoryTrailer();
+        }
+
+        static int MenuCharIndexByKey(string key)
+        {
+            for (int i = 0; i < s_Roster.Length; i++) if (s_Roster[i].key == key) return i;
+            return -1;
         }
 
         void SelectMode(int i, bool notify)
@@ -613,7 +717,7 @@ namespace FPSLAN
             {
                 // modo ainda não existe: mostra a mensagem e mantém o modo jogável escolhido
                 // (o IT TAKES TWO fica selecionado para se ver a pré-visualização a dois)
-                if (s_Modes[i].title == "IT TAKES TWO") m_MModeSel = i;
+                if (i == StoryModeIndex) m_MModeSel = i;
                 if (notify) MenuNotice(s_Modes[i].unavailableMessage);
             }
         }

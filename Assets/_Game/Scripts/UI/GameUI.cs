@@ -912,7 +912,7 @@ namespace FPSLAN
             {
                 case GameMode.Wipeout: return "WIPEOUT · Team eliminations";
                 case GameMode.Knockout: return "KNOCKOUT · Best of three";
-                case GameMode.Showdown: return "SHOWDOWN · Last character standing";
+                case GameMode.Showdown: return "BATTLE ROYALE · Last character standing";
                 case GameMode.ItTakesTwo: return "IT TAKES TWO · Two-player co-op";
                 case GameMode.GemGrab: return "GEM RUSH · Hold 10 gems as a team";
                 default: return "DEATHMATCH · Free for all";

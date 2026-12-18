@@ -154,10 +154,10 @@ namespace FPSLAN
             float cx = Screen.width / 2f;
             var top = new Rect(cx - 210 * s, 24 * s, 420 * s, match.IsCoop ? 104 * s : 88 * s);
             HudPlate(top, new Color(0.13f, 0.27f, 0.4f, 0.68f), HudCyan, 4 * s);
-            string mode = match.IsCoop ? "IT TAKES TWO" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
+            string mode = match.IsCoop ? "HISTÓRIA" : match.Mode.Value == GameMode.GemGrab ? "GEM RUSH" :
                 match.Mode.Value == GameMode.LostGem ? "GEMAS DO BLOCO 4" :
                 match.Mode.Value == GameMode.Wipeout ? "WIPEOUT" : match.Mode.Value == GameMode.Knockout ?
-                "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ? "SHOWDOWN" : "DEATHMATCH";
+                "KNOCKOUT · ROUND " + match.RoundNumber.Value : match.Mode.Value == GameMode.Showdown ? "BATTLE ROYALE" : "DEATHMATCH";
             float remaining = Mathf.Max(0, match.TimeRemaining);
             string timer = match.Phase.Value == MatchPhase.Playing ? $"{(int)(remaining / 60)}:{(int)(remaining % 60):00}" : "FINISHED";
             if (match.IsCoop && match.Phase.Value == MatchPhase.Playing)
