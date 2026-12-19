@@ -44,6 +44,8 @@ namespace FPSLAN
         public float matchMinutes = 8f;
         public float resultsSeconds = 8f;
         public int wipeoutTeamKillLimit = 10;
+        /// <summary>Eliminações da equipa para ganhar o Deathmatch em equipa (sincronizado para o placar "FIRST TO").</summary>
+        public readonly NetworkVariable<int> TeamKillGoal = new NetworkVariable<int>(10);
         public float knockoutRoundSeconds = 90f;
         public float knockoutIntermissionSeconds = 4f;
 
@@ -232,7 +234,7 @@ namespace FPSLAN
             Mode.Value = overrideMenuMode ? sceneMode : MenuSelectedMode;
 
             Competitive.Value = MenuSelectedCompetitive;
-            if (Mode.Value == GameMode.Wipeout) wipeoutTeamKillLimit = TeamKillLimit(MenuTeamSize);
+            if (Mode.Value == GameMode.Wipeout) { wipeoutTeamKillLimit = TeamKillLimit(MenuTeamSize); TeamKillGoal.Value = wipeoutTeamKillLimit; }
             MatchId.Value = new FixedString64Bytes(System.Guid.NewGuid().ToString("N"));
             Phase.Value = MatchPhase.Playing;
             WinnerName.Value = default;

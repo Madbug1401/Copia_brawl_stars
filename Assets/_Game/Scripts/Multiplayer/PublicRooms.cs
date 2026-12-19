@@ -281,11 +281,11 @@ namespace FPSLAN
                 case GameMode.Showdown:
                 {
                     var v = mm != null && mm.IsSpawned ? mm.ShowdownVariantVar.Value : MatchManager.MenuShowdownVariant;
-                    return "Showdown " + (v == ShowdownVariant.Quads ? "Quads" : v == ShowdownVariant.Duos ? "Duos" : "Solo");
+                    return "Battle Royale " + (v == ShowdownVariant.Quads ? "Quads" : v == ShowdownVariant.Duos ? "Duos" : "Solo");
                 }
                 case GameMode.LostGem: return "Lost Gem";
                 case GameMode.Knockout: return "Knockout";
-                case GameMode.Wipeout: return "Wipeout";
+                case GameMode.Wipeout: return "Team Deathmatch";
                 default: return "Deathmatch";
             }
         }

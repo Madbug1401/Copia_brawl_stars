@@ -310,6 +310,8 @@ namespace FPSLAN
                 case GameMode.GemGrab: return "Gem Rush";
                 case GameMode.ItTakesTwo: return "It Takes Two";
                 case GameMode.LostGem: return "Gemas do Bloco 4";
+                case GameMode.Wipeout: return "Team Deathmatch";
+                case GameMode.Showdown: return "Battle Royale";
                 default: return mode.ToString();
             }
         }

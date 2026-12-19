@@ -188,7 +188,9 @@ namespace FPSLAN
             string detail = match.Mode.Value == GameMode.Deathmatch ? "TARGET " + match.killLimit +
                 (leader != null && leader.Kills.Value > 0 ? " · LEADER " + leader.DisplayName : "") :
                 match.Mode.Value == GameMode.Showdown ? (match.IsShowdownOnline ? match.ShowdownHudDetail() : "ALIVE " + match.AlivePlayerCount) :
-                match.Mode.Value == GameMode.GemGrab ? "" : $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED";
+                match.Mode.Value == GameMode.GemGrab ? "" :
+                match.Mode.Value == GameMode.Wipeout ? $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED · FIRST TO {match.TeamKillGoal.Value}" :
+                $"BLUE {match.BlueScore.Value} — {match.RedScore.Value} RED";
             HudLabel(new Rect(top.x - 15 * s, y + 37 * s, top.width + 30 * s, 20 * s), detail, m_HudSmall, Color.white);
         }
 
