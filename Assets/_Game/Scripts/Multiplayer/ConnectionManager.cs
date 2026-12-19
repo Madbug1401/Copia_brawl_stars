@@ -28,6 +28,8 @@ namespace FPSLAN
 
         public string Status { get; private set; } = "";
         public bool IsConnecting { get; private set; }
+        /// <summary>A ligar, a criar a sala online ou à espera do Relay (o ecrã de loading fica enquanto isto for verdade).</summary>
+        public bool IsBusy => IsConnecting || m_RelayPending;
         /// <summary>Porta em que este PC está a servir (anunciada aos clientes pela LanDiscovery).</summary>
         public ushort HostPort { get; private set; } = DefaultPort;
 
@@ -86,7 +88,11 @@ namespace FPSLAN
                 return false;
             }
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == scene)
-                return Host(port, online);
+            {
+                bool hosted = Host(port, online);
+                if (hosted) LoadingScreen.Begin(mapKey, false);
+                return hosted;
+            }
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {
                 Status = "Scene unavailable: " + scene;
@@ -97,7 +103,8 @@ namespace FPSLAN
             s_HostOnline = online;
             s_HostAfterLoad = true;
             IsConnecting = true;
-            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
+            var load = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
+            LoadingScreen.Begin(mapKey, false, load);
             return true;
         }
 
@@ -234,6 +241,7 @@ namespace FPSLAN
 
             bool ok = NM.StartClient();
             IsConnecting = ok;
+            if (ok) LoadingScreen.Begin(null, true);
             m_ConnectStartedAt = Time.unscaledTime;
             m_ConnectTarget = port == DefaultPort ? ip : ip + ":" + port;
             Status = ok ? "Connecting to " + m_ConnectTarget + "..." : "Invalid address.";
@@ -270,6 +278,7 @@ namespace FPSLAN
 
         public void Leave()
         {
+            LoadingScreen.Abort();
             GameUI.ClearPendingBots();
             m_RelayPending = false;
             IsOnline = false;
@@ -333,6 +342,7 @@ namespace FPSLAN
                 Status = "Invalid room code. Use the code shown on the host's screen.";
                 return false;
             }
+            LoadingScreen.Begin(null, true);
             JoinRelayAsync(code);
             return true;
         }

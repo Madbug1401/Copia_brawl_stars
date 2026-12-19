@@ -907,7 +907,7 @@ namespace FPSLAN
             Prefs.SetInt("fpslan.mode", value);
         }
 
-        static string GameModeLabel(GameMode mode)
+        internal static string GameModeLabel(GameMode mode)
         {
             switch (mode)
             {
