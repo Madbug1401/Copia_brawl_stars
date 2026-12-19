@@ -998,7 +998,9 @@ namespace FPSLAN
                 case RigStyle.Shotgun: m_Pump = 0f; break;
             }
             // O arco já tem uma subida progressiva em ElencoView.
-            if (super && !m_SuperMode && !(Style == RigStyle.Bow && m_Elenco != null)) m_Raise = 1f;
+            // Especiais armados com X (Riot, Lupus, Mr.S, N.Cage) também fazem o lançamento; Minigun e tiro fatal não
+            bool modeWeapon = m_SuperMode && (Style == RigStyle.DualSMG || Style == RigStyle.Sniper);
+            if (super && !modeWeapon && !(Style == RigStyle.Bow && m_Elenco != null)) m_Raise = 1f;
         }
 
         /// <summary>Especial em modo: transformação das armas (Ekko) ou mira armada (Lince).</summary>

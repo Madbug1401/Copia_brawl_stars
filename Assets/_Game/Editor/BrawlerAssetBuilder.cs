@@ -35,6 +35,13 @@ namespace FPSLAN.EditorTools
             Build();
         }
 
+        /// <summary>Especial armado com X e disparado com o botão de tiro (1 disparo, cancelável, gasta ao disparar).</summary>
+        static SuperModeSettings ArmedSuper(string label) => new SuperModeSettings
+        {
+            label = label, duration = 0f, maxShots = 1, shotCooldown = 0.3f, activationDelay = 0.15f,
+            consumeOnFirstShot = true, cancellable = true,
+        };
+
         public static void Build()
         {
             EnsureFolder(BrawlersRoot);
@@ -173,7 +180,8 @@ namespace FPSLAN.EditorTools
             }, v => { v.color = new Color(1f, 0.5f, 0.25f); v.scale = 1f; v.sound = Sound.Lob; v.impactSound = Sound.Explosion; });
 
             b.primary = new PrimaryAttackDefinition { attack = main, maxCharges = 3, reloadTimePerCharge = 1.35f, cooldown = 0.55f };
-            b.super = new SuperDefinition { attack = super, chargeRequired = 160f };
+            b.super = new SuperDefinition { attack = super, chargeRequired = 160f, activation = SuperActivation.Mode,
+                mode = ArmedSuper("Mega TNT") };
 
             b.firstPerson = new FirstPersonPresentation
             {
@@ -243,7 +251,8 @@ namespace FPSLAN.EditorTools
             }, v => { v.color = new Color(0.45f, 0.9f, 0.35f); v.scale = 1f; v.sound = Sound.Lob; v.impactSound = Sound.Snare; });
 
             b.primary = new PrimaryAttackDefinition { attack = main, maxCharges = 3, reloadTimePerCharge = 1.6f, cooldown = 0.6f };
-            b.super = new SuperDefinition { attack = super, chargeRequired = 170f };
+            b.super = new SuperDefinition { attack = super, chargeRequired = 170f, activation = SuperActivation.Mode,
+                mode = ArmedSuper("Trap Set") };
 
             b.firstPerson = new FirstPersonPresentation
             {
@@ -311,7 +320,8 @@ namespace FPSLAN.EditorTools
             }, v => { v.color = new Color(0.5f, 1f, 0.35f); v.scale = 1f; v.style = ProjectileStyle.Grenade; v.sound = Sound.Lob; v.impactSound = Sound.PoisonHiss; });
 
             b.primary = new PrimaryAttackDefinition { attack = main, maxCharges = 3, reloadTimePerCharge = 1.8f, cooldown = 0.65f };
-            b.super = new SuperDefinition { attack = super, chargeRequired = 150f };
+            b.super = new SuperDefinition { attack = super, chargeRequired = 150f, activation = SuperActivation.Mode,
+                mode = ArmedSuper("Toxic Smoke") };
 
             b.firstPerson = new FirstPersonPresentation
             {
@@ -378,7 +388,8 @@ namespace FPSLAN.EditorTools
             }, v => { v.color = new Color(1f, 0.35f, 0.15f); v.scale = 1.4f; v.style = ProjectileStyle.Pellet; v.sound = Sound.Shotgun; v.impactSound = Sound.Hit; });
 
             b.primary = new PrimaryAttackDefinition { attack = main, maxCharges = 3, reloadTimePerCharge = 1.5f, cooldown = 0.55f };
-            b.super = new SuperDefinition { attack = super, chargeRequired = 230f };
+            b.super = new SuperDefinition { attack = super, chargeRequired = 230f, activation = SuperActivation.Mode,
+                mode = ArmedSuper("Breach Blast") };
 
             b.firstPerson = new FirstPersonPresentation
             {

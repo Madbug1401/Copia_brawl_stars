@@ -212,7 +212,22 @@ namespace FPSLAN.Tests
             var e = b.super.attack.effect;
             Assert.Greater(e.knockback, 0f, "empurrão");
             Assert.GreaterOrEqual(e.coverDamage, 100, "destrói cobertura");
-            Assert.AreEqual(SuperActivation.Instant, b.super.activation);
+            Assert.AreEqual(SuperActivation.Mode, b.super.activation, "armado com X, disparado no tiro");
+        }
+
+        [Test]
+        public void ArmedSupers_RiotLupusMrSNCage_EquipWithXAndFireOnTrigger()
+        {
+            foreach (var id in new[] { "shotgunner", "artillery", "sprayer", "trapper" })
+            {
+                var s = Get(id).super;
+                Assert.IsTrue(s.IsMode, id + ": X equipa");
+                Assert.AreEqual(1, s.mode.maxShots, id + ": um disparo");
+                Assert.IsTrue(s.mode.consumeOnFirstShot, id + ": a carga só se gasta ao disparar");
+                Assert.IsTrue(s.mode.cancellable, id + ": X outra vez guarda o especial");
+                Assert.AreEqual(0f, s.mode.duration, id + ": fica armado até disparar");
+                Assert.IsFalse(string.IsNullOrEmpty(s.mode.label), id + ": nome no HUD");
+            }
         }
 
         // ------------------------------------------------------------------ Lupus Marinus

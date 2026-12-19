@@ -771,7 +771,9 @@ namespace FPSLAN
             AttackDefinition attack = null;
             if (b != null)
             {
-                if (m_Player.Combat.SuperReady && b.super.attack != null && b.super.attack.delivery != null && b.super.attack.delivery.UsesTargetPoint) attack = b.super.attack;
+                // Especial em modo: só mostra a trajetória dele depois de armado (X); instantâneo: quando está pronto
+                bool superAim = b.super.IsMode ? m_Player.Combat.InSuperMode : m_Player.Combat.SuperReady;
+                if (superAim && b.super.attack != null && b.super.attack.delivery != null && b.super.attack.delivery.UsesTargetPoint) attack = b.super.attack;
                 else if (b.primary.attack != null && b.primary.attack.delivery != null && b.primary.attack.delivery.UsesTargetPoint) attack = b.primary.attack;
             }
 

@@ -34,15 +34,15 @@ MonoBehaviour:
     attack: {fileID: 11400000, guid: 172ea680203a2f640814c89e7a0f0778, type: 2}
     chargeRequired: 150
     passiveChargePerSecond: 0
-    activation: 0
+    activation: 1
     mode:
-      label: 
+      label: Toxic Smoke
       duration: 0
       maxShots: 1
       shotCooldown: 0.3
-      activationDelay: 0.35
-      consumeOnFirstShot: 0
-      cancellable: 0
+      activationDelay: 0.15
+      consumeOnFirstShot: 1
+      cancellable: 1
   melee:
     damage: 42
     range: 2.25
