@@ -203,9 +203,14 @@ namespace FPSLAN
             string timer = match.Phase.Value == MatchPhase.Playing ? $"{(int)(remaining / 60)}:{(int)(remaining % 60):00}" : "";
             if (match.IsCoop)
                 timer = match.Phase.Value == MatchPhase.Playing && match.IsRoundIntermission.Value ? $"0:{Mathf.CeilToInt(remaining):00}" : "";
+            // Showdown Online à espera de jogadores/equipas completas: o relógio não conta, mostra porquê.
+            bool showdownWaiting = match.IsShowdownOnline && match.ShowdownWaiting.Value && match.Phase.Value == MatchPhase.Playing;
+            if (showdownWaiting) timer = "WAITING";
             var top = new Rect(Screen.width / 2f - 80 * s, 14 * s, 160 * s, 32 * s);
             if (timer.Length > 0)
-                HudLabel(top, timer, m_HudNumber, remaining <= 30 && !match.IsCoop ? new Color(1f, 0.56f, 0.4f) : Color.white);
+                HudLabel(top, timer, m_HudNumber, remaining <= 30 && !match.IsCoop && !showdownWaiting ? new Color(1f, 0.56f, 0.4f) : Color.white);
+            if (showdownWaiting)
+                HudLabel(new Rect(0, top.yMax + 4 * s, Screen.width, 22 * s), match.ShowdownHudDetail(), m_HudSmall, Color.white);
             if (match.IsCoop) DrawCoopHud(me, match, new Rect(top.x, top.y, top.width, 40 * s), s);
         }
 
