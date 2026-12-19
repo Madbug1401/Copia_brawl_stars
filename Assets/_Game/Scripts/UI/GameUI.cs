@@ -289,7 +289,7 @@ namespace FPSLAN
             bool wasInGame = m_InGame;
             m_InGame = NM != null && NM.IsListening && PlayerNetwork.Local != null;
             if (m_InGame && !wasInGame) ReleaseMenuTextures(keepPortraits: true);
-            MenuAudio.SetMenuMusic(!m_InGame, m_MScreen == MenuScreen.Setup);   // música do menu fora das partidas
+            MenuAudio.SetMenuMusic(!m_InGame && !TrailerVideoPlaying, m_MScreen == MenuScreen.Setup);   // música do menu fora das partidas
             UpdateMatchAudio();
 
             if (!m_InGame) m_Paused = false;

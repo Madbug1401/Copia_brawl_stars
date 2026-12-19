@@ -662,19 +662,63 @@ namespace FPSLAN
             }
         }
 
-        // ---------------- trailer provisório do modo História (imagens e títulos; o vídeo final substitui-o)
+        // ---------------- trailer do modo História: vídeo em StreamingAssets (se faltar ou falhar, o trailer provisório)
         float m_TrailerStart = -1f;
         const float TrailerLength = 12f;
+        const string StoryTrailerFile = "Trailers/story_trailer.mp4";
+        UnityEngine.Video.VideoPlayer m_TrailerVideo;
+        bool m_TrailerVideoFailed, m_TrailerVideoEnded;
+
+        /// <summary>O vídeo do trailer está a passar (a música do menu cala-se).</summary>
+        bool TrailerVideoPlaying => m_TrailerStart >= 0f && m_TrailerVideo != null && !m_TrailerVideoFailed && !m_TrailerVideoEnded;
 
         void StartStoryTrailer()
         {
             m_TrailerStart = Time.unscaledTime;
             GUI.FocusControl(null);
+            StartTrailerVideo();
+        }
+
+        void StartTrailerVideo()
+        {
+            m_TrailerVideoFailed = m_TrailerVideoEnded = false;
+            string path = System.IO.Path.Combine(Application.streamingAssetsPath, StoryTrailerFile);
+            if (!System.IO.File.Exists(path))
+            {
+                Debug.LogWarning("[Trailer] Vídeo em falta: " + path);
+                m_TrailerVideoFailed = true;
+                return;
+            }
+            if (m_TrailerVideo == null)
+            {
+                var go = new GameObject("StoryTrailerVideo");
+                go.transform.SetParent(transform, false);
+                m_TrailerVideo = go.AddComponent<UnityEngine.Video.VideoPlayer>();
+                m_TrailerVideo.playOnAwake = false;
+                m_TrailerVideo.isLooping = false;
+                m_TrailerVideo.skipOnDrop = true;
+                m_TrailerVideo.renderMode = UnityEngine.Video.VideoRenderMode.APIOnly;
+                m_TrailerVideo.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.Direct;
+                m_TrailerVideo.loopPointReached += _ => m_TrailerVideoEnded = true;
+                m_TrailerVideo.errorReceived += (_, msg) => { Debug.LogWarning("[Trailer] " + msg); m_TrailerVideoFailed = true; };
+            }
+            m_TrailerVideo.source = UnityEngine.Video.VideoSource.Url;
+            m_TrailerVideo.url = path;
+            m_TrailerVideo.controlledAudioTrackCount = 1;
+            m_TrailerVideo.EnableAudioTrack(0, true);
+            m_TrailerVideo.SetDirectAudioVolume(0, GameSession.Muted ? 0f : Mathf.Clamp01(GameSession.MasterVolume));
+            m_TrailerVideo.Play();
+        }
+
+        void StopTrailerVideo()
+        {
+            if (m_TrailerVideo != null && m_TrailerVideo.isPlaying) m_TrailerVideo.Stop();
         }
 
         void EndStoryTrailer()
         {
             m_TrailerStart = -1f;
+            StopTrailerVideo();
             SelectMode(StoryModeIndex, true);
             m_MStoryEntry = true;
             OpenSetup(SetupContext.LocalHost);
@@ -689,6 +733,23 @@ namespace FPSLAN
             bool skip = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return);
             var screen = new Rect(0, 0, Screen.width, Screen.height);
             MFill(screen, Color.black);
+
+            // Vídeo do trailer (se não arrancar em 10 s, passa ao trailer provisório)
+            if (m_TrailerVideo != null && !m_TrailerVideoFailed)
+            {
+                if (!m_TrailerVideo.isPrepared && t > 10f) { m_TrailerVideoFailed = true; StopTrailerVideo(); m_TrailerStart = Time.unscaledTime; }
+                else
+                {
+                    var tex = m_TrailerVideo.texture;
+                    if (tex != null) GUI.DrawTexture(screen, tex, ScaleMode.ScaleToFit, false);
+                    else MText(new Rect(0, screen.height * 0.47f, screen.width, 30 * K), "LOADING...", m_MT17, MMuted);
+                    if (MenuButton(new Rect(Screen.width - 200 * K, Screen.height - 74 * K, 160 * K, 44 * K), "SKIP  ›", 2951, MBtn.Normal, false, m_MT17) == MClick.Clicked)
+                        skip = true;
+                    if (skip) { if (e.type == EventType.KeyDown) e.Use(); EndStoryTrailer(); }
+                    else if (m_TrailerVideoEnded) EndStoryTrailer();
+                    return;
+                }
+            }
             float A(float from, float to) => Mathf.Clamp01((t - from) / 0.6f) * Mathf.Clamp01((to - t) / 0.6f);
 
             // 1. Cidade Velha: a ilha aproxima-se devagar

@@ -49,3 +49,7 @@ crashlytics-build.properties
 
 # Builds zipadas (demasiado grandes para o GitHub)
 *.zip
+
+# Trailer da História (255 MB: passa do limite de 100 MB do GitHub; fica só local e entra na build)
+Assets/StreamingAssets/Trailers/
+Assets/StreamingAssets/Trailers.meta
