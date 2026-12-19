@@ -41,7 +41,10 @@ namespace FPSLAN
 
         public int PlayerLevel => m_Ctx.XP.PlayerLevel;
         public long PlayerXp => m_Ctx.Profile.playerXp;
-        public int CharacterLevel(string brawlerId) => m_Ctx.XP.CharacterLevel(brawlerId);
+        /// <summary>Nível evoluído da personagem (o que conta nas partidas).</summary>
+        public int CharacterLevel(string brawlerId) => m_Ctx.Evolution.Level(brawlerId);
+        /// <summary>Nível que o XP da personagem já permite (o relatório da partida mostra este).</summary>
+        public int CharacterXpLevel(string brawlerId) => m_Ctx.XP.CharacterXpLevel(brawlerId);
 
         public int AddPlayerXp(int amount, string source) => m_Ctx.XP.AddPlayerXp(amount, source);
 
@@ -121,7 +124,7 @@ namespace FPSLAN
             report.levelBefore = report.levelAfter = PlayerLevel;
             var character = profile.Character(brawlerId, !string.IsNullOrEmpty(brawlerId));
             report.characterXpBefore = report.characterXpAfter = character != null ? character.xp : 0;
-            report.characterLevelBefore = report.characterLevelAfter = CharacterLevel(brawlerId);
+            report.characterLevelBefore = report.characterLevelAfter = CharacterXpLevel(brawlerId);
             if (!r.participated) return; // partida não válida: só fica registada (sem XP)
 
             stats.validMatches++;
@@ -144,7 +147,7 @@ namespace FPSLAN
             report.playerXpAfter = profile.playerXp;
             report.levelAfter = PlayerLevel;
             report.characterXpAfter = character != null ? character.xp : 0;
-            report.characterLevelAfter = CharacterLevel(brawlerId);
+            report.characterLevelAfter = CharacterXpLevel(brawlerId);
 
             // Moedas
             if (r.coins > 0) m_Ctx.Inventory.AddCoins(r.coins);

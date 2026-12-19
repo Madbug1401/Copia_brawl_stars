@@ -35,10 +35,20 @@ MonoBehaviour:
     linearXp: 25
     quadraticXp: 0
   characterLevels:
-    maxLevel: 10
-    baseXp: 80
-    linearXp: 40
+    maxLevel: 30
+    baseXp: 60
+    linearXp: 12
     quadraticXp: 0
+  evolutionStartPower: 0.7
+  evolutionStartUtility: 0.8
+  formStartLevels: 010000000b00000015000000
+  formNames:
+  - RECRUIT
+  - VETERAN
+  - LEGEND
+  evolveBaseCost: 8
+  evolvePerLevelCost: 3
+  formCosts: 64000000c8000000
   maxUpgradeLevel: 5
   upgradeCosts: 64000000c80000005e010000f4010000bc020000
   characterLevelsPerUpgradeLevel: 2

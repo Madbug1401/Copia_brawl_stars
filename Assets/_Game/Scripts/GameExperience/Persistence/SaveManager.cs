@@ -202,8 +202,37 @@ namespace FPSLAN
             {
                 data.version = 1;
             }
-            // Futuras: if (data.version < 2) { ...; data.version = 2; }
+            // v1 → v2: as melhorias compradas com moedas deram lugar à evolução (XP + moedas). Devolve as moedas
+            // gastas em melhorias e começa a evolução no nível 1 (o XP já ganho fica, pronto a evoluir).
+            if (data.version < 2)
+            {
+                if (data.characters != null)
+                    foreach (var c in data.characters)
+                    {
+                        if (c == null) continue;
+                        data.coins += LegacyUpgradeRefund(c.upgrades);
+                        if (c.upgrades != null) for (int i = 0; i < c.upgrades.Length; i++) c.upgrades[i] = 0;
+                        c.evolution = 1;
+                    }
+                data.version = 2;
+            }
+            // Futuras: if (data.version < 3) { ...; data.version = 3; }
             data.version = ProfileData.CurrentVersion;
+        }
+
+        /// <summary>Custos das antigas melhorias (v1): 100, 200, 350, 500, 700 por nível.</summary>
+        static readonly int[] s_LegacyUpgradeCosts = { 100, 200, 350, 500, 700 };
+
+        /// <summary>Moedas gastas nas antigas melhorias de uma personagem (cada atributo tinha no máximo 5 níveis;
+        /// valores maiores são inválidos e não dão moedas a mais).</summary>
+        public static int LegacyUpgradeRefund(int[] upgrades)
+        {
+            if (upgrades == null) return 0;
+            int total = 0;
+            foreach (var lv in upgrades)
+                for (int l = 0; l < Mathf.Clamp(lv, 0, s_LegacyUpgradeCosts.Length); l++)
+                    total += s_LegacyUpgradeCosts[Mathf.Min(l, s_LegacyUpgradeCosts.Length - 1)];
+            return total;
         }
 
         /// <summary>Valida e corrige valores impossíveis (negativos, listas nulas, duplicados, tamanhos).</summary>
@@ -234,6 +263,7 @@ namespace FPSLAN
                 c.xp = Math.Max(0, c.xp);
                 if (c.upgrades == null || c.upgrades.Length != 6) Array.Resize(ref c.upgrades, 6);
                 for (int i = 0; i < c.upgrades.Length; i++) c.upgrades[i] = Mathf.Clamp(c.upgrades[i], 0, 20);
+                c.evolution = Mathf.Clamp(c.evolution, 1, 255);
             }
             d.quests.RemoveAll(q => q == null || string.IsNullOrEmpty(q.questId));
             foreach (var q in d.quests)

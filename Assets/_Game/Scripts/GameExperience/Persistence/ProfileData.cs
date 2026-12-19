@@ -10,7 +10,7 @@ namespace FPSLAN
     [Serializable]
     public class ProfileData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public string playerId = "";
@@ -74,7 +74,9 @@ namespace FPSLAN
         public string brawlerId = "";
         public long xp;
         public int matches;
-        /// <summary>Nível de melhoria por atributo, na ordem de UpgradeStat.</summary>
+        /// <summary>Nível evoluído (1 = RECRUIT inicial). O XP pode estar à frente: falta pagar a evolução.</summary>
+        public int evolution = 1;
+        /// <summary>Antigo: nível de melhoria por atributo (até à v1). Reembolsado e posto a 0 na migração para a v2.</summary>
         public int[] upgrades = new int[6];
 
         public int Upgrade(UpgradeStat stat)

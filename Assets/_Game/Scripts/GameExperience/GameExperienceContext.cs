@@ -73,7 +73,7 @@ namespace FPSLAN
         public RewardManager Rewards { get; }
         public XPManager XP { get; }
         public PlayerProgressionManager Progression { get; }
-        public CharacterUpgradeManager Upgrades { get; }
+        public CharacterEvolutionManager Evolution { get; }
         public SkinManager Skins { get; }
         public QuestManager Quests { get; }
 
@@ -99,7 +99,7 @@ namespace FPSLAN
             Rewards = new RewardManager(this);
             XP = new XPManager(this);
             Progression = new PlayerProgressionManager(this);
-            Upgrades = new CharacterUpgradeManager(this);
+            Evolution = new CharacterEvolutionManager(this);
             Skins = new SkinManager(this);
             Quests = new QuestManager(this);
 
@@ -206,9 +206,7 @@ namespace FPSLAN
             var l = new PlayerLoadout();
             var skin = ctx.Skins.EquippedSkinFor(SkinTarget.Brawler, brawlerId);
             l.skinHash = skin != null ? skin.StableHash : 0;
-            l.characterLevel = (byte)Mathf.Clamp(ctx.Progression.CharacterLevel(brawlerId), 1, 255);
-            foreach (UpgradeStat stat in Enum.GetValues(typeof(UpgradeStat)))
-                l.SetUpgrade(stat, ctx.Upgrades.Level(brawlerId, stat));
+            l.characterLevel = (byte)Mathf.Clamp(ctx.Evolution.Level(brawlerId), 1, 255);
             return l;
         }
     }

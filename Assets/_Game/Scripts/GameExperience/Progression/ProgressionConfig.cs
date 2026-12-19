@@ -144,7 +144,21 @@ namespace FPSLAN
 
         [Header("Níveis")]
         public LevelCurve playerLevels = new LevelCurve { maxLevel = 50, baseXp = 100, linearXp = 25, quadraticXp = 0f };
-        public LevelCurve characterLevels = new LevelCurve { maxLevel = 10, baseXp = 80, linearXp = 40, quadraticXp = 0f };
+        public LevelCurve characterLevels = new LevelCurve { maxLevel = 30, baseXp = 60, linearXp = 12, quadraticXp = 0f };
+
+        [Header("Evolução das personagens")]
+        [Tooltip("Vida e dano no nível 1, em fração da forma final (nível máximo = 1).")]
+        [Range(0.3f, 1f)] public float evolutionStartPower = 0.7f;
+        [Tooltip("Velocidade de recarga e carga do especial no nível 1, em fração da forma final.")]
+        [Range(0.3f, 1f)] public float evolutionStartUtility = 0.8f;
+        [Tooltip("Primeiro nível de cada forma (RECRUIT, VETERAN, LEGEND).")]
+        public int[] formStartLevels = { 1, 11, 21 };
+        public string[] formNames = { "RECRUIT", "VETERAN", "LEGEND" };
+        [Tooltip("Moedas para evoluir: base + porNível·(nível−2). Nos níveis que abrem uma forma usa formCosts.")]
+        public int evolveBaseCost = 8;
+        public int evolvePerLevelCost = 3;
+        [Tooltip("Custo para abrir a 2.ª e a 3.ª forma.")]
+        public int[] formCosts = { 100, 200 };
 
         [Header("Melhorias de atributos")]
         [Min(1)] public int maxUpgradeLevel = 5;
@@ -168,6 +182,54 @@ namespace FPSLAN
 
         [Header("Recompensas por nível de jogador")]
         public List<LevelReward> levelRewards = new List<LevelReward>();
+
+        // ------------------------------------------------------------------ evolução
+
+        /// <summary>Forma do nível (0 = RECRUIT, 1 = VETERAN, 2 = LEGEND).</summary>
+        public int FormIndex(int level)
+        {
+            int f = 0;
+            if (formStartLevels != null)
+                for (int i = 0; i < formStartLevels.Length; i++) if (level >= formStartLevels[i]) f = i;
+            return f;
+        }
+
+        public int FormCount => formStartLevels != null && formStartLevels.Length > 0 ? formStartLevels.Length : 1;
+
+        public string FormName(int level)
+        {
+            int f = FormIndex(level);
+            return formNames != null && f < formNames.Length ? formNames[f] : "FORM " + (f + 1);
+        }
+
+        /// <summary>Primeiro e último nível de uma forma.</summary>
+        public void FormRange(int form, out int from, out int to)
+        {
+            int count = FormCount;
+            form = Mathf.Clamp(form, 0, count - 1);
+            from = formStartLevels != null && formStartLevels.Length > 0 ? formStartLevels[form] : 1;
+            to = form + 1 < count ? formStartLevels[form + 1] - 1 : characterLevels.maxLevel;
+        }
+
+        /// <summary>Este nível abre uma forma nova (não conta o nível 1).</summary>
+        public bool IsFormStart(int level)
+        {
+            if (level <= 1 || formStartLevels == null) return false;
+            foreach (var l in formStartLevels) if (l == level) return true;
+            return false;
+        }
+
+        /// <summary>Moedas para evoluir até 'toLevel' (a partir de toLevel−1).</summary>
+        public int EvolveCost(int toLevel)
+        {
+            if (toLevel <= 1 || toLevel > characterLevels.maxLevel) return 0;
+            if (IsFormStart(toLevel) && formCosts != null && formCosts.Length > 0)
+            {
+                int f = Mathf.Clamp(FormIndex(toLevel) - 1, 0, formCosts.Length - 1);
+                return Mathf.Max(0, formCosts[f]);
+            }
+            return Mathf.Max(0, evolveBaseCost + evolvePerLevelCost * (toLevel - 2));
+        }
 
         public UpgradeTuning Tuning(UpgradeStat stat)
         {

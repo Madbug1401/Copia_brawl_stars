@@ -85,7 +85,8 @@ namespace FPSLAN
             return after - before;
         }
 
-        public int CharacterLevel(string brawlerId)
+        /// <summary>Nível até onde o XP da personagem já chega (a evolução paga pode estar atrás).</summary>
+        public int CharacterXpLevel(string brawlerId)
         {
             var c = m_Ctx.Profile.Character(brawlerId, false);
             return Cfg.characterLevels.LevelForXp(c != null ? c.xp : 0);
@@ -103,8 +104,8 @@ namespace FPSLAN
             if (after > before)
             {
                 var b = BrawlerRegistry.FindById(brawlerId);
-                m_Ctx.Emit(FeedbackType.CharacterLevelUp, (b != null ? b.displayName.ToUpperInvariant() : brawlerId) + " · LEVEL " + after,
-                    "New upgrades available", b != null ? Color.Lerp(b.Tint, Color.white, 0.3f) : Color.white);
+                m_Ctx.Emit(FeedbackType.CharacterLevelUp, (b != null ? b.displayName.ToUpperInvariant() : brawlerId) + " · READY TO EVOLVE",
+                    "XP for level " + after + " · evolve in CHARACTERS", b != null ? Color.Lerp(b.Tint, Color.white, 0.3f) : Color.white);
             }
             return after - before;
         }

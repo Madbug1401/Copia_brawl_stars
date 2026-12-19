@@ -55,7 +55,7 @@ namespace FPSLAN.Tests
         {
             var cfg = ProgressionConfig.CreateDefault();
             Assert.AreEqual(50, cfg.playerLevels.maxLevel);
-            Assert.AreEqual(10, cfg.characterLevels.maxLevel);
+            Assert.AreEqual(30, cfg.characterLevels.maxLevel, "evolução em 30 níveis (3 formas de 10)");
             foreach (var curve in new[] { cfg.playerLevels, cfg.characterLevels })
             {
                 for (int l = 2; l < curve.maxLevel; l++) Assert.Greater(curve.XpToNext(l), curve.XpToNext(l - 1), "cresce gradualmente");
@@ -160,7 +160,7 @@ namespace FPSLAN.Tests
             var ctx = NewCtx();
             ctx.Inventory.AddCoins(1234);
             ctx.Progression.AddPlayerXp(500, "teste");
-            ctx.Profile.Character("gunslinger", true).SetUpgrade(UpgradeStat.Damage, 2);
+            ctx.Profile.Character("gunslinger", true).evolution = 3;
             ctx.Inventory.UnlockSkin("skin_ekko_neon");
             ctx.Skins.Equip(SkinTarget.Brawler, "gunslinger", "skin_ekko_neon");
             ctx.Save();
@@ -169,7 +169,7 @@ namespace FPSLAN.Tests
             Assert.AreEqual(ctx.Profile.playerId, loaded.playerId);
             Assert.AreEqual(ctx.Profile.coins, loaded.coins);
             Assert.AreEqual(ctx.Profile.playerXp, loaded.playerXp);
-            Assert.AreEqual(2, loaded.Character("gunslinger", false).Upgrade(UpgradeStat.Damage));
+            Assert.AreEqual(3, loaded.Character("gunslinger", false).evolution);
             Assert.AreEqual("skin_ekko_neon", loaded.EquippedSkin("gunslinger"));
         }
 
@@ -226,68 +226,158 @@ namespace FPSLAN.Tests
             SaveManager.Migrate(p);
             SaveManager.Sanitize(p);
             Assert.AreEqual(ProfileData.CurrentVersion, p.version);
-            Assert.AreEqual(0, p.coins);
+            // As antigas melhorias são reembolsadas (no máximo 5 níveis por atributo: 99 é inválido) e postas a 0
+            Assert.AreEqual(1950, SaveManager.LegacyUpgradeRefund(new[] { 99, 1 }), "99 conta como 5 níveis (1850) + 1 nível (100)");
+            Assert.AreEqual(-50 + 1950, p.coins);
             Assert.AreEqual(0, p.playerXp);
             Assert.IsFalse(string.IsNullOrEmpty(p.playerId));
             Assert.AreEqual(6, p.characters[0].upgrades.Length);
-            Assert.LessOrEqual(p.characters[0].upgrades[0], 20);
+            Assert.AreEqual(0, p.characters[0].upgrades[0]);
+            Assert.AreEqual(1, p.characters[0].evolution);
         }
 
-        // ------------------------------------------------------------------ melhorias e equilíbrio
+        // ------------------------------------------------------------------ evolução
 
         [Test]
-        public void UpgradesNeedCoinsAndCharacterLevel()
+        public void Evolution_NeedsXpThenCoins_AndStopsAtMax()
         {
             var ctx = NewCtx();
-            Assert.AreEqual(UpgradeResult.NotEnoughCoins, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health));
-            ctx.Inventory.AddCoins(10000);
-            Assert.AreEqual(UpgradeResult.Ok, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health));
-            Assert.AreEqual(1, ctx.Upgrades.Level("sniper", UpgradeStat.Health));
-            Assert.AreEqual(UpgradeResult.CharacterLevelTooLow, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health), "nível 2 exige nível 3 de personagem");
-            ctx.XP.AddCharacterXp("sniper", 100000);
-            for (int i = 0; i < 10; i++) ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health);
-            Assert.AreEqual(4, ctx.Upgrades.Level("sniper", UpgradeStat.Health));
+            Assert.AreEqual(1, ctx.Evolution.Level("sniper"), "todos começam no nível 1");
+            Assert.AreEqual(EvolveResult.NeedXp, ctx.Evolution.TryEvolve("sniper"), "sem XP não evolui");
+
+            ctx.XP.AddCharacterXp("sniper", (int)ctx.Config.characterLevels.TotalXpForLevel(3));
+            Assert.AreEqual(2, ctx.Evolution.Pending("sniper"), "o XP chega ao nível 3: 2 evoluções prontas");
+            Assert.AreEqual(1, ctx.Evolution.Level("sniper"), "o XP sozinho não sobe o nível");
+            Assert.AreEqual(EvolveResult.NotEnoughCoins, ctx.Evolution.TryEvolve("sniper"));
+
+            ctx.Inventory.AddCoins(100000);
             int coins = ctx.Inventory.Coins;
-            Assert.AreEqual(UpgradeResult.MaxLevel, ctx.Upgrades.TryUpgrade("sniper", UpgradeStat.Health));
+            Assert.AreEqual(EvolveResult.Ok, ctx.Evolution.TryEvolve("sniper"));
+            Assert.AreEqual(2, ctx.Evolution.Level("sniper"));
+            Assert.AreEqual(coins - ctx.Config.EvolveCost(2), ctx.Inventory.Coins, "paga o custo do nível");
+            Assert.AreEqual(EvolveResult.Ok, ctx.Evolution.TryEvolve("sniper"));
+            Assert.AreEqual(EvolveResult.NeedXp, ctx.Evolution.TryEvolve("sniper"), "não passa do XP ganho");
+
+            ctx.XP.AddCharacterXp("sniper", 10000000);
+            for (int i = 0; i < 100; i++) ctx.Evolution.TryEvolve("sniper");
+            Assert.AreEqual(30, ctx.Evolution.Level("sniper"));
+            coins = ctx.Inventory.Coins;
+            Assert.AreEqual(EvolveResult.MaxLevel, ctx.Evolution.TryEvolve("sniper"));
             Assert.AreEqual(coins, ctx.Inventory.Coins);
-            Assert.AreEqual(-1, ctx.Upgrades.NextCost("sniper", UpgradeStat.Health));
-            Assert.AreEqual(5, ctx.Config.MaxUsefulUpgradeLevel(UpgradeStat.Regeneration));
-            Assert.AreEqual(UpgradeResult.MaxLevel, ctx.Upgrades.CanUpgrade("sniper", UpgradeStat.Health));
+            Assert.AreEqual(-1, ctx.Evolution.NextCost("sniper"));
         }
 
         [Test]
-        public void CompetitiveNormalizesAndCasualIsCapped()
+        public void Evolution_ThreeNamedForms_AndOpeningAFormCostsMore()
         {
             var cfg = ProgressionConfig.CreateDefault();
-            var maxed = new PlayerLoadout { characterLevel = 10 };
-            foreach (UpgradeStat s in Enum.GetValues(typeof(UpgradeStat))) maxed.SetUpgrade(s, 255);
+            Assert.AreEqual(3, cfg.FormCount);
+            Assert.AreEqual("RECRUIT", cfg.FormName(1));
+            Assert.AreEqual("RECRUIT", cfg.FormName(10));
+            Assert.AreEqual("VETERAN", cfg.FormName(11));
+            Assert.AreEqual("LEGEND", cfg.FormName(21));
+            Assert.AreEqual("LEGEND", cfg.FormName(30));
+            cfg.FormRange(1, out int from, out int to);
+            Assert.AreEqual(11, from);
+            Assert.AreEqual(20, to);
+            Assert.IsTrue(cfg.IsFormStart(11));
+            Assert.IsFalse(cfg.IsFormStart(1));
+            Assert.Greater(cfg.EvolveCost(11), cfg.EvolveCost(10), "abrir VETERAN custa mais");
+            Assert.Greater(cfg.EvolveCost(21), cfg.EvolveCost(11), "abrir LEGEND custa mais ainda");
+            for (int l = 3; l <= 30; l++)
+                if (!cfg.IsFormStart(l) && !cfg.IsFormStart(l - 1)) Assert.GreaterOrEqual(cfg.EvolveCost(l), cfg.EvolveCost(l - 1), "custos crescem");
+        }
 
-            var comp = StatResolver.Resolve(cfg, maxed, true);
-            Assert.AreEqual(1f, comp.healthMultiplier);
-            Assert.AreEqual(1f, comp.damageMultiplier);
-            Assert.AreEqual(1f, comp.speedMultiplier);
-            Assert.AreEqual(1f, comp.reloadTimeMultiplier);
-            Assert.AreEqual(1f, comp.superChargeMultiplier);
+        [Test]
+        public void Evolution_EveryoneStartsAt70Percent_AndReachesTheirTunedStats()
+        {
+            var cfg = ProgressionConfig.CreateDefault();
+            foreach (var id in new[] { "gunslinger", "artillery", "trapper", "sprayer", "shotgunner", "sniper" })
+            {
+                var start = StatResolver.Resolve(cfg, id, new PlayerLoadout { characterLevel = 1 }, false);
+                Assert.AreEqual(0.7f, start.healthMultiplier, 1e-4f, id + ": vida a 70%");
+                Assert.AreEqual(0.7f, start.damageMultiplier, 1e-4f, id + ": dano a 70%");
+                Assert.AreEqual(0.8f, start.superChargeMultiplier, 1e-4f, id + ": especial a 80%");
+                Assert.AreEqual(1f / 0.8f, start.reloadTimeMultiplier, 1e-4f, id + ": recarga a 80%");
+                Assert.AreEqual(1f, start.speedMultiplier, id + ": velocidade não muda");
 
-            var casual = StatResolver.Resolve(cfg, maxed, false);
-            Assert.LessOrEqual(casual.healthMultiplier, 1f + cfg.Tuning(UpgradeStat.Health).casualCap + 1e-4f);
-            Assert.LessOrEqual(casual.damageMultiplier, 1f + cfg.Tuning(UpgradeStat.Damage).casualCap + 1e-4f);
-            Assert.Greater(casual.healthMultiplier, 1f);
-            Assert.LessOrEqual(casual.speedMultiplier, 1.1f, "velocidade com melhoria continua contida");
+                var end = StatResolver.Resolve(cfg, id, new PlayerLoadout { characterLevel = 30 }, false);
+                Assert.AreEqual(1f, end.healthMultiplier, 1e-4f, id + ": forma final = valores afinados");
+                Assert.AreEqual(1f, end.damageMultiplier, 1e-4f);
+                Assert.AreEqual(1f, end.reloadTimeMultiplier, 1e-4f);
+                Assert.AreEqual(1f, end.superChargeMultiplier, 1e-4f);
+
+                float prev = 0f;
+                for (int l = 1; l <= 30; l++)
+                {
+                    float h = StatResolver.Resolve(cfg, id, new PlayerLoadout { characterLevel = (byte)l }, false).healthMultiplier;
+                    Assert.GreaterOrEqual(h, prev, id + ": nunca enfraquece ao evoluir");
+                    prev = h;
+                }
+            }
+        }
+
+        [Test]
+        public void Evolution_FollowsEachCharactersStyle()
+        {
+            var cfg = ProgressionConfig.CreateDefault();
+            // A meio (fim de RECRUIT), o atributo principal já cresceu mais do que os outros
+            foreach (var id in new[] { "gunslinger", "artillery", "trapper", "sprayer", "shotgunner", "sniper" })
+            {
+                var st = EvolutionStyles.Of(id);
+                Assert.AreNotEqual(st.primary, st.secondary, id);
+                Assert.IsFalse(string.IsNullOrEmpty(st.summary), id + ": frase de estilo");
+                float Growth(EvolutionStat stat)
+                {
+                    float start = stat == EvolutionStat.Health || stat == EvolutionStat.Damage ? cfg.evolutionStartPower : cfg.evolutionStartUtility;
+                    return (EvolutionStyles.Power(cfg, id, stat, 10) - start) / (1f - start);
+                }
+                foreach (EvolutionStat other in Enum.GetValues(typeof(EvolutionStat)))
+                    if (other != st.primary) Assert.Greater(Growth(st.primary), Growth(other), id + ": " + st.primary + " cresce antes de " + other);
+            }
+            Assert.AreEqual(EvolutionStat.Health, EvolutionStyles.Of("shotgunner").primary, "Riot (tanque) começa pela vida");
+            Assert.AreEqual(EvolutionStat.Damage, EvolutionStyles.Of("sniper").primary, "Lince começa pelo dano");
+        }
+
+        [Test]
+        public void Evolution_ClientCannotClaimAboveMaxLevel_AndCompetitiveIsFinalForm()
+        {
+            var cfg = ProgressionConfig.CreateDefault();
+            var cheat = StatResolver.Resolve(cfg, "sniper", new PlayerLoadout { characterLevel = 255 }, false);
+            Assert.AreEqual(1f, cheat.damageMultiplier, 1e-4f, "nível acima do máximo fica no máximo, nunca acima de 100%");
+            var zero = StatResolver.Resolve(cfg, "sniper", new PlayerLoadout { characterLevel = 0 }, false);
+            Assert.AreEqual(0.7f, zero.damageMultiplier, 1e-4f, "nível 0 conta como 1");
+            var comp = StatResolver.Resolve(cfg, "sniper", new PlayerLoadout { characterLevel = 1 }, true);
+            Assert.AreEqual(1f, comp.healthMultiplier, 1e-4f, "competitivo: todos na forma final");
+
             var b = ScriptableObject.CreateInstance<BrawlerDefinition>();
-            b.stats.maxHealth = 100;
-            Assert.LessOrEqual(StatResolver.MaxHealth(b, casual), 112);
+            b.stats.maxHealth = 150;
+            Assert.AreEqual(105, StatResolver.MaxHealth(b, StatResolver.Resolve(cfg, "shotgunner", new PlayerLoadout { characterLevel = 1 }, false)), "Riot RECRUIT: 70% de 150");
             UnityEngine.Object.DestroyImmediate(b);
         }
 
         [Test]
-        public void ClientCannotClaimUpgradesAboveItsCharacterLevel()
+        public void Evolution_BotsScaleWithDifficulty()
         {
-            var cfg = ProgressionConfig.CreateDefault();
-            var l = new PlayerLoadout { characterLevel = 1 };
-            l.SetUpgrade(UpgradeStat.Damage, 5);
-            var m = StatResolver.Resolve(cfg, l, false);
-            Assert.AreEqual(1f + cfg.Tuning(UpgradeStat.Damage).bonusPerLevel * 1, m.damageMultiplier, 1e-4f, "nível 1 só permite melhoria 1");
+            Assert.AreEqual(1, PlayerNetwork.BotLoadout(BotDifficulty.Facil).characterLevel);
+            Assert.Greater(PlayerNetwork.BotLoadout(BotDifficulty.Normal).characterLevel, 1);
+            Assert.AreEqual(30, PlayerNetwork.BotLoadout(BotDifficulty.Dificil).characterLevel);
+        }
+
+        [Test]
+        public void Migration_RefundsOldUpgradeCoins_AndKeepsXp()
+        {
+            var old = SaveManager.NewProfile();
+            old.version = 1;
+            old.coins = 50;
+            var c = new CharacterProgress { brawlerId = "sniper", xp = 2000, upgrades = new[] { 2, 1, 0, 0, 0, 0 } };
+            old.characters.Add(c);
+            SaveManager.Migrate(old);
+            Assert.AreEqual(ProfileData.CurrentVersion, old.version);
+            Assert.AreEqual(50 + 100 + 200 + 100, old.coins, "devolve 100+200 (vida 2) + 100 (dano 1)");
+            Assert.AreEqual(0, c.upgrades[0]);
+            Assert.AreEqual(1, c.evolution, "começa a evoluir do nível 1");
+            Assert.AreEqual(2000, c.xp, "o XP ganho fica, pronto a evoluir");
         }
 
         // ------------------------------------------------------------------ skins

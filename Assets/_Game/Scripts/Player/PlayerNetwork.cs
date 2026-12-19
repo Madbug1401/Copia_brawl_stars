@@ -139,7 +139,7 @@ namespace FPSLAN
                 IsBotVar.Value = true;
                 PlayerName.Value = new FixedString64Bytes(GameSession.Sanitize(m_PendingName));
                 HeroId.Value = BrawlerRegistry.Sanitize(m_PendingHero);
-                Loadout.Value = BotLoadout();
+                Loadout.Value = BotLoadout(m_PendingDifficulty);
                 Bot = gameObject.AddComponent<BotBrain>();
                 Bot.Init(this, m_PendingDifficulty);
             }
@@ -254,7 +254,18 @@ namespace FPSLAN
         }
 
         /// <summary>Bots: sem skin nem melhorias.</summary>
-        static PlayerLoadout BotLoadout() => new PlayerLoadout { characterLevel = 1 };
+        /// <summary>Bots evoluem conforme a dificuldade: Fácil RECRUIT, Normal VETERAN, Difícil LEGEND máximo.</summary>
+        public static PlayerLoadout BotLoadout(BotDifficulty difficulty)
+        {
+            byte level;
+            switch (difficulty)
+            {
+                case BotDifficulty.Facil: level = 1; break;
+                case BotDifficulty.Dificil: level = 30; break;
+                default: level = 12; break;
+            }
+            return new PlayerLoadout { characterLevel = level };
+        }
 
         void OnHeroChangedLoadout(int previous, int current)
         {
@@ -283,7 +294,7 @@ namespace FPSLAN
             bool competitive = MatchManager.Instance != null && MatchManager.Instance.IsSpawned && MatchManager.Instance.Competitive.Value;
             var gx = GameExperience.Current;
             int previousMax = EffectiveMaxHealth;
-            var mods = StatResolver.Resolve(gx.Config, Loadout.Value, competitive);
+            var mods = StatResolver.Resolve(gx.Config, Brawler != null ? Brawler.brawlerId : "", Loadout.Value, competitive);
             if (!mods.Equals(Effective.Value)) Effective.Value = mods;
             if (Health != null && Health.IsSpawned && EffectiveMaxHealth != previousMax) Health.ServerOnMaxHealthChanged(previousMax);
         }

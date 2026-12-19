@@ -403,9 +403,18 @@ namespace FPSLAN
                 bool unlocked = ctx.Inventory.IsCharacterUnlocked(b.brawlerId);
                 InkPanel(r, sel ? Color.Lerp(b.Tint, Color.white, 0.12f) : Art.Darken(b.Tint, unlocked ? 0.5f : 0.25f), sel ? 3f : 2f);
                 int lvl = ctx.Progression.CharacterLevel(b.brawlerId);
-                Badge(new Rect(r.x + 8 * s, r.y + (cardH - 44 * s) / 2f, 44 * s, 44 * s), lvl.ToString(), Art.Darken(b.Tint, 0.75f));
+                var badge = new Rect(r.x + 8 * s, r.y + (cardH - 44 * s) / 2f, 44 * s, 44 * s);
+                Badge(badge, lvl.ToString(), Art.Darken(FormColor(ctx.Config.FormIndex(lvl)), 0.55f));
+                if (ctx.Evolution.Pending(b.brawlerId) > 0)
+                {
+                    // há XP para evoluir: ponto de aviso no canto do nível
+                    var dot = new Rect(badge.xMax - 12 * s, badge.y - 4 * s, 16 * s, 16 * s);
+                    Tex(dot, Art.CircleTexture, new Color(1f, 0.82f, 0.25f));
+                    Outlined(dot, "!", TinyCenter, new Color(0.1f, 0.08f, 0f), 0f);
+                }
                 Outlined(new Rect(r.x + 60 * s, r.y + 6 * s, r.width - 66 * s, 24 * s), b.displayName, Label, Color.white, 1.5f);
-                Outlined(new Rect(r.x + 60 * s, r.y + 28 * s, r.width - 66 * s, 18 * s), unlocked ? ShortRole(b) : "LOCKED", Tiny, new Color(1f, 1f, 1f, 0.85f), 1f);
+                Outlined(new Rect(r.x + 60 * s, r.y + 28 * s, r.width - 66 * s, 18 * s), unlocked ? ctx.Config.FormName(lvl) + " · " + ShortRole(b) : "LOCKED", Tiny,
+                    unlocked ? Color.Lerp(FormColor(ctx.Config.FormIndex(lvl)), Color.white, 0.35f) : new Color(1f, 1f, 1f, 0.85f), 1f);
                 var cp = ctx.Profile.Character(b.brawlerId, false);
                 Bar(new Rect(r.x + 60 * s, r.yMax - 18 * s, r.width - 72 * s, 10 * s), ctx.Config.characterLevels.Progress01(cp != null ? cp.xp : 0), Gold, "");
                 if (Hit(r)) m_Brawler = b.runtimeIndex;
@@ -441,67 +450,143 @@ namespace FPSLAN
                 Open(ProgressionScreen.Skins);
             }
 
-            // Detalhes e atributos
+            // Evolução: formas, trilho de níveis, estilo, atributos e botão EVOLVE
             var d = new Rect(pv.xMax + 14 * s, c.y, c.xMax - pv.xMax - 14 * s, c.height);
             InkPanel(d, PanelMid, 2f);
+            DrawEvolution(d, brawler);
+        }
+
+        static readonly Color[] s_FormColors =
+        {
+            new Color(0.55f, 0.68f, 0.85f),   // RECRUIT
+            new Color(0.45f, 0.85f, 0.95f),   // VETERAN
+            new Color(1f, 0.8f, 0.3f),        // LEGEND
+        };
+
+        static Color FormColor(int form) => s_FormColors[Mathf.Clamp(form, 0, s_FormColors.Length - 1)];
+
+        void DrawEvolution(Rect d, BrawlerDefinition brawler)
+        {
+            float s = Scale;
+            var ctx = m_Ctx;
+            var cfg = ctx.Config;
+            string id = brawler.brawlerId;
+            int max = cfg.characterLevels.maxLevel;
+            int level = ctx.Evolution.Level(id);
+            int xpLevel = Mathf.Max(level, ctx.Evolution.XpLevel(id));
+            int form = cfg.FormIndex(level);
+            float x = d.x + 16 * s, w = d.width - 32 * s;
             float y = d.y + 10 * s;
-            Outlined(new Rect(d.x + 16 * s, y, d.width - 32 * s, 34 * s), brawler.displayName.ToUpperInvariant(), Big, Color.Lerp(brawler.Tint, Color.white, 0.35f), 2f);
-            y += 34 * s;
-            Outlined(new Rect(d.x + 16 * s, y, d.width - 32 * s, 40 * s), brawler.role, Wrap, Muted, 1f);
-            y += 46 * s;
-            var cpSel = ctx.Profile.Character(id, false);
-            int clvl = ctx.Progression.CharacterLevel(id);
-            ctx.Config.characterLevels.Progress(cpSel != null ? cpSel.xp : 0, out _, out int into, out int span);
-            Outlined(new Rect(d.x + 16 * s, y, 220 * s, 24 * s), "LEVEL " + clvl + " / " + ctx.Config.characterLevels.maxLevel, Label, Gold, 1.5f);
-            Bar(new Rect(d.x + 200 * s, y + 2 * s, d.width - 216 * s, 20 * s), span > 0 ? into / (float)span : 1f, Gold, span > 0 ? into + " / " + span + " XP" : "MAX LEVEL");
-            y += 34 * s;
 
-            var casual = ctx.Upgrades.Preview(id, false);
-            var comp = ctx.Upgrades.Preview(id, true);
-            // Cabeçalho da tabela
-            float colLabel = d.x + 16 * s, colBase = d.x + d.width * 0.3f, colCasual = d.x + d.width * 0.44f, colComp = d.x + d.width * 0.58f, colPips = d.x + d.width * 0.71f;
-            Outlined(new Rect(colLabel, y, 200 * s, 20 * s), "STAT", Tiny, Muted, 1f);
-            Outlined(new Rect(colBase, y, colCasual - colBase - 8*s, 20 * s), "BASE", Tiny, Muted, 1f);
-            Outlined(new Rect(colCasual, y, colComp - colCasual - 8*s, 20 * s), "CASUAL", Tiny, Muted, 1f);
-            Outlined(new Rect(colComp, y, colPips - colComp - 8*s, 20 * s), "COMPETITIVE", Tiny, Muted, 1f);
-            Outlined(new Rect(colPips, y, 200 * s, 20 * s), "UPGRADE", Tiny, Muted, 1f);
-            y += 22 * s;
+            // Nome, forma atual e papel
+            Outlined(new Rect(x, y, w, 34 * s), brawler.displayName.ToUpperInvariant(), Big, Color.Lerp(brawler.Tint, Color.white, 0.35f), 2f);
+            var formTag = new GUIStyle(Label) { alignment = TextAnchor.MiddleRight };
+            Outlined(new Rect(x, y, w, 34 * s), cfg.FormName(level) + " · LV " + level + "/" + max, formTag, FormColor(form), 1.5f);
+            y += 36 * s;
 
-            foreach (UpgradeStat stat in Enum.GetValues(typeof(UpgradeStat)))
+            // As 3 formas lado a lado (a atual destacada)
+            int forms = cfg.FormCount;
+            float gap = 8 * s;
+            float fw = (w - gap * (forms - 1)) / forms;
+            for (int f = 0; f < forms; f++)
             {
-                var rr = new Rect(d.x + 10 * s, y, d.width - 20 * s, 50 * s);
-                Panel(rr, new Color(1f, 1f, 1f, 0.05f));
-                var tuning = ctx.Config.Tuning(stat);
-                Outlined(new Rect(colLabel, y + 4 * s, colBase - colLabel, 22 * s), tuning.label, Small, Color.white, 1f);
-                Outlined(new Rect(colLabel, y + 24 * s, colBase - colLabel, 20 * s), "+" + (tuning.bonusPerLevel * 100f).ToString("0.#") + "%/level · max " + (tuning.casualCap * 100f).ToString("0") + "%",
-                    Tiny, Muted, 1f);
-                Outlined(new Rect(colBase, y + 12 * s, 120 * s, 24 * s), FormatStat(brawler, stat, EffectiveModifiers.Neutral), Small, Color.white, 1f);
-                Outlined(new Rect(colCasual, y + 12 * s, 120 * s, 24 * s), FormatStat(brawler, stat, casual), Small, Good, 1f);
-                Outlined(new Rect(colComp, y + 12 * s, 120 * s, 24 * s), FormatStat(brawler, stat, comp), Small, Muted, 1f);
-
-                int lv = ctx.Upgrades.Level(id, stat);
-                int maxUsefulLevel = ctx.Config.MaxUsefulUpgradeLevel(stat);
-                for (int k = 0; k < maxUsefulLevel; k++)
-                {
-                    var pip = new Rect(colPips + k * 16 * s, y + 8 * s, 12 * s, 12 * s);
-                    Fill(pip, k < lv ? Gold : new Color(1f, 1f, 1f, 0.15f));
-                }
-                var check = ctx.Upgrades.CanUpgrade(id, stat);
-                int cost = ctx.Upgrades.NextCost(id, stat);
-                string label = check == UpgradeResult.Ok ? "UPGRADE · " + cost : (check == UpgradeResult.NotEnoughCoins ? cost + " coins" : CharacterUpgradeManager.Describe(check));
-                if (check == UpgradeResult.CharacterLevelTooLow)
-                    label = "Requires level " + ctx.Config.CharacterLevelRequired(lv + 1);
-                if (Btn(new Rect(colPips, y + 24 * s, rr.xMax - colPips - 6 * s, 22 * s), label, check == UpgradeResult.Ok ? new Color(0.3f, 0.65f, 1f) : new Color(0.3f, 0.3f, 0.38f),
-                        check == UpgradeResult.Ok, ButtonSmall))
-                {
-                    var res = ctx.Upgrades.TryUpgrade(id, stat);
-                    Say(res == UpgradeResult.Ok ? tuning.label + " upgraded!" : CharacterUpgradeManager.Describe(res));
-                }
-                y += 54 * s;
+                cfg.FormRange(f, out int from, out int to);
+                var fr = new Rect(x + f * (fw + gap), y, fw, 44 * s);
+                bool reached = level >= from, current = f == form;
+                var col = FormColor(f);
+                Panel(fr, current ? Art.WithAlpha(col, 0.32f) : reached ? Art.WithAlpha(col, 0.14f) : new Color(1f, 1f, 1f, 0.04f));
+                if (current) Fill(new Rect(fr.x, fr.yMax - 3 * s, fr.width, 3 * s), col);
+                string fname = cfg.formNames != null && f < cfg.formNames.Length ? cfg.formNames[f] : "FORM " + (f + 1);
+                Outlined(new Rect(fr.x, fr.y + 3 * s, fr.width, 22 * s), fname, Center, reached ? Color.Lerp(col, Color.white, 0.4f) : Muted, 1.2f);
+                Outlined(new Rect(fr.x, fr.y + 23 * s, fr.width, 18 * s), "LV " + from + "–" + to, TinyCenter, reached ? Color.white : Muted, 1f);
             }
-            Outlined(new Rect(d.x + 16 * s, d.yMax - 52 * s, d.width - 32 * s, 46 * s),
-                "Effective stats include upgrades. Competitive matches use base stats. " +
-                "Upgrades apply at your next spawn.", Wrap, Muted, 1f);
+            y += 52 * s;
+
+            // Trilho dos níveis: evoluído (cor da forma), XP já pronto (contorno), por fazer (escuro)
+            float pipGap = 3 * s;
+            float pipW = (w - pipGap * (max - 1)) / max;
+            for (int l = 1; l <= max; l++)
+            {
+                var pr = new Rect(x + (l - 1) * (pipW + pipGap), y, pipW, 14 * s);
+                var col = FormColor(cfg.FormIndex(l));
+                if (l <= level) Fill(pr, col);
+                else if (l <= xpLevel)
+                {
+                    Fill(pr, Art.WithAlpha(col, 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 5f)));
+                    Fill(new Rect(pr.x, pr.yMax - 2 * s, pr.width, 2 * s), col);
+                }
+                else Fill(pr, new Color(1f, 1f, 1f, cfg.IsFormStart(l) ? 0.16f : 0.08f));
+                if (cfg.IsFormStart(l)) Fill(new Rect(pr.x - pipGap * 0.5f - 1f, pr.y - 4 * s, 2f, pr.height + 8 * s), Art.WithAlpha(col, 0.9f));
+            }
+            y += 20 * s;
+
+            // XP para o próximo nível
+            var cp = ctx.Profile.Character(id, false);
+            cfg.characterLevels.Progress(cp != null ? cp.xp : 0, out _, out int into, out int span);
+            int pending = ctx.Evolution.Pending(id);
+            string xpText = span > 0 ? "XP " + into + " / " + span + " to level " + (ctx.Evolution.XpLevel(id) + 1) : "ALL XP EARNED";
+            if (pending > 0) xpText = pending + (pending == 1 ? " evolution ready" : " evolutions ready") + "  ·  " + xpText;
+            Bar(new Rect(x, y, w, 18 * s), span > 0 ? into / (float)span : 1f, pending > 0 ? new Color(1f, 0.8f, 0.3f) : Gold, xpText, Tiny);
+            y += 26 * s;
+
+            // Estilo
+            var style = EvolutionStyles.Of(id);
+            Outlined(new Rect(x, y, w, 36 * s), "STYLE  ·  " + style.summary, Wrap, Muted, 1f);
+            y += 40 * s;
+
+            // Atributos: valor atual, próximo nível e barra da força em relação à forma final
+            bool canNext = level < max;
+            var now = ctx.Evolution.PreviewAt(id, level);
+            var next = ctx.Evolution.PreviewAt(id, Mathf.Min(max, level + 1));
+            float rowH = 44 * s;
+            foreach (EvolutionStat stat in System.Enum.GetValues(typeof(EvolutionStat)))
+            {
+                var rr = new Rect(x - 6 * s, y, w + 12 * s, rowH - 4 * s);
+                Panel(rr, new Color(1f, 1f, 1f, 0.04f));
+                bool main = stat == style.primary, second = stat == style.secondary;
+                string tag = main ? "  ★ MAIN" : second ? "  ◆ SECOND" : "";
+                Outlined(new Rect(x, y + 2 * s, w * 0.45f, 20 * s), EvolutionStyles.Label(stat) + tag, Small, main ? new Color(1f, 0.85f, 0.4f) : Color.white, 1f);
+                float power = EvolutionStyles.Power(cfg, id, stat, level);
+                var bar = new Rect(x, y + 24 * s, w * 0.45f, 8 * s);
+                Fill(bar, new Color(1f, 1f, 1f, 0.08f));
+                Fill(new Rect(bar.x, bar.y, bar.width * power, bar.height), main ? new Color(1f, 0.8f, 0.3f) : Gold);
+                Outlined(new Rect(bar.xMax + 6 * s, y + 18 * s, 60 * s, 18 * s), Mathf.RoundToInt(power * 100f) + "%", Tiny, Muted, 1f);
+
+                string nowText = FormatEvoStat(brawler, stat, now);
+                string nextText = FormatEvoStat(brawler, stat, next);
+                var valStyle = new GUIStyle(Label) { alignment = TextAnchor.MiddleRight };
+                if (canNext && nextText != nowText)
+                {
+                    Outlined(new Rect(x + w * 0.5f, y + 6 * s, w * 0.5f - 90 * s, 26 * s), nowText, valStyle, Color.white, 1.2f);
+                    Outlined(new Rect(x + w - 86 * s, y + 6 * s, 86 * s, 26 * s), "→ " + nextText, valStyle, Good, 1.2f);
+                }
+                else Outlined(new Rect(x + w * 0.5f, y + 6 * s, w * 0.5f, 26 * s), nowText, valStyle, Color.white, 1.2f);
+                y += rowH;
+            }
+
+            // Botão EVOLVE
+            var check = ctx.Evolution.CanEvolve(id);
+            int cost = ctx.Evolution.NextCost(id);
+            bool formNext = canNext && cfg.IsFormStart(level + 1);
+            string label;
+            switch (check)
+            {
+                case EvolveResult.Ok: label = formNext ? "EVOLVE TO " + cfg.FormName(level + 1) + " · " + cost + " COINS" : "EVOLVE TO LEVEL " + (level + 1) + " · " + cost + " COINS"; break;
+                case EvolveResult.NotEnoughCoins: label = "NEED " + cost + " COINS (YOU HAVE " + ctx.Inventory.Coins + ")"; break;
+                case EvolveResult.NeedXp: label = "PLAY TO FILL THE XP BAR"; break;
+                case EvolveResult.MaxLevel: label = "LEGEND · MAX LEVEL"; break;
+                default: label = CharacterEvolutionManager.Describe(check); break;
+            }
+            var btnColor = check == EvolveResult.Ok ? (formNext ? new Color(0.85f, 0.6f, 0.15f) : new Color(0.3f, 0.65f, 1f)) : new Color(0.3f, 0.3f, 0.38f);
+            var btn = new Rect(x, d.yMax - 92 * s, w, 44 * s);
+            if (Btn(btn, label, btnColor, check == EvolveResult.Ok))
+            {
+                var res = ctx.Evolution.TryEvolve(id);
+                Say(res == EvolveResult.Ok ? brawler.displayName + " evolved!" : CharacterEvolutionManager.Describe(res));
+            }
+            Outlined(new Rect(x, d.yMax - 44 * s, w, 40 * s),
+                "XP from matches fills the bar; coins confirm each evolution. Opening a new form costs more. Changes apply at your next spawn.",
+                Wrap, Muted, 1f);
         }
 
         static string ShortRole(BrawlerDefinition b)
@@ -512,16 +597,15 @@ namespace FPSLAN
             return dash > 0 ? role.Substring(0, dash).Trim() : role;
         }
 
-        static string FormatStat(BrawlerDefinition b, UpgradeStat stat, EffectiveModifiers m)
+        static string FormatEvoStat(BrawlerDefinition b, EvolutionStat stat, EffectiveModifiers m)
         {
             switch (stat)
             {
-                case UpgradeStat.Health: return StatResolver.MaxHealth(b, m) + " HP";
-                case UpgradeStat.Damage: return Mathf.RoundToInt(100f * (m.damageMultiplier > 0f ? m.damageMultiplier : 1f)) + "%";
-                case UpgradeStat.Regeneration: return (b.stats.regenPercentPerSecond * 100f * (m.regenMultiplier > 0f ? m.regenMultiplier : 1f)).ToString("0.#") + "%/s";
-                case UpgradeStat.Speed: return (b.movement.walkSpeed * (m.speedMultiplier > 0f ? m.speedMultiplier : 1f)).ToString("0.00") + " m/s";
-                case UpgradeStat.Reload: return (b.primary.reloadTimePerCharge * (m.reloadTimeMultiplier > 0f ? m.reloadTimeMultiplier : 1f)).ToString("0.00") + " s";
-                default: return Mathf.RoundToInt(100f * (m.superChargeMultiplier > 0f ? m.superChargeMultiplier : 1f)) + "%";
+                case EvolutionStat.Health: return StatResolver.MaxHealth(b, m) + " HP";
+                // Em percentagem do dano final (caçadeiras e rajadas têm vários impactos por ataque)
+                case EvolutionStat.Damage: return Mathf.RoundToInt(100f * (m.damageMultiplier > 0f ? m.damageMultiplier : 1f)) + "% damage";
+                case EvolutionStat.Reload: return (b.primary.reloadTimePerCharge * (m.reloadTimeMultiplier > 0f ? m.reloadTimeMultiplier : 1f)).ToString("0.00") + " s";
+                default: return Mathf.RoundToInt(100f * (m.superChargeMultiplier > 0f ? m.superChargeMultiplier : 1f)) + "% charge";
             }
         }
 
@@ -843,8 +927,13 @@ namespace FPSLAN
             // Personagem
             long charAnim = rep.characterXpBefore + (long)((rep.characterXpAfter - rep.characterXpBefore) * t);
             ctx.Config.characterLevels.Progress(charAnim, out int clv, out int cin, out int cspan);
-            Outlined(new Rect(r.x + 16 * s, y, 200 * s, 22 * s), (b != null ? b.ShortName : "Character") + " · LV " + clv, Small, Color.white, 1f);
-            Bar(new Rect(r.x + 200 * s, y + 2 * s, r.width - 216 * s, 18 * s), cspan > 0 ? cin / (float)cspan : 1f, Gold, cspan > 0 ? cin + " / " + cspan : "MAX");
+            // O XP enche a barra; subir de nível de verdade é com EVOLVE (moedas) no ecrã CHARACTERS
+            int evoLv = b != null ? ctx.Evolution.Level(b.brawlerId) : clv;
+            string charLine = (b != null ? b.ShortName : "Character") + " · LV " + evoLv;
+            bool evoReady = b != null && ctx.Evolution.Pending(b.brawlerId) > 0;
+            Outlined(new Rect(r.x + 16 * s, y, 200 * s, 22 * s), charLine, Small, Color.white, 1f);
+            Bar(new Rect(r.x + 200 * s, y + 2 * s, r.width - 216 * s, 18 * s), cspan > 0 ? cin / (float)cspan : 1f, evoReady ? new Color(1f, 0.8f, 0.3f) : Gold,
+                (cspan > 0 ? cin + " / " + cspan : "MAX") + (evoReady ? "  ·  READY TO EVOLVE" : ""));
             y += 26 * s;
             Outlined(new Rect(r.x + 16 * s, y, r.width - 32 * s, 22 * s), "Coins: +" + rep.coins, Small, Gold, 1f);
             y += 28 * s;

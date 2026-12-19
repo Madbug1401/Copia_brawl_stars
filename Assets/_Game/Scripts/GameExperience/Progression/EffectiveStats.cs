@@ -90,53 +90,27 @@ namespace FPSLAN
         public override int GetHashCode() => healthMultiplier.GetHashCode() ^ damageMultiplier.GetHashCode();
     }
 
-    /// <summary>Combina valores base + progressão, com limites (casual) e normalização (competitivo).</summary>
+    /// <summary>
+    /// Combina valores base + evolução. Nível 1 = fração inicial da forma final; nível máximo = valores afinados.
+    /// O host nunca confia no cliente: o nível declarado é sempre limitado ao máximo da configuração.
+    /// </summary>
     public static class StatResolver
     {
-        /// <summary>Calcula os modificadores efetivos a partir do loadout declarado (sempre limitado à configuração).</summary>
-        public static EffectiveModifiers Resolve(ProgressionConfig cfg, PlayerLoadout loadout, bool competitive)
+        /// <summary>Modificadores efetivos para a personagem 'brawlerId' com o nível declarado no loadout.</summary>
+        public static EffectiveModifiers Resolve(ProgressionConfig cfg, string brawlerId, PlayerLoadout loadout, bool competitive)
         {
             var m = EffectiveModifiers.Neutral;
             m.competitive = competitive;
             if (cfg == null) return m;
 
-            bool upgradesOn = !(competitive && cfg.competitiveDisablesUpgrades);
-            if (upgradesOn)
-            {
-                int charLevel = Mathf.Clamp(loadout.characterLevel, 1, cfg.characterLevels.maxLevel);
-                int allowed = Mathf.Min(cfg.maxUpgradeLevel, cfg.MaxUpgradeLevelFor(charLevel));
-                foreach (UpgradeStat stat in Enum.GetValues(typeof(UpgradeStat)))
-                {
-                    int level = Mathf.Clamp(loadout.Upgrade(stat), 0, allowed);
-                    float bonus = BonusFor(cfg, stat, level, competitive);
-                    Apply(ref m, stat, bonus);
-                }
-            }
-
+            int max = cfg.characterLevels.maxLevel;
+            // Competitivo: todos na forma final (iguais); casual: o nível evoluído de cada um
+            int level = competitive && cfg.competitiveDisablesUpgrades ? max : Mathf.Clamp(loadout.characterLevel, 1, max);
+            m.healthMultiplier = EvolutionStyles.Power(cfg, brawlerId, EvolutionStat.Health, level);
+            m.damageMultiplier = EvolutionStyles.Power(cfg, brawlerId, EvolutionStat.Damage, level);
+            m.reloadTimeMultiplier = 1f / Mathf.Max(0.1f, EvolutionStyles.Power(cfg, brawlerId, EvolutionStat.Reload, level));
+            m.superChargeMultiplier = EvolutionStyles.Power(cfg, brawlerId, EvolutionStat.Special, level);
             return m;
-        }
-
-        /// <summary>Bónus de um atributo para um nível de melhoria (limitado pelo teto casual; 0 em competitivo).</summary>
-        public static float BonusFor(ProgressionConfig cfg, UpgradeStat stat, int level, bool competitive)
-        {
-            if (cfg == null || level <= 0) return 0f;
-            if (competitive && cfg.competitiveDisablesUpgrades) return 0f;
-            var t = cfg.Tuning(stat);
-            float bonus = t.bonusPerLevel * level;
-            return Mathf.Clamp(bonus, 0f, Mathf.Max(0f, t.casualCap));
-        }
-
-        static void Apply(ref EffectiveModifiers m, UpgradeStat stat, float bonus)
-        {
-            switch (stat)
-            {
-                case UpgradeStat.Health: m.healthMultiplier = 1f + bonus; break;
-                case UpgradeStat.Damage: m.damageMultiplier = 1f + bonus; break;
-                case UpgradeStat.Regeneration: m.regenMultiplier = 1f + bonus; break;
-                case UpgradeStat.Speed: m.speedMultiplier = 1f + bonus; break;
-                case UpgradeStat.Reload: m.reloadTimeMultiplier = 1f / (1f + bonus); break;
-                case UpgradeStat.SpecialEfficiency: m.superChargeMultiplier = 1f + bonus; break;
-            }
         }
 
         /// <summary>Vida máxima efetiva de um Brawler com estes modificadores.</summary>
