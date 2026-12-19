@@ -12,8 +12,9 @@ namespace FPSLAN
     /// <item>GEMA PERDIDA: patrulhar a zona de busca do minimapa (os bots não podem apanhar a gema; servem de oposição).</item>
     /// <item>SHOWDOWN: preferir alvos com pouca vida; em Duos/Quads não se afastar da equipa; com o tempo, fechar
     ///   para o centro do mapa nos mapas sem tempestade (20 jogadores não ficam a vaguear).</item>
-    /// <item>DEATHMATCH em equipa (Wipeout, 2v2 a 5v5): jogar em esquadra — recuar para junto da equipa com pouca vida,
-    ///   reagrupar, focar o alvo do colega e avançar juntos para o meio do mapa quando não há inimigo à vista.</item>
+    /// <item>DEATHMATCH em equipa (Wipeout, 2v2 a 5v5): jogar em esquadra — recuar para junto da equipa com
+    ///   pouca vida, reagrupar, focar o alvo do colega e avançar juntos para a frente de combate entre as bases
+    ///   (no Fogo, à volta da cratera, fora da lava) quando não há inimigo à vista.</item>
     /// <item>Modos de equipa (Knockout, Pique-Gemas): reagrupar com a equipa e focar o mesmo alvo.</item>
     /// <item>Mapas: alcance de visão proporcional ao tamanho do mapa (NOS Zona é maior) e centro calculado
     ///   pelos waypoints de cada mapa.</item>
@@ -202,17 +203,47 @@ namespace FPSLAN
             }
             // Longe da esquadra: reagrupar
             if (TryRegroup(self, pos, enemyVisible, 10f, out goal)) return true;
-            // Sem inimigo à vista: a esquadra avança junta para o meio do mapa (onde as equipas se encontram)
+            // Sem inimigo à vista: a esquadra avança junta para a frente de combate (entre as duas bases)
             if (!enemyVisible)
             {
-                var center = MapCenter;
-                if (new Vector2(pos.x - center.x, pos.z - center.z).magnitude > 8f)
+                var front = TeamDeathmatchFront;
+                if (new Vector2(pos.x - front.x, pos.z - front.z).magnitude > 8f)
                 {
-                    goal = new Goal { position = center, stop = 6f, reason = "avançar com a equipa" };
+                    goal = new Goal { position = front, stop = 6f, reason = "avançar com a equipa" };
                     return true;
                 }
             }
             return false;
+        }
+
+        static MapInfo s_FrontFor;
+        static Vector3 s_Front;
+
+        /// <summary>
+        /// Frente de combate do TEAM DEATHMATCH: o waypoint mais perto do meio das duas bases que não está na lava
+        /// (no Pelourinho é a praça; no Fogo o meio é a cratera de lava, por isso fica na rocha à volta dela).
+        /// </summary>
+        public static Vector3 TeamDeathmatchFront
+        {
+            get
+            {
+                var info = MapInfo.Instance;
+                if (info == s_FrontFor) return s_Front;
+                s_FrontFor = info;
+                var mid = TryTeamHome(0, out var blue) && TryTeamHome(1, out var red) ? (blue + red) * 0.5f : MapCenter;
+                s_Front = mid;
+                if (info != null && info.waypoints != null)
+                {
+                    float best = float.MaxValue;
+                    foreach (var w in info.waypoints)
+                    {
+                        if (LavaArea.Instance != null && LavaArea.Instance.IsLava(w, out _)) continue;
+                        float d = new Vector2(w.x - mid.x, w.z - mid.z).sqrMagnitude;
+                        if (d < best) { best = d; s_Front = w; }
+                    }
+                }
+                return s_Front;
+            }
         }
 
         static bool TryNearestMate(PlayerNetwork self, Vector3 pos, out PlayerNetwork mate, out float dist)
