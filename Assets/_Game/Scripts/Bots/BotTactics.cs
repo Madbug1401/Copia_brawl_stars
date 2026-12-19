@@ -260,32 +260,19 @@ namespace FPSLAN
 
         // ------------------------------------------------------------------ Gema Perdida
 
+        // A Gema Perdida deste ramo ("Gemas do Bloco 4") não tem zona de busca nem pistas sincronizadas
+        // (LostGemZone / LostGemHintLevel da versão antiga): os bots não têm objetivo próprio e vagueiam.
         static bool TryLostGemGoal(MatchManager mm, Vector3 pos, out Goal goal)
         {
             goal = default;
-            if (mm.LostGemHintLevel.Value < 1) return false;
-            var zone = mm.LostGemZone.Value;   // x, raio, z
-            var center = new Vector3(zone.x, pos.y, zone.z);
-            float radius = Mathf.Max(3f, zone.y);
-            // dentro da zona: patrulha (vagueia por pontos da zona); fora: entra na zona
-            if (Vector3.Distance(new Vector3(pos.x, 0f, pos.z), new Vector3(center.x, 0f, center.z)) > radius * 0.9f)
-            {
-                goal = new Goal { position = center, stop = radius * 0.5f, reason = "ir para a zona de busca" };
-                return true;
-            }
             return false;
         }
 
-        /// <summary>Dentro da zona da Gema Perdida: o próximo ponto de patrulha cai dentro da zona.</summary>
+        /// <summary>Sem zona de busca neste ramo: sem ponto de patrulha próprio da Gema Perdida.</summary>
         public static bool TryLostGemPatrolPoint(out Vector3 point)
         {
             point = default;
-            var mm = MatchManager.Instance;
-            if (mm == null || !mm.IsSpawned || mm.Mode.Value != GameMode.LostGem || mm.LostGemHintLevel.Value < 1) return false;
-            var zone = mm.LostGemZone.Value;
-            var r = Random.insideUnitCircle * Mathf.Max(3f, zone.y) * 0.8f;
-            point = new Vector3(zone.x + r.x, 0f, zone.z + r.y);
-            return true;
+            return false;
         }
 
         // ------------------------------------------------------------------ equipas e Showdown
