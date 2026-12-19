@@ -75,15 +75,21 @@ namespace FPSLAN.Tests
         static PlayerNetwork AddBot(int hero)
         {
             Assert.IsTrue(BotManager.AddBot(hero), "bot adicionado");
-            return PlayerNetwork.All.Where(p => p != null && p.IsBot).OrderBy(p => p.Id).Last();
+            var bot = PlayerNetwork.All.Where(p => p != null && p.IsBot).OrderBy(p => p.Id).Last();
+            bot.Loadout.Value = FinalForm;   // valores afinados (os bots normais evoluem conforme a dificuldade)
+            bot.ServerRefreshEffectiveStats();
+            return bot;
         }
 
-        /// <summary>Bot sem IA nem melhorias (resultados exatos), parado numa posição.</summary>
+        /// <summary>Forma final da evolução (nível máximo = valores afinados do BrawlerDefinition).</summary>
+        static PlayerLoadout FinalForm => new PlayerLoadout { characterLevel = (byte)(GameExperience.Current != null ? GameExperience.Current.Config.characterLevels.maxLevel : 30) };
+
+        /// <summary>Bot sem IA, na forma final (resultados exatos), parado numa posição.</summary>
         static void Prepare(PlayerNetwork p, Vector3 feet, float yaw, bool motorOn = false)
         {
             if (p.Bot != null) Object.Destroy(p.Bot);
             p.ScriptedCommands = () => default;
-            p.Loadout.Value = new PlayerLoadout { characterLevel = 1 };
+            p.Loadout.Value = FinalForm;
             p.ServerRefreshEffectiveStats();
             p.Motor.enabled = motorOn;
             Place(p, feet, yaw);
