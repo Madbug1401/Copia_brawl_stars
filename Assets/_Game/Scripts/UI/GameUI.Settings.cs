@@ -69,7 +69,7 @@ namespace FPSLAN
             var side = new Rect(area.x + 18f * s, area.y + 18f * s, sideW, area.height - 36f * s);
             var content = new Rect(side.xMax + 26f * s, area.y + 18f * s, area.xMax - side.xMax - 44f * s, area.height - 36f * s);
             // separador vertical entre a barra lateral e o conteúdo
-            Panel(new Rect(side.xMax + 12f * s, area.y + 24f * s, 2f * s, area.height - 48f * s), new Color(1f, 1f, 1f, 0.08f));
+            Fill(new Rect(side.xMax + 12f * s, area.y + 24f * s, Mathf.Max(1f, 1f * s), area.height - 48f * s), new Color(1f, 1f, 1f, 0.1f));
 
             int tab = VisibleSettingsTab;
 
@@ -97,13 +97,17 @@ namespace FPSLAN
             GUILayout.Space(6f * s);
             Divider(s, 0.14f);
 
-            m_SettingsScroll = GUILayout.BeginScrollView(m_SettingsScroll, false, false, GUILayout.ExpandHeight(true));
+            // Só desliza na vertical; a largura interior é fixa para nada passar da margem direita
+            m_SetInnerW = content.width - 24f * s;
+            m_SettingsScroll = GUILayout.BeginScrollView(m_SettingsScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));
+            GUILayout.BeginVertical(GUILayout.Width(m_SetInnerW));
             if (tab == SettingsTabControls) DrawKeyboardSettings(s);
             else if (tab == SettingsTabController) DrawControllerTab(s);
             else if (tab == SettingsTabAudio) DrawAudioSettings(s);
             else if (tab == SettingsTabGraphics) DrawGraphicsSettings(s);
             else DrawGeneralSettings(s);
             GUILayout.Space(10f * s);
+            GUILayout.EndVertical();
             GUILayout.EndScrollView();
 
             // rodapé: mensagem + repor (do separador aberto)
@@ -153,10 +157,28 @@ namespace FPSLAN
 
         // ------------------------------------------------------------------ peças comuns
 
+        float m_SetInnerW = 800f;
+        static float SetLabelW(float s) => 260f * s;
+
+        /// <summary>Linha fina (1 px), sem moldura.</summary>
         void Divider(float s, float alpha)
         {
-            var r = GUILayoutUtility.GetRect(1f, 2f * s, GUILayout.ExpandWidth(true));
-            Panel(r, new Color(1f, 1f, 1f, alpha));
+            var r = GUILayoutUtility.GetRect(1f, Mathf.Max(1f, 1f * s), GUILayout.ExpandWidth(true));
+            Fill(r, new Color(1f, 1f, 1f, alpha));
+        }
+
+        /// <summary>Linha com nome e ‹ valor ›. Devolve -1, 0 ou +1.</summary>
+        int SetStepper(string label, string valueText, float s)
+        {
+            int step = 0;
+            GUILayout.BeginHorizontal(GUILayout.Height(44f * s));
+            GUILayout.Label(label, m_SetRow, GUILayout.Width(SetLabelW(s)), GUILayout.Height(44f * s));
+            if (LayoutButton("‹", SetOff, GUILayout.Width(48f * s), GUILayout.Height(38f * s))) step = -1;
+            GUILayout.Label(valueText, new GUIStyle(m_SetRow) { alignment = TextAnchor.MiddleCenter },
+                GUILayout.ExpandWidth(true), GUILayout.Height(44f * s));
+            if (LayoutButton("›", SetOff, GUILayout.Width(48f * s), GUILayout.Height(38f * s))) step = 1;
+            GUILayout.EndHorizontal();
+            return step;
         }
 
         void SetSection(string title, float s)
@@ -172,7 +194,7 @@ namespace FPSLAN
         float SetSlider(string label, float value, float min, float max, float step, string valueText, float s)
         {
             GUILayout.BeginHorizontal(GUILayout.Height(44f * s));
-            GUILayout.Label(label, m_SetRow, GUILayout.Width(300f * s), GUILayout.Height(44f * s));
+            GUILayout.Label(label, m_SetRow, GUILayout.Width(SetLabelW(s)), GUILayout.Height(44f * s));
             if (LayoutButton("−", SetOff, GUILayout.Width(40f * s), GUILayout.Height(36f * s)))
                 value = Mathf.Max(min, value - step);
             GUILayout.BeginVertical();
@@ -191,9 +213,11 @@ namespace FPSLAN
         int SetChoice(string label, int current, float s, params string[] options)
         {
             GUILayout.BeginHorizontal(GUILayout.Height(44f * s));
-            GUILayout.Label(label, m_SetRow, GUILayout.Width(300f * s), GUILayout.Height(44f * s));
+            GUILayout.Label(label, m_SetRow, GUILayout.Width(SetLabelW(s)), GUILayout.Height(44f * s));
+            // Botões repartem o espaço que sobra, para a linha nunca passar da margem
+            float per = Mathf.Max(40f * s, (m_SetInnerW - SetLabelW(s) - 8f * s * options.Length) / options.Length);
             for (int i = 0; i < options.Length; i++)
-                if (LayoutButton(options[i], i == current ? SetOn : SetOff, GUILayout.Height(38f * s)))
+                if (LayoutButton(options[i], i == current ? SetOn : SetOff, GUILayout.Width(per), GUILayout.Height(38f * s)))
                     current = i;
             GUILayout.EndHorizontal();
             return current;
@@ -223,7 +247,7 @@ namespace FPSLAN
         {
             SetSection("PROFILE", s);
             GUILayout.BeginHorizontal(GUILayout.Height(46f * s));
-            GUILayout.Label("Player name", m_SetRow, GUILayout.Width(300f * s), GUILayout.Height(46f * s));
+            GUILayout.Label("Player name", m_SetRow, GUILayout.Width(SetLabelW(s)), GUILayout.Height(46f * s));
             GUI.SetNextControlName("profile_name");
             m_Name = GUILayout.TextField(m_Name ?? "", 16, m_Field, GUILayout.Height(42f * s), GUILayout.ExpandWidth(true));
             if (LayoutButton("SAVE", SetOn, GUILayout.Width(110f * s), GUILayout.Height(42f * s)))
@@ -441,9 +465,8 @@ namespace FPSLAN
             int current = GraphicsOptions.Quality;
 
             SetSection("QUALITY", s);
-            var upper = new string[names.Length];
-            for (int i = 0; i < names.Length; i++) upper[i] = names[i].ToUpperInvariant();
-            int q = SetChoice("Quality preset", current, s, upper);
+            int qs = SetStepper("Quality preset", names[current].ToUpperInvariant() + "   (" + (current + 1) + "/" + names.Length + ")", s);
+            int q = Mathf.Clamp(current + qs, 0, names.Length - 1);
             if (q != current) GraphicsOptions.Quality = current = q;
             SetHint("Lower quality = more FPS on weaker PCs (fewer shadows, lights and effects). Applies immediately.", s);
 
@@ -451,15 +474,8 @@ namespace FPSLAN
             m_GfxResIndex = Mathf.Clamp(m_GfxResIndex, 0, m_GfxResolutions.Count - 1);
             var res = m_GfxResolutions[m_GfxResIndex];
             var native = GraphicsOptions.Native;
-            GUILayout.BeginHorizontal(GUILayout.Height(44f * s));
-            GUILayout.Label("Resolution", m_SetRow, GUILayout.Width(300f * s), GUILayout.Height(44f * s));
-            if (LayoutButton("‹", SetOff, GUILayout.Width(48f * s), GUILayout.Height(38f * s)))
-                m_GfxResIndex = Mathf.Max(0, m_GfxResIndex - 1);
-            GUILayout.Label(res.x + " × " + res.y + (res == native ? "  (native)" : ""), new GUIStyle(m_SetRow) { alignment = TextAnchor.MiddleCenter },
-                GUILayout.ExpandWidth(true), GUILayout.Height(44f * s));
-            if (LayoutButton("›", SetOff, GUILayout.Width(48f * s), GUILayout.Height(38f * s)))
-                m_GfxResIndex = Mathf.Min(m_GfxResolutions.Count - 1, m_GfxResIndex + 1);
-            GUILayout.EndHorizontal();
+            int rs = SetStepper("Resolution", res.x + " × " + res.y + (res == native ? "  (native)" : ""), s);
+            m_GfxResIndex = Mathf.Clamp(m_GfxResIndex + rs, 0, m_GfxResolutions.Count - 1);
             m_GfxWindowed = SetChoice("Window mode", m_GfxWindowed ? 1 : 0, s, "FULLSCREEN", "WINDOWED") == 1;
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
