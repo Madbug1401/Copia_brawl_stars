@@ -16,8 +16,6 @@ namespace FPSLAN
         Melee,       // facada
         Super,
         Interact,    // reanimar (cooperativo)
-        FeedPet,
-        Emote,       // roda de sprays (manter e arrastar)
         LeanLeft,
         LeanRight,
         Thermal,     // luneta térmica (Lince)
@@ -150,8 +148,6 @@ namespace FPSLAN
                 case TouchButton.Melee: return L(0.84f, 0.09f, 0.70f, true, "KNIFE", util);
                 case TouchButton.Super: return L(0.73f, 0.17f, 1.0f, true, "SUPER", gold);
                 case TouchButton.Interact: return L(0.73f, 0.43f, 0.75f, true, "REVIVE", new Color(0.3f, 0.75f, 0.4f));
-                case TouchButton.FeedPet: return L(0.625f, 0.10f, 0.60f, true, "PET", util);
-                case TouchButton.Emote: return L(0.215f, 0.93f, 0.55f, true, "SPRAY", util);
                 case TouchButton.LeanLeft: return L(0.80f, 0.57f, 0.60f, false, "LEAN", util);
                 case TouchButton.LeanRight: return L(0.87f, 0.57f, 0.60f, false, "LEAN", util);
                 case TouchButton.Thermal: return L(0.935f, 0.75f, 0.60f, true, "THERMAL", new Color(0.95f, 0.5f, 0.15f));
@@ -219,7 +215,7 @@ namespace FPSLAN
             return new Vector2(a.xMin + l.pos.x * a.width, a.yMin + l.pos.y * a.height);
         }
 
-        /// <summary>Botões que fazem sentido agora (a luneta térmica só com o Lince; reanimar só no cooperativo; pet só com pet).</summary>
+        /// <summary>Botões que fazem sentido agora (a luneta térmica só com o Lince; reanimar só no cooperativo).</summary>
         static bool Relevant(TouchButton b)
         {
             if (Editing) return true;
@@ -230,8 +226,6 @@ namespace FPSLAN
                     return me != null && me.Brawler != null && me.Brawler.firstPerson.rig == RigStyle.Sniper;   // (ler AimHeld aqui gastaria o toque de mirar deste frame)
                 case TouchButton.Interact:
                     return MatchManager.IsCoopActive;
-                case TouchButton.FeedPet:
-                    return me != null && me.Loadout.Value.petHash != 0;
                 default:
                     return true;
             }
@@ -287,8 +281,6 @@ namespace FPSLAN
                 case GameAction.Melee: return Held(TouchButton.Melee);
                 case GameAction.Super: return Held(TouchButton.Super);
                 case GameAction.Interact: return Held(TouchButton.Interact);
-                case GameAction.FeedPet: return Held(TouchButton.FeedPet);
-                case GameAction.Emote: return Held(TouchButton.Emote);
                 case GameAction.LeanLeft: return Held(TouchButton.LeanLeft);
                 case GameAction.LeanRight: return Held(TouchButton.LeanRight);
                 case GameAction.ThermalScope: return Held(TouchButton.Thermal);
@@ -311,8 +303,6 @@ namespace FPSLAN
                 case GameAction.Melee: return Pressed(TouchButton.Melee);
                 case GameAction.Super: return Pressed(TouchButton.Super);
                 case GameAction.Interact: return Pressed(TouchButton.Interact);
-                case GameAction.FeedPet: return Pressed(TouchButton.FeedPet);
-                case GameAction.Emote: return Pressed(TouchButton.Emote);
                 case GameAction.LeanLeft: return Pressed(TouchButton.LeanLeft);
                 case GameAction.LeanRight: return Pressed(TouchButton.LeanRight);
                 case GameAction.ThermalScope: return Pressed(TouchButton.Thermal);
@@ -433,8 +423,8 @@ namespace FPSLAN
                 else
                 {
                     s_Held[(int)f.control] = true;
-                    // O disparo da direita e a roda de sprays também rodam a câmara ao arrastar
-                    if (f.control == TouchButton.FireRight || f.control == TouchButton.FireLeft || f.control == TouchButton.Emote)
+                    // Os botões de disparo também rodam a câmara ao arrastar
+                    if (f.control == TouchButton.FireRight || f.control == TouchButton.FireLeft)
                         AddLook(p.pos - f.last, degPerPixel);
                 }
 
@@ -906,8 +896,6 @@ namespace FPSLAN
                 case TouchButton.Melee: return "Knife";
                 case TouchButton.Super: return "Super";
                 case TouchButton.Interact: return "Revive (co-op)";
-                case TouchButton.FeedPet: return "Feed pet";
-                case TouchButton.Emote: return "Spray wheel (hold + drag)";
                 case TouchButton.LeanLeft: return "Lean left";
                 case TouchButton.LeanRight: return "Lean right";
                 case TouchButton.Thermal: return "Thermal scope (Lince)";

@@ -75,14 +75,6 @@ namespace FPSLAN
                 case TouchButton.Interact:
                     // cruz (reanimar)
                     return p => Min(Seg(p, V(0.5f, 0.18f), V(0.5f, 0.82f), 0.11f), Seg(p, V(0.18f, 0.5f), V(0.82f, 0.5f), 0.11f));
-                case TouchButton.FeedPet:
-                    // pegada
-                    return p => Min(Circle(p, V(0.5f, 0.34f), 0.19f), Circle(p, V(0.22f, 0.6f), 0.09f), Circle(p, V(0.4f, 0.76f), 0.09f),
-                        Circle(p, V(0.6f, 0.76f), 0.09f), Circle(p, V(0.78f, 0.6f), 0.09f));
-                case TouchButton.Emote:
-                    // lata de spray
-                    return p => Min(RoundBox(p, V(0.45f, 0.38f), V(0.17f, 0.28f), 0.05f), RoundBox(p, V(0.45f, 0.72f), V(0.07f, 0.05f), 0.02f),
-                        Circle(p, V(0.72f, 0.8f), 0.04f), Circle(p, V(0.84f, 0.7f), 0.035f), Circle(p, V(0.84f, 0.88f), 0.03f));
                 case TouchButton.LeanLeft:
                     return p => Min(Tri(p, V(0.15f, 0.5f), V(0.45f, 0.78f), V(0.45f, 0.22f)), Seg(p, V(0.45f, 0.5f), V(0.82f, 0.5f), 0.07f));
                 case TouchButton.LeanRight:
